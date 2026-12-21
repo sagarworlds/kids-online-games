@@ -3,6 +3,7 @@ import {
   DEVICE_KEY, KEY_PREFIX, LAST_PLAYED_KEY, PROFILE_KEY, SETTINGS_KEY,
   gameKey, lastPlayedSchema, profileSchema, saveSchema, settingsSchema,
 } from '../engine/services/schemas.js';
+import { validateName } from './nameValidation.js';
 
 /** @typedef {import('./gamesRegistry.js').GameEntry} GameEntry */
 /** @typedef {import('../engine/services/schemas.js').Schema} Schema */
@@ -22,6 +23,8 @@ export const MAX_BACKUP_BYTES = 512 * 1024;
 
 /** A game's key: the prefix and a lowercase word. Another one of these than the registry knows is a game from a newer version. */
 const GAME_KEY = /^kidsgames:[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Caps saved avatars (UTF-16 code units) so a tampered file cannot put an oversized string on the home page. */
+const MAX_AVATAR_LENGTH = 16;
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
@@ -61,7 +64,35 @@ export const serializeBackup = (backup) => JSON.stringify(backup, null, 2);
 export const backupFilename = (savedAt) => `kids-games-progress-${savedAt.slice(0, 10)}.json`;
 
 /**
+ * Applies the hub's profile rules on top of `profileSchema.validate`, which checks types only.
+ * Allows an empty name ("no profile yet"); otherwise the name must already be clean and pass `validateName`.
+ * @throws {GameError} 'BACKUP_BAD_ENTRY' if the profile could not have been written by this app.
+ */
+function checkedProfile(profile) {
+  if (profile.name !== '') {
+    let clean;
+    try {
+      clean = validateName(profile.name);
+    } catch (error) {
+      if (!(error instanceof GameError) || error.code !== 'INVALID_NAME') throw error;
+      throw new GameError('BACKUP_BAD_ENTRY', `"${PROFILE_KEY}" has an invalid name`, { key: PROFILE_KEY, reason: error.context?.reason });
+    }
+    if (clean !== profile.name) {
+      throw new GameError('BACKUP_BAD_ENTRY', `"${PROFILE_KEY}" name is not already cleaned`, { key: PROFILE_KEY });
+    }
+  }
+  if (typeof profile.avatar !== 'string' || profile.avatar.length > MAX_AVATAR_LENGTH) {
+    throw new GameError('BACKUP_BAD_ENTRY', `"${PROFILE_KEY}" has an invalid avatar`, { key: PROFILE_KEY });
+  }
+  // `JSON.parse` accepts numbers like `1e999` as `Infinity`, which serialises back to `null` and resets the profile on read.
+  if (!Number.isFinite(profile.createdAt)) {
+    throw new GameError('BACKUP_BAD_ENTRY', `"${PROFILE_KEY}" has a non-finite createdAt`, { key: PROFILE_KEY });
+  }
+}
+
+/**
  * Checks one entry as the storage service would: at the schema's version, over the defaults, and passing the schema's own check.
+ * For the profile entry, also checks the name rules, avatar length and a finite `createdAt`.
  * @returns {object} The entry with the defaults filled in, which is what gets written.
  * @throws {GameError} 'BACKUP_NEWER' for an entry from a newer version; 'BACKUP_BAD_ENTRY' for anything else wrong with it.
  */
@@ -73,6 +104,7 @@ function checkedEntry(key, schema, value) {
   if (value.version !== schema.version) throw new GameError('BACKUP_BAD_ENTRY', `"${key}" has version ${JSON.stringify(value.version)}, expected ${schema.version}`, { key });
   const merged = { ...schema.defaults(), ...value };
   if (schema.validate && !schema.validate(merged)) throw new GameError('BACKUP_BAD_ENTRY', `"${key}" failed its checks`, { key });
+  if (key === PROFILE_KEY) checkedProfile(merged);
   return merged;
 }
 

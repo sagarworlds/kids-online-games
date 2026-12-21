@@ -155,6 +155,32 @@ test('one bad entry refuses the whole copy: nothing is half-applied', () => {
   assert.equal(codeOf(() => parseBackup(JSON.stringify(good), GAMES)), null, 'while the untouched copy is fine');
 });
 
+test('a profile that breaks the name rules, has an oversized avatar or a non-finite createdAt is refused', () => {
+  const copyWith = (profile) => JSON.stringify({ app: BACKUP_APP, format: BACKUP_FORMAT, entries: { [PROFILE_KEY]: profile } });
+  const profile = (overrides) => ({ version: 1, name: 'Brave Panda', avatar: '🐼', createdAt: 1, ...overrides });
+
+  // Valid profiles pass, including empty ("no profile yet") and Devanagari names.
+  assert.equal(codeOf(() => parseBackup(copyWith(profile({ name: '', avatar: '', createdAt: 0 })), GAMES)), null, 'empty profile');
+  assert.equal(codeOf(() => parseBackup(copyWith(profile({ name: 'सागर' })), GAMES)), null, 'Devanagari name');
+  assert.equal(codeOf(() => parseBackup(copyWith(profile({ avatar: 'a'.repeat(16) })), GAMES)), null, 'avatar at the length limit');
+
+  const refused = [
+    ['name of 5,000 characters', copyWith(profile({ name: 'A'.repeat(5000) }))],
+    ['markup name', copyWith(profile({ name: '<b>Hi</b> & "you"' }))],
+    ['name of one letter', copyWith(profile({ name: 'A' }))],
+    ['whitespace-only name', copyWith(profile({ name: '   ' }))],
+    ['name with leading/trailing spaces', copyWith(profile({ name: ' Brave Panda ' }))],
+    ['name with repeated spaces', copyWith(profile({ name: 'Brave  Panda' }))],
+    ['avatar of 5,000 characters', copyWith(profile({ avatar: 'A'.repeat(5000) }))],
+    ['avatar over 16 characters', copyWith(profile({ avatar: 'a'.repeat(17) }))],
+    ['createdAt 1e999 (Infinity)', `{"app":"${BACKUP_APP}","format":${BACKUP_FORMAT},"entries":{"${PROFILE_KEY}":{"version":1,"name":"Happy Fox","avatar":"🦊","createdAt":1e999}}}`],
+    ['createdAt -1e999 (-Infinity)', `{"app":"${BACKUP_APP}","format":${BACKUP_FORMAT},"entries":{"${PROFILE_KEY}":{"version":1,"name":"Happy Fox","avatar":"🦊","createdAt":-1e999}}}`],
+  ];
+  for (const [label, text] of refused) {
+    assert.equal(codeOf(() => parseBackup(text, GAMES)), 'BACKUP_BAD_ENTRY', label);
+  }
+});
+
 test('only the keys a copy is meant to hold are accepted: the device record and anything odd are refused', () => {
   const { storage } = playedOn();
   const good = JSON.parse(serializeBackup(createBackup({ storage, games: GAMES, now: NOW })));
@@ -169,7 +195,7 @@ test('a key called __proto__ is refused as an odd key and changes nothing about 
   const text = `{"app":"${BACKUP_APP}","format":1,"entries":{"__proto__":{"polluted":true}}}`;
   assert.equal(codeOf(() => parseBackup(text, GAMES)), 'BACKUP_UNKNOWN_KEY');
   assert.equal({}.polluted, undefined);
-  const inside = `{"app":"${BACKUP_APP}","format":1,"entries":{"${PROFILE_KEY}":{"version":1,"name":"x","avatar":"y","createdAt":1,"__proto__":{"polluted":true}}}}`;
+  const inside = `{"app":"${BACKUP_APP}","format":1,"entries":{"${PROFILE_KEY}":{"version":1,"name":"Brave Panda","avatar":"🐼","createdAt":1,"__proto__":{"polluted":true}}}}`;
   parseBackup(inside, GAMES);
   assert.equal({}.polluted, undefined, 'and one inside an entry does not reach the prototype either');
 });
