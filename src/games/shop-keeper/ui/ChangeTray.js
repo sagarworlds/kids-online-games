@@ -18,7 +18,7 @@ import { formatMoney } from '../logic/currency.js';
  * }}
  */
 export function createChangeTray({ currency, getDrawerZone, onRemove }) {
-  const piecesEl = el('div', { class: 'tray__pieces', attrs: { role: 'list', 'aria-label': 'Pieces in the tray' } });
+  const piecesEl = el('div', { class: 'tray__pieces', attrs: { role: 'group', 'aria-label': 'Pieces in the tray' } });
   const emptyEl = el('p', { class: 'tray__empty', text: 'Drop money here' });
   const totalEl = el('p', { class: 'tray__total', attrs: { role: 'status' } });
   const zone = el('div', { class: 'tray__zone' }, emptyEl, piecesEl);
@@ -37,7 +37,6 @@ export function createChangeTray({ currency, getDrawerZone, onRemove }) {
       const node = createPiece(piece, currency, {
         ariaLabel: `${formatMoney(piece.value, currency)} ${piece.kind}${locked ? '' : ': put back in the drawer'}`,
       });
-      node.setAttribute('role', 'listitem');
       if (locked) node.disabled = true;
       else handles.push(makeDraggable(node, { getZones: () => [getDrawerZone()], onDrop: () => { onRemove(index); }, onActivate: () => onRemove(index) }));
       return node;
