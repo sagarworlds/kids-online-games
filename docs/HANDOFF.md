@@ -4,7 +4,7 @@ Written 2026-11-26 by the cloud Claude session that built most of this site, for
 a working note, not part of the product: **update it or delete it when the work below is done** (it is on its own branch, `SP/docs/handoff-2`,
 so it does not ride along with a feature PR). It replaces the note of 2026-11-14, which is out of date.
 
-Read first: `README.md`, `docs/SPEC.md` (rules, the 19 games, the 3D layer, accessibility), `e2e/README.md` (the browser suite).
+Read first: `README.md`, `docs/SPEC.md` (rules, the original 16 games plus pointers to the other 3 READMEs, the 3D layer, accessibility), `e2e/README.md` (the browser suite).
 
 ## 1. The project in one paragraph
 
