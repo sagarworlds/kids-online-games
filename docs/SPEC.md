@@ -4,7 +4,7 @@ Oct 30, 2026 · @Sagar
 
 ## How to use this doc with Claude Code
 
-This spec covers 16 browser games for children aged 8–10. Each one is built in plain HTML, CSS and JavaScript (ES modules), with no frameworks and no build step. All games share one small engine described in the next section, so build that first, then add games one at a time.
+This spec covers the 19 browser games listed in `src/hub/gamesRegistry.js` for children aged 8–10. Each one is built in plain HTML, CSS and JavaScript (ES modules), with no frameworks and no build step. All games share one small engine described in the next section, so build that first, then add games one at a time. The original 16 games have full sections below; Table Tower, Matra Mixer and Trace Trail were added later and are documented in their own `README.md` files under `src/games/<slug>/`.
 
 **Suggested build order**
 
@@ -14,6 +14,7 @@ This spec covers 16 browser games for children aged 8–10. Each one is built in
 4. Pizza Fractions, Shop Keeper, Times-Table Racing, Word Builder Bubbles
 5. Sentence Train, Pattern Detective, Flag & Capital Quest, Planet Hop
 6. Food Chain Builder, Plant Grower, Spot the Difference
+7. Table Tower, Matra Mixer, Trace Trail (added after the original 16; documented in their own `README.md` files)
 
 **Prompt template for Claude Code** (one game per session)
 
@@ -32,7 +33,7 @@ Save this doc as Markdown (`docs/SPEC.md`) in the repo so Claude Code can read i
 
 ## Shared architecture & conventions
 
-All 16 games run on one tiny engine: a scene manager, a game loop, and injected services for input, audio, storage and rewards. Games depend only on interfaces (JSDoc typedefs), never on concrete services.
+All games run on one tiny engine: a scene manager, a game loop, and injected services for input, audio, storage and rewards. Games depend only on interfaces (JSDoc typedefs), never on concrete services.
 
 **Tech constraints**
 
@@ -179,14 +180,14 @@ All 16 games run on one tiny engine: a scene manager, a game loop, and injected 
 
 ## Home page (game hub), player profile & local storage
 
-All 16 games are reached from one home page (`/index.html`). It greets the child by a randomly generated name they can edit, and it stores every bit of player and game data in the browser's `localStorage` only.
+All games are reached from one home page (`/index.html`). It greets the child by a randomly generated name they can edit, and it stores every bit of player and game data in the browser's `localStorage` only.
 
 **Home page layout**
 
 - **Header:** avatar + greeting ("Hi, Brave Panda!") with a pencil button to edit the name, total stars earned across all games, and a gear button for settings.
 - **Subject filter chips:** All, Math, Language, Logic, Science, Memory.
 - **Continue card:** once the child has played, a full-width link under the chips, headed "Continue where you left off", shows the icon and name of the game played last and opens it. It opens the game's start page, not a level (no game keeps a position inside itself). It is not there for a visitor who has not played, after a reset, or for a record the page does not recognise; it is not one of the game cards below it, and the subject filter does not change it.
-- **Game grid:** 16 large cards (min 160 × 160 px), grouped by subject. Each card shows the icon, game name, learning tag (e.g. "Fractions"), stars earned so far, and a "New" badge if never played. Tapping a card opens `src/games/<slug>/index.html`.
+- **Game grid:** large cards (min 160 × 160 px), one per available game in `gamesRegistry.js` (currently 19), grouped by subject. Each card shows the icon, game name, learning tag (e.g. "Fractions"), stars earned so far, and a "New" badge if never played. Tapping a card opens `src/games/<slug>/index.html`.
 - **Footer:** "Grown-ups" link to the parent area (the settings, a **Progress** summary, **Back up progress**, reset progress).
 - **Progress (in the grown-ups' settings):** a grown-up sees what the child has done, read from what the games already save. One sentence gives the totals ("Brave Panda has earned 57 stars and 5 badges, playing 12 of 19 games."); under "Progress by game", folded away until opened, the same numbers for each subject and each game (stars, levels with stars, badges), "Not played yet" for a game with nothing saved. A child who has played nothing gets the sentence only. It is built when the dialog opens, and a reset with the dialog open brings it up to date. The game played last (the one the continue card offers) is marked "Played last". Nothing new is recorded and nothing leaves the device.
 - **Back up progress (in the grown-ups' settings):** progress lives in one browser's storage, so a new tablet or cleared site data would lose every star. "Save a copy" downloads one JSON file (`kids-games-progress-<date>.json`) with the child's name, the settings, the game played last and each played game's save, and not the device record (how fast this tablet is says nothing about the child). "Restore from a copy" reads a file the grown-up picks, checks every entry as the storage service would and refuses the whole file if any entry, key or version is wrong (nothing is ever half-applied; a game this version does not list is skipped and said so), then shows a plain description of what the copy holds and asks before it replaces the progress on this device. The file stays with the grown-up: nothing is sent anywhere.
@@ -196,8 +197,8 @@ All 16 games are reached from one home page (`/index.html`). It greets the child
 
 | Subject | Games |
 | --- | --- |
-| Math | Number Ninja, Pizza Fractions, Shop Keeper, Times-Table Racing |
-| Language | Word Builder Bubbles, Hindi–English Match, Sentence Train |
+| Math | Number Ninja, Pizza Fractions, Shop Keeper, Times-Table Racing, Table Tower |
+| Language | Word Builder Bubbles, Hindi–English Match, Sentence Train, Matra Mixer, Trace Trail |
 | Logic | Robot Path, Pattern Detective, Lights Out |
 | Science & world | Flag & Capital Quest, Planet Hop, Food Chain Builder, Plant Grower |
 | Memory & focus | Simon Says, Spot the Difference |
@@ -228,7 +229,7 @@ All 16 games are reached from one home page (`/index.html`). It greets the child
 | `kidsgames:profile` | Player name and avatar | `{ version, name, avatar, createdAt }` |
 | `kidsgames:settings` | Global settings for every game | `{ version, sound, readAloud, difficultyLock }` |
 | `kidsgames:last-played` | The game played last (the home page's continue card) | `{ version, slug, at }` |
-| `kidsgames:<slug>` | One game's progress (16 keys) | `SaveData` (see shared state shape above) |
+| `kidsgames:<slug>` | One game's progress (one key per game) | `SaveData` (see shared state shape above) |
 
 **Storage rules**
 
@@ -241,7 +242,7 @@ All 16 games are reached from one home page (`/index.html`). It greets the child
 
 **Acceptance criteria**
 
-- [ ] Home page lists all 16 games from `gamesRegistry.js`, and every link opens its game
+- [ ] Home page lists all games from `gamesRegistry.js`, and every link opens its game
 - [ ] First visit creates and saves a random name; reloading shows the same name
 - [ ] Name can be edited and shuffled; invalid names are rejected with a friendly message (unit-tested)
 - [ ] Stars on each card and the total match each game's saved data
@@ -1361,3 +1362,11 @@ Two scenes sit side by side and the child taps the differences. Scenes are built
 - [ ] Keyboard: a movable crosshair (arrow keys) and Enter to tap
 
 **Stretch ideas:** "Daily puzzle" with a date-based seed; let the child make a puzzle for a friend by changing objects themselves.
+
+## Games added after the original 16
+
+Three games were added after the original 16-game spec above; each is documented in its own `README.md` so the details stay in one place:
+
+- **Table Tower (`table-tower`)** — Times tables from 1 to 30, built as a tower where each floor uses mental splitting, a ladder, a timed challenge and spaced revision (2D and 3D). See [`src/games/table-tower/README.md`](../src/games/table-tower/README.md).
+- **Matra Mixer (`matra-mixer`)** — Devanagari syllables (बाराखडी / बारहखड़ी and चौदाखडी) in Hindi or Marathi, with a chart, matra station, Build the sound, Bubble pop and Read words. See [`src/games/matra-mixer/README.md`](../src/games/matra-mixer/README.md).
+- **Trace Trail (`trace-trail`)** — Guided stroke-order tracing for pre-writing strokes, numbers, English letters, Devanagari letters and short words, with printable worksheets. See [`src/games/trace-trail/README.md`](../src/games/trace-trail/README.md).

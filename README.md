@@ -1,6 +1,6 @@
 # Kids Learning Games
 
-Sixteen browser games for children aged 8–10: maths, languages, logic, science and memory.
+Nineteen browser games for children aged 8–10: maths, languages, logic, science and memory.
 Plain HTML, CSS and JavaScript (ES modules). No frameworks, no bundler, no external CDNs,
 no ads, no cookies, no analytics. The only third-party code is three.js, copied into `src/vendor/three/`
 for the 3D versions of some games. All progress stays in the browser's `localStorage`.

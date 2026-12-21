@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Sixteen browser learning games for children aged 8-10. Plain HTML, CSS and JavaScript; deployed as a static site.",
+  "description": "Nineteen browser learning games for children aged 8-10. Plain HTML, CSS and JavaScript; deployed as a static site.",
   "engines": {
     "node": ">=20"
   },
