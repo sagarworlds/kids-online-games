@@ -82,9 +82,9 @@ describe('Shop Keeper on Sale day', () => {
     await openMenu(page, site);
     assert.equal(await page.locator('#sale-day').isChecked(), false, 'Sale day is off for a child who has not chosen it');
     assert.match(await textOf(page.locator('.menu__intro')), /Customers buy things and pay with a note/);
-    const levelLines = () => page.locator('fieldset.segmented label').evaluateAll((labels) => labels.map((label) => label.textContent.replace(/\s+/g, ' ').trim()));
+    const levelLines = () => page.locator('fieldset.segmented label[for^="level-"]').evaluateAll((labels) => labels.map((label) => label.textContent.replace(/\s+/g, ' ').trim()));
     const stars = () => page.locator('.menu__best li').evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')));
-    const chosen = () => page.locator('fieldset.segmented input:checked').getAttribute('value');
+    const chosen = () => page.locator('fieldset.segmented input[name^="level-"]:checked').getAttribute('value');
     assert.deepEqual(await stars(), ['Easy: 3 of 3 stars', 'Medium: 0 of 3 stars', 'Hard: 0 of 3 stars']);
     assert.equal(await chosen(), 'medium', 'Easy done well opens the menu on Medium');
     assert.match((await levelLines())[0], /One item, the total is shown/);

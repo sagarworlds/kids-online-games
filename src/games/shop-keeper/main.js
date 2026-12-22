@@ -7,6 +7,8 @@ import { validateItems } from './logic/items.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { ShopScene } from './scenes/ShopScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
+import { ShoppingScene } from './scenes/ShoppingScene.js';
+import { ShoppingResultScene } from './scenes/ShoppingResultScene.js';
 
 /**
  * The currency file. To play with another currency, add a file like this one (symbol, notes, coins) and point this
@@ -29,9 +31,11 @@ async function boot() {
 
     /** @type {import('./scenes/ShopKeeperScene.js').Routes} */
     const routes = {
-      menu: () => scenes.replace(new MenuScene(services, routes, data)),
+      menu: (options) => scenes.replace(new MenuScene(services, routes, data), options),
       play: (round) => scenes.replace(new ShopScene(services, routes, data), round),
       results: (round) => scenes.replace(new ResultScene(services, routes, data), round),
+      shop: (round) => scenes.replace(new ShoppingScene(services, routes, data), round),
+      shopResults: (round) => scenes.replace(new ShoppingResultScene(services, routes, data), round),
     };
     routes.menu();
     game.start();
