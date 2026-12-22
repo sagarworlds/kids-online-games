@@ -1,4 +1,5 @@
 import { solve } from './solver.js';
+import { getVariant } from './variants.js';
 
 /**
  * A jar worth tapping next, or null if the puzzle is solved.
@@ -21,5 +22,5 @@ export function hintTap(state) {
     const first = [...parity].find(([, needed]) => needed);
     return first ? first[0].split(',').map(Number) : null;
   }
-  return solve(state.board)?.[0] ?? null;
+  return solve(state.board, getVariant(state.variantId))?.[0] ?? null;
 }

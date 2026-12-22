@@ -39,12 +39,13 @@ const FLIGHT_CLEANUP_MS = 2000;
  * Keyboard: arrow keys move between jars (one jar is in the Tab order, the rest are reached with the arrows);
  * Space or Enter taps. Each jar announces its row, column and whether it holds a firefly.
  *
- * When a move solves the puzzle (the board is drawn locked for the first time), the fireflies that were still in jars rise out of them and
- * fade, over the "solved" card.
+ * When a move solves the puzzle (the board is drawn locked for the first time) there is a little show: if the goal was to get every jar dark,
+ * the fireflies that were still in jars rise out of them and fade, over the "solved" card; if it was to get every jar lit, the glowing jars
+ * pulse together.
  *
- * @param {{ size: number, onTap: (r: number, c: number) => void, flights?: boolean }} options `flights` turns the flying fireflies on or off.
- *   By default they fly unless the device asks for less motion. The 3D board passes false: it uses these jars only as controls under its
- *   picture and flies its own fireflies.
+ * @param {{ size: number, onTap: (r: number, c: number) => void, flights?: boolean, goalLit?: boolean }} options `flights` turns that
+ *   show on or off. By default it happens unless the device asks for less motion. The 3D board passes false: it uses these jars only as
+ *   controls under its picture and puts on its own show. `goalLit` says the puzzle is solved with every jar lit.
  * @returns {{
  *   el: HTMLElement,
  *   render: (board: boolean[][], options?: { hint?: [number, number]|null, locked?: boolean }) => void,
@@ -52,7 +53,7 @@ const FLIGHT_CLEANUP_MS = 2000;
  *   cell: (r: number, c: number) => HTMLButtonElement
  * }} `cell` gives the button of a jar (the 3D board places these over its picture).
  */
-export function createBoardView({ size, onTap, flights = !prefersReducedMotion() }) {
+export function createBoardView({ size, onTap, flights = !prefersReducedMotion(), goalLit = false }) {
   /** @type {HTMLButtonElement[][]} */
   const buttons = [];
   const root = el('div', { class: 'jars', attrs: { role: 'group', 'aria-label': `Jars, ${size} by ${size}` }, style: { '--size': String(size) } });
@@ -133,8 +134,11 @@ export function createBoardView({ size, onTap, flights = !prefersReducedMotion()
       const [rr, cc] = roving;
       for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) buttons[i][j].tabIndex = i === rr && j === cc ? 0 : -1;
 
-      // Every jar is dark now, so the fireflies that just left are the ones the board showed a moment ago.
-      if (justSolved && before && flights) releaseFireflies(litCells(before));
+      if (justSolved && before && flights) {
+        // Every jar is dark now, so the fireflies that just left are the ones the board showed a moment ago.
+        if (goalLit) root.classList.add('jars--glowing');
+        else releaseFireflies(litCells(before));
+      }
       shown = board.map((row) => [...row]);
       wasLocked = locked;
     },
