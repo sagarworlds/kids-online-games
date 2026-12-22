@@ -12,7 +12,7 @@ import { switchView } from '../support/flow.mjs';
 import { REPO } from '../support/headers.mjs';
 import { scenario } from '../support/scenario.mjs';
 import { startSite } from '../support/site.mjs';
-import { eventually, fitsWidth, textOf } from '../support/ui.mjs';
+import { eventually, fitsWidth, textOf, unreachable } from '../support/ui.mjs';
 
 const TIMEOUT = { timeout: 180_000 };
 const GAME = '/src/games/sentence-train/index.html';
@@ -182,9 +182,9 @@ describe('Sentence Train fix the sentence', () => {
     assert.equal(await status(page), `${answer.join(' ')}${mark}`);
   }));
 
-  it('can be played on a phone held sideways, where nothing lies under Whistle (building too)', TIMEOUT, () => scenario(env, 'fix sideways', { screen: 'landscapePhone' }, async ({ page, site }) => {
-    // Playwright refuses to click what something else covers, so these clicks fail if Whistle lies over the siding.
+  it('can be played on a phone held sideways, where nothing lies over the siding (building too)', TIMEOUT, () => scenario(env, 'fix sideways', { screen: 'landscapePhone' }, async ({ page, site }) => {
     await openFix(page, site, { level: 'hard' });
+    assert.deepEqual(await unreachable(page, '.siding .carriage'), [], 'all three end marks can be reached without scrolling');
     const entry = await fixIt(page);
     assert.equal(await status(page), entry.words.join(' '));
     assert.deepEqual(await problemsOnScreen(page), []);
@@ -192,7 +192,9 @@ describe('Sentence Train fix the sentence', () => {
     await page.goto(`${site.url}${GAME}`);
     await page.locator('.menu').waitFor();
     await page.getByRole('button', { name: /All aboard/ }).click();
-    await page.locator('.siding .carriage').first().click({ timeout: 10_000 });
+    await page.locator('.siding .carriage').first().waitFor();
+    assert.deepEqual(await unreachable(page, '.siding .carriage:first-child'), [], 'the first word to place can be reached');
+    await page.locator('.siding .carriage').first().click();
     assert.equal(await page.locator('.train .slot .carriage').count(), 1);
   }));
 
@@ -202,6 +204,7 @@ describe('Sentence Train fix the sentence', () => {
     const stray = words.filter((w, i) => w !== answer[i] && answer[i][0] === answer[i][0].toLowerCase());
     assert.equal(stray.length, 1, `one capital too many: ${words}`);
     assert.ok(await fitsWidth(page));
+    assert.deepEqual(await unreachable(page, '.siding .carriage'), [], 'all three end marks can be reached without scrolling');
     assert.deepEqual(await problemsOnScreen(page), []);
     const entry = await fixIt(page);
     assert.equal(await status(page), entry.words.join(' '));
