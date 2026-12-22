@@ -98,6 +98,21 @@
 .trip__explored { color: var(--ink-soft); font-size: 0.95rem; }
 .trip__after { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
 
+/* The India pack has no map, so the question and the answers are one narrow column on every screen. */
+.trip--states { width: min(100%, 640px); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: 'ask' 'answer'; }
+
+/* ---------- The India pack's menu and lists ---------- */
+
+.hub__title { margin: 4px 0 0; font-size: clamp(1.4rem, 6vw, 1.8rem); }
+/* Three stacked levels are tall on a phone, so the screen is set close enough for Start to be seen without scrolling. */
+.hub--india { gap: 8px; }
+.hub__intro { max-width: 30rem; margin: 0; font-size: 1rem; }
+.states { width: 100%; }
+.states h2 { margin: 8px 0; font-size: 1.2rem; }
+.states__list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0; padding: 0; list-style: none; }
+.states__list li { padding: 6px 12px; font-weight: 700; background: #fffdf3; border: 2px dashed var(--ink); border-radius: var(--radius); }
+.states__none { margin: 0; color: var(--ink-soft); }
+
 /* ---------- Stamps ---------- */
 
 .stamp-card {

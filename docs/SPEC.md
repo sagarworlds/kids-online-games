@@ -1058,7 +1058,17 @@ The child travels the world in a little plane: each correct flag or capital answ
 - [ ] Explored map and passport persist across reloads
 - [ ] Pan/zoom works with touch, mouse wheel and +/− buttons
 
-**Stretch ideas:** India states & capitals pack; "guess the country from its outline".
+**India states and capitals** (a quiz of its own, opened from the hub)
+
+- 10 questions, each about a different state, four choices; keys 1–4; states not yet learnt come first.
+- Easy: capitals of 12 well-known states. Medium: all 28. Hard: all 28, also "… is the capital of which state?" (never
+  Chandigarh, which two states share).
+- A state is learnt after 2 right answers; the menu lists the learnt ones. Stars as for a trip, saved as `india-<level>`.
+- No map of the states (borders are disputed); union territories are not asked about.
+- [ ] A round is answered from the state data, both ways round on Hard, and never has two right choices (unit tests)
+- [ ] Learnt states persist across reloads and the world quiz's progress and stars are untouched
+
+**Stretch ideas:** "guess the country from its outline".
 
 ## Game 12 — Planet Hop (`planet-hop`)
 
