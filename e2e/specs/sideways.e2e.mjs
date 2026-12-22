@@ -1,6 +1,6 @@
 // The games whose play area needs the whole height at once, on a phone turned on its side (667x375 and the smaller 568x320). That every control of
 // every game can be reached is checked in phones.e2e.mjs; this looks at what that cannot see: pictures shrunk to thumbnails, bubbles that drift off
-// the screen, pads that light up out of sight.
+// the screen, pads that light up out of sight, carriages hidden under buttons.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { launchBrowser } from '../support/browser.mjs';
@@ -83,6 +83,46 @@ const CHECKS = [
         await eventually(async () => (await page.locator('.pads .pad').count()) === pads, { message: 'the pads' });
         await assertAllOnScreen(page, '.pads .pad', pads, 90);
       }
+    },
+  },
+  {
+    title: 'Sentence Train 3D shows every carriage of a Medium sentence above Whistle and Hint',
+    async run(page, site) {
+      await open(page, site, 'sentence-train');
+      await switchView(page, '3d');
+      await choose(page, 'medium');
+      await button(page, /All aboard/).click();
+      await page.locator('.siding .carriage').first().waitFor();
+      // Which sentence comes up is chance, so the siding is given the widest Medium one there is: what fits for it fits for all.
+      const count = await page.evaluate(async () => {
+        const { sentences } = await (await fetch('./data/sentences.json')).json();
+        const widest = sentences.filter((sentence) => sentence.level === 'medium').map((sentence) => sentence.words)
+          .sort((a, b) => b.join('').length - a.join('').length)[0];
+        const siding = document.querySelector('.siding');
+        const model = siding.querySelector('.carriage');
+        siding.replaceChildren(...widest.map((word) => {
+          const carriage = model.cloneNode(true);
+          carriage.querySelector('.carriage__word').textContent = word;
+          return carriage;
+        }));
+        return widest.length;
+      });
+      await assertAllOnScreen(page, '.siding .carriage', count, 48);
+      const covered = await page.evaluate(() => {
+        const bar = document.querySelector('.station__actions').getBoundingClientRect();
+        return [...document.querySelectorAll('.siding .carriage')].filter((carriage) => carriage.getBoundingClientRect().bottom > bar.top + 4)
+          .map((carriage) => carriage.textContent);
+      });
+      assert.deepEqual(covered, [], 'no carriage is under Whistle and Hint');
+      // The picture hint sits over the track picture, where no slot is.
+      const hidden = await page.evaluate(() => {
+        const hint = document.querySelector('.station__picture').getBoundingClientRect();
+        return [...document.querySelectorAll('.train .slot')].filter((slot) => {
+          const box = slot.getBoundingClientRect();
+          return box.left < hint.right && box.right > hint.left && box.top < hint.bottom && box.bottom > hint.top;
+        }).length;
+      });
+      assert.equal(hidden, 0, 'the picture hint covers no slot of the track');
     },
   },
 ];
