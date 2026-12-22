@@ -206,6 +206,14 @@ describe('Sentence Train fix the sentence', () => {
     assert.ok(await fitsWidth(page));
     assert.deepEqual(await unreachable(page, '.siding .carriage'), [], 'all three end marks can be reached without scrolling');
     assert.deepEqual(await problemsOnScreen(page), []);
+    // A wrong whistle: what to look at is brought on screen.
+    await sidingMark(page, MARK_NAMES[otherMark((await sentenceOnScreen(page)).mark)]).click();
+    await page.getByRole('button', { name: /Whistle/ }).click();
+    assert.match(await status(page), /^Not yet\./);
+    assert.deepEqual(await unreachable(page, '.station__status'), [], 'the help is on screen without scrolling');
+    // Changing something takes the message away and brings the end marks back.
+    await page.locator('.train .carriage--mark').click();
+    assert.deepEqual(await unreachable(page, '.siding .carriage'), [], 'the end marks are back in reach');
     const entry = await fixIt(page);
     assert.equal(await status(page), entry.words.join(' '));
     assert.ok(await fitsWidth(page));

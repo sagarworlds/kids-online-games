@@ -131,12 +131,16 @@
   .station3d .station__actions .btn { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
 }
 
-/* "Fix" has only three end marks on the siding: on a small screen they share one row, and the picture hint and the siding's title make room,
-   so Whistle (stuck to the bottom of the panel) never lies over them. The title stays for screen readers. */
+/* "Fix" has only three end marks on the siding, so they always share one row (the 3D panel beside a wide picture is too narrow for three at their usual size). */
+.station--fix .siding { flex-wrap: nowrap; }
+.station--fix .siding .carriage--mark { flex: 1 1 0; min-width: 0; max-width: 160px; }
+.station--fix .carriage__caption { white-space: normal; line-height: 1.1; }
+
+/* On a small screen the picture hint and the siding's title make room, so Whistle (stuck to the bottom of the panel) never lies over the marks. The title stays for screen readers. */
 @media (max-width: 480px), (max-height: 480px) {
-  .station--fix .siding { flex-wrap: nowrap; gap: 8px; }
-  .station--fix .siding .carriage--mark { flex: 1 1 0; min-width: 0; max-width: 140px; padding: 4px 4px 8px; }
-  .station--fix .carriage__caption { white-space: normal; line-height: 1.1; font-size: 0.7rem; }
+  .station--fix .siding { gap: 8px; }
+  .station--fix .siding .carriage--mark { padding: 4px 4px 8px; }
+  .station--fix .carriage__caption { font-size: 0.7rem; }
   .station3d.station--fix .station__picture { display: none; }
   .station3d.station--fix .station__heading { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .station3d.station--fix .siding-wrap { padding: 6px 8px 12px; }

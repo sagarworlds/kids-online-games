@@ -36,6 +36,16 @@ const in3D = (Station) => class extends Station {
     });
   }
 
+  /**
+   * The message under the buttons. Under a picture the panel is short and scrolls by itself, so a new message is brought into view:
+   * after a wrong whistle it says what to look at, and on a small phone it would otherwise sit below the edge of the screen.
+   * @param {string} text
+   */
+  say(text) {
+    super.say(text);
+    if (text && !this.#flat) this.#parts?.status.scrollIntoView({ block: 'nearest' });
+  }
+
   layout(parts) {
     if (this.#flat) return super.layout(parts);
     this.#parts = parts;
