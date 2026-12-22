@@ -8,11 +8,13 @@ import { getLevel, PUZZLES_PER_ROUND } from '../logic/levels.js';
 import { generateForLevel } from '../logic/puzzleGenerator.js';
 import { newPuzzleState, tap, undo, restart } from '../logic/puzzleState.js';
 import { starsForPuzzle } from '../logic/scoring.js';
+import { getVariant } from '../logic/variants.js';
 import { hintTap } from '../logic/hint.js';
 import { createBoardView } from '../ui/BoardView.js';
 
 /** One puzzle of the round: tap jars until every firefly is free. */
 export class PuzzleScene extends LightsScene {
+  #variant = null;
   #state = null;
   #board = null;
   #hint = null;
@@ -27,7 +29,8 @@ export class PuzzleScene extends LightsScene {
     const { services } = this;
     this.round = round;
     const level = getLevel(round.levelId);
-    this.#state = newPuzzleState(generateForLevel(round.levelId, services.rng), round.levelId);
+    this.#variant = getVariant(round.variantId);
+    this.#state = newPuzzleState(generateForLevel(round.levelId, services.rng, this.#variant.id), round.levelId, this.#variant.id);
 
     this.#hud = createHud({
       homeHref: services.game.homeHref, title: services.game.title,
@@ -37,7 +40,7 @@ export class PuzzleScene extends LightsScene {
     this.#hud.setStat('puzzle', `${round.index + 1}/${PUZZLES_PER_ROUND}`);
     this.#hud.setStat('par', this.#state.par);
 
-    this.#board = this.createBoard({ size: level.size, onTap: (r, c) => this.#onTap(r, c) });
+    this.#board = this.createBoard({ size: level.size, variant: this.#variant, onTap: (r, c) => this.#onTap(r, c) });
     this.#status = el('p', { class: 'lo-status', attrs: { role: 'status' } });
     this.#buttons.undo = createButton({ label: 'Undo', icon: '↶', onClick: () => this.#apply(undo(this.#state), 'click') });
     this.#buttons.restart = createButton({ label: 'Restart', icon: '↺', onClick: () => this.#apply(restart(this.#state), 'click') });
@@ -60,10 +63,10 @@ export class PuzzleScene extends LightsScene {
   /**
    * Makes the board the child taps. The 3D puzzle overrides this; whatever it makes has to offer what `createBoardView` offers (`el`, `render`,
    * `focusCell`), and may also offer `tick`, `draw` and `dispose` (the 3D board animates and holds graphics memory).
-   * @param {{ size: number, onTap: (r: number, c: number) => void }} options
+   * @param {{ size: number, variant: import('../logic/variants.js').Variant, onTap: (r: number, c: number) => void }} options
    */
-  createBoard(options) {
-    return createBoardView(options);
+  createBoard({ size, variant, onTap }) {
+    return createBoardView({ size, onTap, goalLit: variant.goalLit });
   }
 
   /**
@@ -121,7 +124,9 @@ export class PuzzleScene extends LightsScene {
     setDisabled(this.#buttons.undo, s.solved || s.history.length === 0);
     setDisabled(this.#buttons.restart, s.solved || (s.history.length === 0 && s.moves === 0));
     setDisabled(this.#buttons.hint, s.solved);
-    if (!this.#hint && !s.solved) this.#status.textContent = '';
+    // With no hint to show, the line says what is different in this way of playing (nothing, in the original game). It is only written when it
+    // changes, so a screen reader is not told the same thing after every tap.
+    if (!this.#hint && !s.solved && this.#status.textContent !== this.#variant.reminder) this.#status.textContent = this.#variant.reminder;
   }
 
   #onSolved() {
@@ -137,7 +142,7 @@ export class PuzzleScene extends LightsScene {
 
     const next = { ...this.round, index: this.round.index + 1, results };
     this.#overlay.replaceChildren(
-      el('h2', { text: 'All the fireflies are free!' }),
+      el('h2', { text: this.#variant.solvedText }),
       el('div', { class: 'lo-solved__stars', attrs: { role: 'img', 'aria-label': `${stars} out of 3 stars` }, html: ICONS.star.repeat(stars) + ICONS.starEmpty.repeat(3 - stars) }),
       el('p', { text: `${s.moves} moves · par ${s.par}` }),
       createButton({ label: last ? 'See results' : 'Next puzzle', icon: '▶', variant: 'primary', big: true,

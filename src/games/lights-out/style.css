@@ -6,6 +6,8 @@
 .menu__title, .result h1 { margin: 4px 0 0; font-size: 2.2rem; }
 .menu__intro { max-width: 32rem; margin: 0; font-size: 1.1rem; }
 .menu__note { margin: 0; color: var(--ink-soft); font-weight: 700; }
+/* Three ways to play: side by side on a wide screen, two and one on a phone. */
+.menu__games .segmented__item { flex: 0 1 150px; }
 .menu__best { width: 100%; }
 .menu__best h2 { font-size: 1.1rem; margin-bottom: 8px; color: var(--ink-soft); }
 .menu__best ul { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
@@ -51,6 +53,9 @@
 .lo-solved__stars { display: flex; font-size: 3rem; line-height: 1; }
 
 .lo-status { min-height: 1.6em; margin: 0; font-weight: 800; text-align: center; }
+/* Every jar is lit and the puzzle solved: they all pulse together a few times. */
+.jars--glowing .jar.is-lit { animation: jar-glow 0.7s ease-in-out 3; }
+@keyframes jar-glow { 50% { box-shadow: 0 0 30px 8px rgba(255, 210, 63, 0.95); } }
 .lo-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .lo-note { margin: 0; font-size: 0.9rem; color: var(--ink-soft); text-align: center; }
 

@@ -960,6 +960,8 @@ A grid of lanterns: tapping one toggles it and its four neighbours, and the chil
 - Undo (unlimited) and Restart are always available; neither costs stars on Easy.
 - Hint: highlight one lantern that belongs to a solution, computed from the remaining state (solve via Gaussian elimination over GF(2) on Medium/Hard; on Easy, the recorded taps that are still needed).
 - Fun theme: lanterns are fireflies in jars; when solved, fireflies fly away.
+- Ways to play, chosen on the menu, each with its own stars: **Lights Out** (turn everything off; `easy`, …), **Lights On** (light every jar;
+  `on-easy`, …) and **Criss-cross** (turn everything off, but a tap flips the lantern and the four touching its corners; `cross-easy`, …).
 
 **Difficulty levels**
 
@@ -973,15 +975,16 @@ A grid of lanterns: tapping one toggles it and its four neighbours, and the chil
 
 ```js
 /** @typedef {boolean[][]} Board  // true = lit */
-/** @typedef {{ board: Board, par: number, solutionTaps: [number, number][], moves: number,
+/** @typedef {{ variantId: 'out'|'on'|'cross', board: Board, par: number, solutionTaps: [number, number][], moves: number,
  *   history: [number, number][] }} PuzzleState */
 ```
 
 **Modules**
 
-- `logic/board.js` — `toggle(board, r, c)` returns a new board (immutable), `isSolved(board)`.
-- `logic/puzzleGenerator.js` — `generate(size, taps, rng)`; makes sure the result is not already all-off.
-- `logic/solver.js` — `solve(board)` returns a minimal set of taps using linear algebra mod 2. Comment the maths clearly (each tap = a vector, XOR = addition).
+- `logic/variants.js` — the ways to play: the offsets a tap flips, the goal (dark or lit), the words and the star keys.
+- `logic/board.js` — `toggle(board, r, c, offsets)` returns a new board (immutable), `isSolved(board, goalLit)`.
+- `logic/puzzleGenerator.js` — `generate(size, taps, rng, variantId)`; makes sure the result is not already solved.
+- `logic/solver.js` — `solve(board, variant)` returns a minimal set of taps using linear algebra mod 2. Comment the maths clearly (each tap = a vector, XOR = addition).
 - `scenes/PuzzleScene.js` — DOM grid of buttons, CSS glow for lit state.
 
 **Feedback:** each tap = soft "click" and glow change; solved = all jars sparkle and fireflies scatter.
@@ -999,8 +1002,9 @@ A grid of lanterns: tapping one toggles it and its four neighbours, and the chil
 - [ ] Undo restores the exact previous board
 - [ ] Keyboard: arrow keys move focus, Space/Enter taps
 - [ ] Stars use moves vs par
+- [ ] Every way of playing makes solvable puzzles that the hints solve, and keeps its own stars; Lights Out's saved stars are unchanged
 
-**Stretch ideas:** "Lights On" reverse mode; X-shaped toggle variant for experts.
+**Stretch ideas:** (Done: the "Lights On" reverse mode and the X-shaped toggle variant, "Criss-cross", above.)
 
 ## Game 11 — Flag & Capital Quest (`flag-capital-quest`)
 

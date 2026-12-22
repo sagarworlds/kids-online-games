@@ -1,13 +1,14 @@
 import { GameError } from '../../../engine/utils/errors.js';
+import { PLUS } from './variants.js';
 
 /**
  * Lights Out solver using linear algebra over GF(2) (arithmetic where 1 + 1 = 0).
  *
  * The idea: a tap is a *vector* with a 1 in every jar it flips. Doing a tap twice cancels out and the order never
- * matters, so the final board is just the XOR (addition mod 2) of the taps you used. To switch a board off we need
- * a set of taps whose XOR equals the board. That is a system of equations
+ * matters, so the final board is just the start XOR (addition mod 2) the taps you used. To solve a board we need
+ * a set of taps whose XOR equals the jars that are wrong. That is a system of equations
  *
- *     A * x = b      (A: one column per tap, x: which taps we use, b: the lit jars)
+ *     A * x = b      (A: one column per tap, x: which taps we use, b: the jars not yet as the goal wants them)
  *
  * which Gaussian elimination solves with XOR as "add". Many boards have several solutions (they differ by a "null
  * pattern": taps that change nothing). We enumerate them all and return the one with the fewest taps.
@@ -18,28 +19,31 @@ export const MAX_SIZE = 10;
 
 /**
  * @param {boolean[][]} board
- * @returns {[number, number][]|null} A smallest set of taps that switches every jar off, or null if the board
- *   cannot be solved (some large boards can't). An already-dark board returns [].
+ * @param {{ offsets?: import('./variants.js').Offsets, goalLit?: boolean }} [rules] Which jars a tap flips and the state to reach; a variant
+ *   from `variants.js` will do. The default is the original game.
+ * @returns {[number, number][]|null} A smallest set of taps that brings every jar to the goal, or null if the board
+ *   cannot be solved (some large boards can't). An already-solved board returns [].
  * @throws {GameError} 'BAD_SIZE' for a non-square board or one larger than {@link MAX_SIZE}.
  */
-export function solve(board) {
+export function solve(board, { offsets = PLUS, goalLit = false } = {}) {
   const n = board.length;
   if (n === 0 || n > MAX_SIZE || board.some((row) => row.length !== n)) {
     throw new GameError('BAD_SIZE', `solve needs a square board of 1..${MAX_SIZE}`, { size: n });
   }
   const cells = n * n;
 
-  // Row i is the equation for jar i: sum of the taps that flip it = 1 if it is lit, else 0. The last column is b.
+  // Row i is the equation for jar i: sum of the taps that flip it = 1 if it has to change, else 0. The last column is b. Every variant's
+  // pattern is symmetric (if a tap on A flips B, a tap on B flips A), so the jars a tap on jar i flips are also the taps that flip jar i.
   const rows = [];
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const row = new Uint8Array(cells + 1);
-      for (const [dr, dc] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      for (const [dr, dc] of offsets) {
         const rr = r + dr;
         const cc = c + dc;
         if (rr >= 0 && cc >= 0 && rr < n && cc < n) row[rr * n + cc] = 1;
       }
-      row[cells] = board[r][c] ? 1 : 0;
+      row[cells] = board[r][c] === goalLit ? 0 : 1;
       rows.push(row);
     }
   }
@@ -61,7 +65,7 @@ export function solve(board) {
     rank += 1;
   }
 
-  // A leftover row "0 = 1" means the lit pattern is impossible to clear.
+  // A leftover row "0 = 1" means this pattern cannot be solved.
   for (let i = rank; i < cells; i++) if (rows[i][cells]) return null;
 
   // One solution: free taps unused (0), every pivot tap set by its row's right-hand side.

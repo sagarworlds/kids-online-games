@@ -1,9 +1,11 @@
 import { Scene } from '../../../engine/Scene.js';
 
 /**
- * @typedef {{ levelId: 'easy'|'medium'|'hard', index: number, results: { moves: number, par: number, stars: number }[] }} Round
  * @typedef {{
- *   menu: () => void,
+ *   levelId: 'easy'|'medium'|'hard', variantId: 'out'|'on'|'cross', index: number, results: { moves: number, par: number, stars: number }[]
+ * }} Round
+ * @typedef {{
+ *   menu: (options?: { variantId?: string }) => void,
  *   play: (round: Round) => void,
  *   results: (round: Round) => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void, fallBack: () => void }
