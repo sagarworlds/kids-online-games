@@ -10,6 +10,11 @@ import { startSite } from '../support/site.mjs';
 import { eventually, textOf } from '../support/ui.mjs';
 
 const TIMEOUT = { timeout: 180_000 };
+// The game never moves on more than 50 ms in one frame, so a software renderer that draws only a few frames a second runs the game clock
+// at a third of real time (seen in CI, where a 17.5-second wait for the boss to land passed 40 seconds). Checks that have to wait for
+// stars to fall allow for that; a quick machine is done long before these limits.
+const FALL_WAIT = 150_000;
+const FALL_TIMEOUT = { timeout: 360_000 };
 const GAME = '/src/games/number-ninja/index.html';
 
 const APPLY = { '+': (x, y) => x + y, '−': (x, y) => x - y, '×': (x, y) => x * y, '÷': (x, y) => x / y };
@@ -92,14 +97,14 @@ describe('Number Ninja boss star', () => {
     assert.deepEqual(await problemsOnScreen(page), []);
   }));
 
-  it('costs no shield when it gets away, and the results show its sum and answer', TIMEOUT, () => scenario(env, 'ninja boss missed', {}, async ({ page, site }) => {
-    // Hard has the fastest stars, so the boss is on the ground soonest; the flat view keeps the game clock at full speed.
+  it('costs no shield when it gets away, and the results show its sum and answer', FALL_TIMEOUT, () => scenario(env, 'ninja boss missed', {}, async ({ page, site }) => {
+    // Hard has the fastest stars, so the boss is on the ground soonest; the flat view is the cheaper one to draw.
     await startRound(page, site, { level: 'hard', view: '2d' });
     const { sum } = await playToTheBoss(page);
     assert.match(sum, /^\(\d+ [+−×÷] \d+\) [+−×÷] \d+$/);
 
     const announced = page.locator('[aria-live="polite"]');
-    await eventually(async () => (await textOf(announced)).includes('No shield lost'), { timeout: 40_000, message: 'the boss star to land' });
+    await eventually(async () => (await textOf(announced)).includes('No shield lost'), { timeout: FALL_WAIT, message: 'the boss star to land' });
     assert.equal(await textOf(announced), `The boss star landed. ${sum} = ${answerOf(sum)}. No shield lost.`);
     assert.equal(await page.locator('[aria-label="5 of 5 shields"]').count(), 1);
 
@@ -108,10 +113,10 @@ describe('Number Ninja boss star', () => {
     assert.equal(await page.locator('.result__stat', { hasText: 'Accuracy' }).locator('dd').textContent(), '100%');
   }));
 
-  it('is not mentioned on the results when the shields ran out before it', TIMEOUT, () => scenario(env, 'ninja no boss', {}, async ({ page, site }) => {
+  it('is not mentioned on the results when the shields ran out before it', FALL_TIMEOUT, () => scenario(env, 'ninja no boss', {}, async ({ page, site }) => {
     await startRound(page, site, { level: 'hard', view: '2d' });
     // Nobody answers: five stars land and the round is over long before the boss.
-    await page.locator('.result').waitFor({ timeout: 90_000 });
+    await page.locator('.result').waitFor({ timeout: FALL_WAIT });
     assert.equal(await page.locator('.result__boss').count(), 0);
   }));
 });
