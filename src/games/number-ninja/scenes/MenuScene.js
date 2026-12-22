@@ -55,7 +55,7 @@ export class MenuScene extends NinjaScene {
 
     const main = el('div', { class: 'menu' },
       el('h1', { class: 'menu__title', text: 'Number Ninja' }),
-      el('p', { class: 'menu__intro', text: 'Stars full of sums fall from the sky. Type the answer and press Enter before they land!' }),
+      el('p', { class: 'menu__intro', text: 'Stars full of sums fall from the sky. Type the answer and press Enter before they land! At the end comes a boss star!' }),
       picker.el,
       el('div', { class: 'menu__ops-wrap' }, el('p', { class: 'field__label', text: 'Practise' }), this.#opsBox, this.#note),
       createButton({ label: 'Start', icon: '▶', variant: 'primary', big: true, onClick: () => this.#start() }),

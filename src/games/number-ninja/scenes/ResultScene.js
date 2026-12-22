@@ -6,6 +6,7 @@ import { createHud } from '../../../engine/ui/Hud.js';
 import { launchConfetti } from '../../../engine/ui/Confetti.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { hintFor, problemToText } from '../logic/hints.js';
+import { BOSS_POINTS } from '../logic/boss.js';
 
 /** Wrong tries on the replay before the answer is shown. */
 const REPLAY_TRIES = 3;
@@ -49,6 +50,7 @@ export class ResultScene extends NinjaScene {
       stars,
       el('p', { class: 'result__praise', text: improvedStars || improvedScore ? `${praise} New personal best!` : praise }),
       summary.endReason === 'shields' ? el('p', { text: 'Your shields ran out, but every try makes you quicker.' }) : null,
+      this.#buildBossNote(summary.boss),
       el('dl', { class: 'result__stats' },
         stat('Accuracy', `${percent}%`),
         stat('Score', String(summary.score)),
@@ -64,6 +66,14 @@ export class ResultScene extends NinjaScene {
     this.ui.append(hud.el, main);
     if (summary.stars === 3) launchConfetti({ rng: services.rng });
     services.audio.play(summary.stars === 3 ? 'cheer' : 'chime');
+  }
+
+  /** What became of the boss star, if one came out. One that got away shows its sum, so it can still be learned from. */
+  #buildBossNote(boss) {
+    if (!boss) return null;
+    return el('p', { class: 'result__boss', text: boss.outcome === 'beaten'
+      ? `⭐ You beat the boss star! +${BOSS_POINTS} points.`
+      : `The boss star got away: ${problemToText(boss)} = ${boss.answer}. You can beat the next one.` });
   }
 
   /** "Hardest problem" replay: a small practice box with a hint after 2 tries and the answer after 3. */

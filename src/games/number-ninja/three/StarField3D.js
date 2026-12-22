@@ -9,9 +9,10 @@ import { logError } from '../../../engine/utils/errors.js';
 import { prefersReducedMotion } from '../../../engine/utils/motion.js';
 import { problemToText } from '../logic/hints.js';
 import {
-  CAMERA_DISTANCE, FOV, STAR_RADIUS, skySize, starPosition, floorLevel, isUrgent, starOutline, halfOf, SLICE_SECONDS, halfMotion, sparkMotion, TEXT_SECONDS,
-  risingText, REVEAL_SECONDS, revealOpacity,
+  CAMERA_DISTANCE, FOV, STAR_RADIUS, skySize, starPosition, starRadius, floorLevel, isUrgent, starOutline, halfOf, SLICE_SECONDS, halfMotion, sparkMotion,
+  TEXT_SECONDS, risingText, REVEAL_SECONDS, revealOpacity,
 } from '../logic/look3d.js';
+import { BOSS_SCALE } from '../logic/boss.js';
 
 /**
  * The night sky of Number Ninja in 3D: the stars that fall are chunky gold solids that spin as they fall, with the sum on a plate under each, over a dojo
@@ -166,10 +167,11 @@ export function createStarField3D({ lanes, onContextLost }) {
   const solid = (points) => { const g = new ExtrudeGeometry(shapeOf(points), extrusion); g.translate(0, 0, -STAR_DEPTH / 2); return g; };
   const geometries = { star: solid(outline), left: solid(halfOf(outline, -1)), right: solid(halfOf(outline, 1)), spark: new SphereGeometry(0.1, 8, 6) };
   const gold = new MeshLambertMaterial({ color: '#ffd23f', emissive: '#7a5200' });
+  const orange = new MeshLambertMaterial({ color: '#ff6b1a', emissive: '#3d1400' });
   const white = new MeshBasicMaterial({ color: '#ffffff' });
   const red = new MeshBasicMaterial({ color: '#ff6b5e' });
 
-  /** @type {Map<number, { star: Mesh, plate: Sprite, plateInfo: object, urgentInfo: object|null, urgent: boolean, text: string }>} */
+  /** @type {Map<number, { star: Mesh, badge: Sprite|null, plate: Sprite, plateInfo: object, urgentInfo: object|null, urgent: boolean, text: string }>} */
   const stars = new Map();
   /** @type {{ age: number, life: number, update: (age: number) => void, objects: object[] }[]} */
   const effects = [];
@@ -193,12 +195,14 @@ export function createStarField3D({ lanes, onContextLost }) {
     moon.position.set(width / 2 - 2.4, height / 2 - 2.4, -8);
   }
 
-  /** Sizes a plate (no wider than its lane) and puts it under a star at the star's place. */
-  function placePlate(sprite, info, x, y, z = 0.6) {
-    const natural = { w: info.ratio * PLATE_HEIGHT * info.rows, h: PLATE_HEIGHT * info.rows };
-    const k = Math.min(1, ((skySize(aspect()).width / lanes) * 0.96) / natural.w);
+  /** Sizes a plate (no wider than its lane) and puts it under a star at the star's place. The boss, alone and bigger, gets the whole sky. */
+  function placePlate(sprite, info, { x, y }, problem, z = 0.6) {
+    const size = problem.boss ? BOSS_SCALE : 1;
+    const natural = { w: info.ratio * PLATE_HEIGHT * info.rows * size, h: PLATE_HEIGHT * info.rows * size };
+    const room = problem.boss ? skySize(aspect()).width : skySize(aspect()).width / lanes;
+    const k = Math.min(1, (room * 0.96) / natural.w);
     sprite.scale.set(natural.w * k, natural.h * k, 1);
-    sprite.position.set(x, y - STAR_RADIUS - PLATE_HEIGHT * 0.55, z);
+    sprite.position.set(x, y - starRadius(problem) - PLATE_HEIGHT * 0.55 * size, z);
   }
 
   function makePlate(text, options) {
@@ -207,11 +211,21 @@ export function createStarField3D({ lanes, onContextLost }) {
     return { info, sprite };
   }
 
+  /** "BOSS" in front of the boss star, always facing the child, so it is not only its size and colour that say which one it is. */
+  function makeBadge() {
+    const info = outlinedTexture('BOSS', 64);
+    const badge = spriteOf(info, info.ratio, 1.1);
+    scene.add(badge);
+    return badge;
+  }
+
   function addStar(problem, text) {
-    const star = new Mesh(geometries.star, gold);
+    const star = new Mesh(geometries.star, problem.boss ? orange : gold);
+    if (problem.boss) star.scale.setScalar(BOSS_SCALE);
     const { info, sprite } = makePlate(text, { urgent: false });
     scene.add(star, sprite);
-    const entry = { star, plate: sprite, plateInfo: info, plateShown: info, urgentInfo: null, urgent: false, text };
+    const badge = problem.boss ? makeBadge() : null;
+    const entry = { star, badge, plate: sprite, plateInfo: info, plateShown: info, urgentInfo: null, urgent: false, text };
     stars.set(problem.id, entry);
     return entry;
   }
@@ -221,6 +235,7 @@ export function createStarField3D({ lanes, onContextLost }) {
     if (!entry) return null;
     stars.delete(id);
     entry.star.removeFromParent();
+    if (entry.badge) { entry.badge.removeFromParent(); disposeObject(entry.badge); }
     entry.plate.removeFromParent();
     entry.plateInfo.texture.dispose();
     entry.urgentInfo?.texture.dispose();
@@ -252,6 +267,7 @@ export function createStarField3D({ lanes, onContextLost }) {
         const entry = stars.get(problem.id) ?? addStar(problem, problemToText(problem));
         const { x, y } = starPosition(problem, a);
         entry.star.position.set(x, y, 0);
+        entry.badge?.position.set(x, y, 1.2); // in front of the spinning star, whichever way it is turned
         // Spinning as it falls is what makes it a solid; with less motion it keeps a turned-away pose so that it still looks solid.
         entry.star.rotation.y = reduced ? 0.45 : clock * 1.6 + problem.id;
         entry.star.rotation.z = reduced ? 0 : Math.sin(clock * 2.2 + problem.id) * 0.08;
@@ -264,7 +280,7 @@ export function createStarField3D({ lanes, onContextLost }) {
           entry.plate.material.needsUpdate = true;
           entry.plateShown = info;
         }
-        placePlate(entry.plate, entry.plateShown, x, y);
+        placePlate(entry.plate, entry.plateShown, { x, y }, problem);
       }
       // A star the round no longer has (it was hit or landed, and its effect has been started) is not kept.
       for (const id of [...stars.keys()]) if (!live.has(id)) removeStar(id);
@@ -291,7 +307,8 @@ export function createStarField3D({ lanes, onContextLost }) {
       });
       if (reduced) return; // no slicing or sparks for a child who asked for less motion
       const halves = [-1, 1].map((side) => {
-        const half = new Mesh(side < 0 ? geometries.left : geometries.right, gold.clone());
+        const half = new Mesh(side < 0 ? geometries.left : geometries.right, (problem.boss ? orange : gold).clone());
+        if (problem.boss) half.scale.setScalar(BOSS_SCALE);
         half.material.transparent = true;
         half.position.set(x, y, 0);
         return { side, half };
@@ -321,14 +338,14 @@ export function createStarField3D({ lanes, onContextLost }) {
       removeStar(problem.id);
       // The answer shows on a plate for a moment, so a missed star still teaches the sum.
       const { info, sprite } = makePlate(`✖ ${text}`, { bad: true });
-      placePlate(sprite, info, x, y, 0.8);
+      placePlate(sprite, info, { x, y }, problem, 0.8);
       addEffect(REVEAL_SECONDS, [sprite], (age) => { sprite.material.opacity = revealOpacity(age); });
       if (reduced) return;
       const burst = Array.from({ length: 7 }, (_, i) => ({ angle: Math.PI * (0.15 + (i / 6) * 0.7), mesh: new Mesh(geometries.spark, red) }));
       addEffect(0.5, burst.map((b) => b.mesh), (age) => {
         for (const { angle, mesh } of burst) {
           const m = sparkMotion(angle, age, 1.8);
-          mesh.position.set(x + m.x, y - STAR_RADIUS + m.y, 0.5);
+          mesh.position.set(x + m.x, y - starRadius(problem) + m.y, 0.5);
           mesh.scale.setScalar(m.scale);
         }
       });

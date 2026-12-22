@@ -1,6 +1,7 @@
 import { pick } from '../../../engine/utils/random.js';
 import { getLevel } from './levels.js';
 import { generateProblem, problemKey } from './problemGenerator.js';
+import { BOSS_FALL_FACTOR, BOSS_POINTS, generateBoss } from './boss.js';
 import { accuracyOf, scoreAnswer, starsFor } from './scoring.js';
 import { findLowest, findTarget } from './answerMatcher.js';
 import { hintFor } from './hints.js';
@@ -10,10 +11,11 @@ import { hintFor } from './hints.js';
  * depend on screen size; the scene maps it to pixels.
  * @typedef {{
  *   id: number, a: number, b: number, op: import('./levels.js').Op, answer: number,
- *   x: number, y: number, speed: number, lane: number, spawnedAt: number
+ *   x: number, y: number, speed: number, lane: number, spawnedAt: number,
+ *   boss?: true, then?: { op: import('./levels.js').Op, n: number }
  * }} Problem
  * `x` is the lane centre (0 to 1), `speed` is ground-fractions per second,
- * `spawnedAt` is round time in seconds.
+ * `spawnedAt` is round time in seconds. `boss` and `then` are only on the boss star.
  */
 
 export const TOTAL_PROBLEMS = 20;
@@ -31,11 +33,13 @@ const MIN_SPAWN_GAP = 1.5;
 const EMPTY_SCREEN_GAP = 0.6;
 /** Lanes whose newest star is still above this height count as busy, so new stars do not stack on top of it. */
 const BUSY_HEIGHT = 0.4;
+/** A breath between the last star and the boss. */
+const BOSS_GAP = 1.5;
 
 /**
  * @typedef {{ type: 'spawn', problem: Problem }
  *   | { type: 'landed', problem: Problem, shields: number }
- *   | { type: 'end', reason: 'complete'|'shields' }} RoundEvent
+ *   | { type: 'end', reason: 'complete'|'shields' }} RoundEvent  A boss star is told apart by `problem.boss`.
  *
  * @typedef {{ type: 'hit', problem: Problem, points: number, streak: number, milestone: boolean, ended: boolean }
  *   | { type: 'wrong', value: number, wrongInARow: number, hint: string|null }
@@ -46,7 +50,8 @@ const BUSY_HEIGHT = 0.4;
  * The rules of one Number Ninja round, with no DOM, canvas or timers: the
  * scene feeds it `update(dt)` and `submit(value)` and draws what it reports.
  *
- * Ends after {@link TOTAL_PROBLEMS} stars are resolved, or when shields run out.
+ * Ends after {@link TOTAL_PROBLEMS} stars are resolved, or when shields run out. With `boss`, a round that gets through all of them with a shield
+ * left goes on to one boss star (see `boss.js`): a bonus that costs no shield and does not count towards the accuracy or the stars.
  */
 export class NinjaRound {
   #level;
@@ -74,21 +79,27 @@ export class NinjaRound {
   #recentKeys = [];
   #finished = false;
   #endReason = null;
+  #bossWanted;
+  /** The boss star once it has come out, and whether it was beaten or got away. */
+  #boss = null;
+  #bossOutcome = null;
+  #bossWait = 0;
 
   /**
    * @param {{
    *   levelId: 'easy'|'medium'|'hard', ops: readonly import('./levels.js').Op[], rng: () => number,
-   *   totalProblems?: number, shields?: number, lanes?: number
+   *   totalProblems?: number, shields?: number, lanes?: number, boss?: boolean
    * }} options
    * @throws {GameError} 'UNKNOWN_LEVEL', or 'NO_OPERATIONS' when none of `ops` exist at this level.
    */
-  constructor({ levelId, ops, rng, totalProblems = TOTAL_PROBLEMS, shields = START_SHIELDS, lanes = 5 }) {
+  constructor({ levelId, ops, rng, totalProblems = TOTAL_PROBLEMS, shields = START_SHIELDS, lanes = 5, boss = false }) {
     this.#level = getLevel(levelId);
     this.#ops = [...ops];
     this.#rng = rng;
     this.#total = totalProblems;
     this.#shields = shields;
     this.#laneCount = lanes;
+    this.#bossWanted = boss;
     this.#fallTime = this.#level.fallTime.start;
     // Fail fast on an unusable op selection rather than on the first spawn mid-game.
     generateProblem(levelId, this.#ops, () => 0.5);
@@ -110,6 +121,8 @@ export class NinjaRound {
   /** @returns {number} Seconds a star currently takes to fall (shrinks as the round speeds up). */
   get fallTime() { return this.#fallTime; }
   get finished() { return this.#finished; }
+  /** @returns {boolean} Whether the boss star is out: the last star of the round. */
+  get bossActive() { return this.#boss !== null && this.#bossOutcome === null; }
   /** @returns {'complete'|'shields'|null} */
   get endReason() { return this.#endReason; }
   get accuracy() {
@@ -132,6 +145,11 @@ export class NinjaRound {
     for (const star of this.#active.filter((s) => s.y >= 1)) {
       star.y = 1;
       this.#active = this.#active.filter((s) => s !== star);
+      if (star.boss) {
+        this.#bossOutcome = 'missed';
+        events.push({ type: 'landed', problem: star, shields: this.#shields });
+        continue;
+      }
       this.#shields = Math.max(0, this.#shields - 1);
       this.#streak = 0; // a miss ends the streak, as a wrong answer does
       this.#missed.push(star);
@@ -149,8 +167,30 @@ export class NinjaRound {
       if (this.#sinceSpawn >= gap) events.push({ type: 'spawn', problem: this.#spawn() });
     }
 
-    if (this.#spawned === this.#total && this.#active.length === 0) this.#finish('complete', events);
+    if (this.#allStarsDone()) {
+      if (!this.#bossDue()) this.#finish('complete', events);
+      else if ((this.#bossWait += dt) >= BOSS_GAP) events.push({ type: 'spawn', problem: this.#spawnBoss() });
+    }
     return events;
+  }
+
+  /** Every ordinary star has been answered or has landed, and the boss, if it came out, is gone too. */
+  #allStarsDone() {
+    return this.#spawned === this.#total && this.#active.length === 0;
+  }
+
+  #bossDue() {
+    return this.#bossWanted && this.#boss === null;
+  }
+
+  #spawnBoss() {
+    const sum = generateBoss(this.#level.id, this.#ops, this.#rng);
+    this.#boss = {
+      id: this.#nextId++, ...sum, boss: true,
+      x: 0.5, y: 0, speed: 1 / (this.#level.fallTime.start * BOSS_FALL_FACTOR), lane: Math.floor(this.#laneCount / 2), spawnedAt: this.#elapsed,
+    };
+    this.#active.push(this.#boss);
+    return this.#boss;
   }
 
   /**
@@ -163,17 +203,22 @@ export class NinjaRound {
    * @returns {SubmitResult}
    */
   submit(value) {
-    if (this.#finished) return { type: 'ignored' };
+    // Also in the breath before the boss: there is no sum to answer yet, so a stray one is not a wrong one.
+    if (this.#finished || this.#allStarsDone()) return { type: 'ignored' };
 
     const target = findTarget(this.#active, value);
     if (!target) {
-      this.#wrong += 1;
-      this.#streak = 0;
+      // A wrong go at the boss costs nothing but a hint: it is a bonus.
+      if (!this.bossActive) {
+        this.#wrong += 1;
+        this.#streak = 0;
+      }
       this.#wrongInARow += 1;
       const lowest = findLowest(this.#active);
       const hint = this.#wrongInARow >= HINT_AFTER_WRONG && lowest ? hintFor(lowest) : null;
       return { type: 'wrong', value, wrongInARow: this.#wrongInARow, hint };
     }
+    if (target.boss) return this.#beatBoss(target);
 
     const points = scoreAnswer(this.#streak);
     this.#score += points;
@@ -191,12 +236,22 @@ export class NinjaRound {
     }
 
     const events = [];
-    if (this.#spawned === this.#total && this.#active.length === 0) this.#finish('complete', events);
+    if (this.#allStarsDone() && !this.#bossDue()) this.#finish('complete', events);
     return {
       type: 'hit', problem: target, points, streak: this.#streak,
       milestone: this.#streak > 0 && this.#streak % STREAK_MILESTONE === 0,
       ended: this.#finished,
     };
+  }
+
+  /** @returns {SubmitResult} */
+  #beatBoss(boss) {
+    this.#bossOutcome = 'beaten';
+    this.#score += BOSS_POINTS;
+    this.#wrongInARow = 0;
+    this.#active = [];
+    this.#finish('complete', []);
+    return { type: 'hit', problem: boss, points: BOSS_POINTS, streak: this.#streak, milestone: false, ended: true };
   }
 
   /**
@@ -205,8 +260,9 @@ export class NinjaRound {
    *   levelId: string, ops: string[], correct: number, wrong: number, missed: number, resolved: number,
    *   total: number, accuracy: number, stars: 1|2|3, score: number, bestStreak: number,
    *   endReason: 'complete'|'shields'|null,
-   *   hardest: { a: number, b: number, op: string, answer: number, reason: 'missed'|'slow' }|null
-   * }}
+   *   hardest: { a: number, b: number, op: string, answer: number, reason: 'missed'|'slow' }|null,
+   *   boss: (import('./boss.js').BossProblem & { outcome: 'beaten'|'missed' })|null
+   * }}  `boss` is null when no boss star came out.
    */
   results() {
     return {
@@ -223,7 +279,14 @@ export class NinjaRound {
       bestStreak: this.#bestStreak,
       endReason: this.#endReason,
       hardest: this.#hardest(),
+      boss: this.#bossResult(),
     };
+  }
+
+  #bossResult() {
+    if (this.#bossOutcome === null) return null;
+    const { a, b, op, then, answer } = this.#boss;
+    return { a, b, op, then, answer, outcome: this.#bossOutcome };
   }
 
   /** The star the child struggled with most: one that landed, else the slowest one answered. */

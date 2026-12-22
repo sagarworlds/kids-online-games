@@ -352,6 +352,7 @@ Math problems fall from the sky as stars, and the child types each answer before
 - A wrong answer shakes the input and does not cost a shield; only a star hitting the ground does.
 - Fall speed rises 5% every 5 correct answers; it never goes above the level's max.
 - A star that lands shows its correct answer for 1.5 s (learning moment).
+- **Boss star:** a round that gets through all 20 stars with a shield left ends with one more, a sum in two steps with the brackets first, "(3 × 4) + 5", made of the chosen kinds of sum. It falls at half the speed of the first stars, a wrong answer costs nothing (two give a hint saying which step to do first), and landing costs no shield. Beating it adds 50 points; it does not count towards accuracy, stars or the hardest problem.
 
 **Difficulty levels**
 
@@ -365,7 +366,8 @@ Math problems fall from the sky as stars, and the child types each answer before
 
 ```js
 /** @typedef {{ id: number, a: number, b: number, op: '+'|'-'|'x'|'/',
- *   answer: number, x: number, y: number, speed: number }} Problem */
+ *   answer: number, x: number, y: number, speed: number,
+ *   boss?: true, then?: { op: '+'|'-'|'x'|'/', n: number } }} Problem */
 ```
 
 **Modules**
@@ -373,6 +375,7 @@ Math problems fall from the sky as stars, and the child types each answer before
 - `logic/problemGenerator.js` — `generateProblem(level, ops, rng)`; avoids repeating the same problem within 5 spawns.
 - `logic/scoring.js` — `scoreAnswer(streak)`, `starsFor(accuracy)`.
 - `logic/answerMatcher.js` — `findTarget(problems, value)` returns the lowest matching problem or null.
+- `logic/boss.js` — `generateBoss(level, ops, rng)`: the two-step sum, whole and within the level's numbers.
 - `scenes/PlayScene.js` — spawning, falling, collision with the ground, HUD.
 - `ui/NumberPad.js` — on-screen 0–9, backspace, enter (48px+ keys).
 
@@ -391,10 +394,11 @@ Math problems fall from the sky as stars, and the child types each answer before
 - [ ] Typing the right answer clears the correct star within one frame
 - [ ] A landed star reduces shields by 1 and shows its answer
 - [ ] Round ends after 20 problems or 0 shields and shows stars by accuracy
+- [ ] After the 20th star a boss star with a two-step sum comes out if a shield is left; beating it adds 50 points, and missing it costs no shield and shows its sum on the results
 - [ ] Playable fully by keyboard and fully by on-screen pad
 - [ ] Pauses when the tab is hidden
 
-**Stretch ideas:** a "boss star" with a two-step problem; daily challenge with a fixed seed; practise-mistakes mode that replays missed problems.
+**Stretch ideas:** daily challenge with a fixed seed; practise-mistakes mode that replays missed problems.
 
 ## Game 2 — Pizza Fractions (`pizza-fractions`)
 
