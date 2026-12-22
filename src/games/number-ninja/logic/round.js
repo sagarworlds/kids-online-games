@@ -59,6 +59,8 @@ export class NinjaRound {
   #rng;
   #total;
   #laneCount;
+  #nextSum;
+  #loseShields;
 
   #active = [];
   #shields;
@@ -87,22 +89,27 @@ export class NinjaRound {
 
   /**
    * @param {{
-   *   levelId: 'easy'|'medium'|'hard', ops: readonly import('./levels.js').Op[], rng: () => number,
-   *   totalProblems?: number, shields?: number, lanes?: number, boss?: boolean
-   * }} options
+   *   levelId: string, ops: readonly import('./levels.js').Op[], rng: () => number,
+   *   totalProblems?: number, shields?: number, lanes?: number, boss?: boolean,
+   *   level?: import('./levels.js').LevelConfig, loseShields?: boolean,
+   *   nextSum?: ((recent: readonly string[]) => { a: number, b: number, op: import('./levels.js').Op, answer: number })|null
+   * }} options `level` replaces the settings of `levelId` (a practice round has its own). `loseShields` false means a star that lands costs
+   *   nothing. `nextSum` supplies the sums (given the keys of the last few, to avoid repeats); without it they are made for the level and `ops`.
    * @throws {GameError} 'UNKNOWN_LEVEL', or 'NO_OPERATIONS' when none of `ops` exist at this level.
    */
-  constructor({ levelId, ops, rng, totalProblems = TOTAL_PROBLEMS, shields = START_SHIELDS, lanes = 5, boss = false }) {
-    this.#level = getLevel(levelId);
+  constructor({ levelId, ops, rng, totalProblems = TOTAL_PROBLEMS, shields = START_SHIELDS, lanes = 5, boss = false, level = getLevel(levelId), loseShields = true, nextSum = null }) {
+    this.#level = level;
     this.#ops = [...ops];
     this.#rng = rng;
     this.#total = totalProblems;
     this.#shields = shields;
     this.#laneCount = lanes;
     this.#bossWanted = boss;
+    this.#loseShields = loseShields;
     this.#fallTime = this.#level.fallTime.start;
+    this.#nextSum = nextSum ?? ((recent) => generateProblem(this.#level.id, this.#ops, this.#rng, recent));
     // Fail fast on an unusable op selection rather than on the first spawn mid-game.
-    generateProblem(levelId, this.#ops, () => 0.5);
+    if (!nextSum) generateProblem(this.#level.id, this.#ops, () => 0.5);
   }
 
   /** @returns {Problem[]} Stars currently falling. Read-only: do not modify. */
@@ -150,7 +157,7 @@ export class NinjaRound {
         events.push({ type: 'landed', problem: star, shields: this.#shields });
         continue;
       }
-      this.#shields = Math.max(0, this.#shields - 1);
+      if (this.#loseShields) this.#shields = Math.max(0, this.#shields - 1);
       this.#streak = 0; // a miss ends the streak, as a wrong answer does
       this.#missed.push(star);
       this.#resolved += 1;
@@ -304,7 +311,7 @@ export class NinjaRound {
   }
 
   #spawn() {
-    const base = generateProblem(this.#level.id, this.#ops, this.#rng, this.#recentKeys);
+    const base = this.#nextSum(this.#recentKeys);
     const lane = this.#pickLane();
     /** @type {Problem} */
     const star = {

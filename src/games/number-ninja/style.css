@@ -18,6 +18,8 @@
 .menu__best ul { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
 .menu__best li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 700; }
 .menu__stars { display: inline-flex; font-size: 1.5rem; }
+.menu__more { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.menu__today { margin: 0; max-width: 26rem; font-size: 0.95rem; color: var(--ink-soft); }
 
 .scene:not(.play) { background: var(--bg); }
 

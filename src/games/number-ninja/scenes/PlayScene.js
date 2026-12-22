@@ -13,6 +13,8 @@ import { NINJA_PLAY_FLOW } from '../logic/playFlow.machine.js';
 import { appendDigit, backspace, parseAnswer } from '../logic/answerInput.js';
 import { problemToSpeech, problemToText } from '../logic/hints.js';
 import { createNumberPad } from '../ui/NumberPad.js';
+import { planRound } from '../logic/roundPlan.js';
+import { MistakeStore } from './MistakeStore.js';
 
 const READY_SECONDS = 1.2;
 /** A star that lands shows its correct answer for 1.5 s (a learning moment). */
@@ -53,6 +55,10 @@ function starPath(ctx, outer, inner) {
  */
 export class PlayScene extends NinjaScene {
   #round = null;
+  /** Which kind of round this is (see `roundPlan.js`), and the day of a daily challenge. */
+  #kind = 'stars';
+  #day;
+  #mistakes = null;
   #reduced = false;
   #lanes = 5;
 
@@ -99,13 +105,17 @@ export class PlayScene extends NinjaScene {
   #view = null;
   #offs = [];
 
-  /** @param {{ levelId: 'easy'|'medium'|'hard', ops: string[] }} params */
-  enter({ levelId, ops }) {
+  /** @param {{ kind?: import('../logic/roundPlan.js').RoundKind, levelId?: 'easy'|'medium'|'hard', ops?: string[], day?: string }} params */
+  enter({ levelId, ops, kind = 'stars', day }) {
     const { services } = this;
     this.#reduced = prefersReducedMotion();
     // Fewer lanes on narrow screens so side-by-side stars do not overlap.
     this.#lanes = clamp(Math.floor((this.ui.clientWidth || 800) / 190), 3, 5);
-    this.#round = new NinjaRound({ levelId, ops, rng: services.rng, lanes: this.#lanes, boss: true });
+    this.#kind = kind;
+    this.#day = day;
+    this.#mistakes = new MistakeStore({ rewards: services.rewards, slug: services.game.slug });
+    const plan = planRound({ kind, levelId, ops, rng: services.rng, day, sums: kind === 'practice' ? this.#mistakes.load() : [] });
+    this.#round = new NinjaRound({ ...plan, lanes: this.#lanes });
 
     const skyRng = createRng(20261030);
     this.#skyStars = Array.from({ length: 60 }, () => ({ x: skyRng(), y: skyRng(), r: 0.6 + skyRng() * 1.4, phase: skyRng() * 6 }));
@@ -114,7 +124,9 @@ export class PlayScene extends NinjaScene {
     this.#buildDom();
     this.#renderAnswer();
     this.#syncHud();
-    this.#announce(`Ready? Go! ${this.#round.level.label} level.`);
+    const level = this.#round.level.label;
+    const opening = { stars: `${level} level.`, daily: `Today's challenge, ${level} level.`, practice: 'Practice: one star at a time.' };
+    this.#announce(`Ready? Go! ${opening[kind]}`);
 
     this.#offs.push(
       services.input.on('key', (event) => this.#onKey(event)),
@@ -151,15 +163,17 @@ export class PlayScene extends NinjaScene {
 
   #buildDom() {
     const { services } = this;
+    const practising = this.#kind === 'practice';
     this.#hud = createHud({
       homeHref: services.game.homeHref,
       title: services.game.title,
+      // Practice has no shields to lose and no streak to build, so the bar only counts what is left.
       stats: [
         { id: 'score', label: 'Score' },
-        { id: 'shields', label: 'Shields' },
-        { id: 'streak', label: 'Streak' },
+        practising ? null : { id: 'shields', label: 'Shields' },
+        practising ? null : { id: 'streak', label: 'Streak' },
         { id: 'left', label: 'Left' },
-      ],
+      ].filter(Boolean),
       onSettings: () => this.#openSettings(),
     });
 
@@ -301,6 +315,7 @@ export class PlayScene extends NinjaScene {
 
   #onHit({ problem, points, milestone, streak }) {
     const { audio } = this.services;
+    if (this.#kind === 'practice') this.#mistakes.forget(problem);
     audio.play(problem.boss ? 'cheer' : 'ding');
     const pos = this.#starPos(problem);
     this.#addHitEffects(pos, points);
@@ -348,9 +363,12 @@ export class PlayScene extends NinjaScene {
     const pos = this.#starPos(problem);
     const text = `${problemToText(problem)} = ${problem.answer}`;
     this.#reveals.push({ text, x: pos.x, y: this.#plateY(pos.y, this.#starRadius(problem)), ttl: REVEAL_SECONDS, wide: Boolean(problem.boss) });
-    this.#announce(problem.boss
-      ? `The boss star landed. ${text}. No shield lost.`
-      : `A star landed. ${text}. Shields left: ${this.#round.shields}.`);
+    // A missed sum goes on the list to practise; the boss's two-step sum is not one of them.
+    if (!problem.boss) this.#mistakes.remember(problem);
+    let outcome = `Shields left: ${this.#round.shields}.`;
+    if (problem.boss) outcome = 'No shield lost.';
+    else if (this.#kind === 'practice') outcome = 'It stays on your practice list.';
+    this.#announce(`${problem.boss ? 'The boss star' : 'A star'} landed. ${text}. ${outcome}`);
     this.#view?.landed?.(problem, text);
   }
 
@@ -385,7 +403,7 @@ export class PlayScene extends NinjaScene {
       this.#endCountdown -= dt;
       if (this.#endCountdown <= 0) {
         this.#flow.must('END');
-        this.routes.results({ summary: this.#round.results() });
+        this.routes.results({ summary: this.#round.results(), kind: this.#kind, day: this.#day });
       }
       return;
     }

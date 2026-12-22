@@ -3,8 +3,8 @@ import { Scene } from '../../../engine/Scene.js';
 /**
  * @typedef {{
  *   menu: () => void,
- *   play: (params: { levelId: 'easy'|'medium'|'hard', ops: string[] }) => void,
- *   results: (params: { summary: object }) => void,
+ *   play: (params: { kind?: import('../logic/roundPlan.js').RoundKind, levelId?: 'easy'|'medium'|'hard', ops?: string[], day?: string }) => void,
+ *   results: (params: { summary: object, kind: import('../logic/roundPlan.js').RoundKind, day?: string }) => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void, fallBack: () => void }
  * }} Routes
  * Navigation between this game's scenes. `main.js` builds it, so scenes never
