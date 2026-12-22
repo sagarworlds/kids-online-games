@@ -158,7 +158,9 @@ describe('Shop Keeper on Sale day', () => {
       assert.match(await textOf(page.locator('.hud')), new RegExp(`Customer\\s*${customer}/6`));
       assert.equal((await tagsOnCounter(page)).length, 1, 'every customer on Sale day has a discount tag');
       for (let i = 0; i < 3; i++) await typeTotal(page, '1');
-      await page.getByRole('button', { name: new RegExp(`^₹1 coin`) }).click();
+      // The wrong change must be wrong whatever was drawn: a ₹500 note is more than any change on Easy, where nobody pays with more than
+      // ₹100. A ₹1 coin was right whenever the bill was ₹9, ₹19 or ₹49, which settled the customer and left "Give change" disabled.
+      await page.getByRole('button', { name: '₹500 note: add to the tray' }).click();
       for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Give change' }).click();
       await page.getByRole('button', { name: customer === 6 ? /See results/ : /Next customer/ }).click();
     }
