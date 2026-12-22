@@ -1,4 +1,5 @@
 import { GameError } from '../../../engine/utils/errors.js';
+import { isPictures } from './partners.js';
 
 /**
  * @typedef {{
@@ -40,4 +41,18 @@ export function getLevel(id) {
   const level = LEVELS[id];
   if (!level) throw new GameError('UNKNOWN_LEVEL', `Unknown level "${id}"`, { id });
   return level;
+}
+
+/**
+ * The line under a level's name on the menu. With pictures there is no small picture under a word and no look-alike words, so only the number
+ * of pairs and the two colours of Easy tell the levels apart.
+ * @param {string} id
+ * @param {import('./partners.js').PartnerId} partner
+ * @returns {string}
+ * @throws {GameError} 'UNKNOWN_LEVEL'
+ */
+export function hintFor(id, partner) {
+  const level = getLevel(id);
+  if (!isPictures(partner)) return level.blurb;
+  return `${level.pairs} pairs${level.tinted ? ', two colours' : ''}`;
 }

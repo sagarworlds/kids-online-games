@@ -5,8 +5,9 @@
 // What the cards look like is measured by position and size, so the machine's font does not matter.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { ENGLISH, LANGUAGES, voiceOf } from '../../src/games/hindi-english-match/logic/languages.js';
+import { ENGLISH, LANGUAGES } from '../../src/games/hindi-english-match/logic/languages.js';
 import { LEAST_WORD_SCALE } from '../../src/games/hindi-english-match/logic/levels.js';
+import { voiceOf } from '../../src/games/hindi-english-match/logic/partners.js';
 import { problemsOnScreen } from '../support/a11y.mjs';
 import { launchBrowser } from '../support/browser.mjs';
 import { PAIRS, chooseLanguage, expectFaceUpBoardAccessible, faces, openMatchMenu, pairsOnBoard, startWithPeek, tagOf, waitForGo } from '../support/matchBoard.mjs';
