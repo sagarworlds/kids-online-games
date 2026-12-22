@@ -7,25 +7,34 @@ import { launchConfetti } from '../../../engine/ui/Confetti.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { hintFor, problemToText } from '../logic/hints.js';
 import { BOSS_POINTS } from '../logic/boss.js';
+import { withScore } from '../logic/daily.js';
+import { practiseLabel } from '../logic/mistakes.js';
+import { MistakeStore } from './MistakeStore.js';
 
 /** Wrong tries on the replay before the answer is shown. */
 const REPLAY_TRIES = 3;
 
 /**
  * Results: stars, accuracy, best streak and a replay of the hardest problem.
- * Saves the round's stars and score once, on entry.
+ * Saves the round's stars and score once, on entry, and today's best for a daily challenge.
  */
 export class ResultScene extends NinjaScene {
   #summary = null;
+  #kind = 'stars';
+  #day;
 
-  /** @param {{ summary: ReturnType<import('../logic/round.js').NinjaRound['results']> }} params */
-  enter({ summary }) {
+  /** @param {{ summary: ReturnType<import('../logic/round.js').NinjaRound['results']>, kind?: 'stars'|'daily', day?: string }} params */
+  enter({ summary, kind = 'stars', day }) {
     const { services } = this;
     this.#summary = summary;
+    this.#kind = kind;
+    this.#day = day;
     const { improvedStars, improvedScore } = services.rewards.recordRound(services.game.slug, summary.levelId, {
       stars: summary.stars,
       score: summary.score,
     });
+    const daily = kind === 'daily' ? this.#recordDaily(summary) : null;
+    const missed = new MistakeStore({ rewards: services.rewards, slug: services.game.slug }).load().length;
 
     const name = services.profile.getProfile().name;
     const headline = summary.stars >= 2 ? `Great job, ${name}!` : `Nice try, ${name}!`;
@@ -50,6 +59,7 @@ export class ResultScene extends NinjaScene {
       stars,
       el('p', { class: 'result__praise', text: improvedStars || improvedScore ? `${praise} New personal best!` : praise }),
       summary.endReason === 'shields' ? el('p', { text: 'Your shields ran out, but every try makes you quicker.' }) : null,
+      daily,
       this.#buildBossNote(summary.boss),
       el('dl', { class: 'result__stats' },
         stat('Accuracy', `${percent}%`),
@@ -59,6 +69,7 @@ export class ResultScene extends NinjaScene {
       // Actions first: "Play again" must be visible without scrolling; the replay is optional extra practice.
       el('div', { class: 'result__actions' },
         createButton({ label: 'Play again', icon: '↻', variant: 'primary', big: true, onClick: () => this.#again() }),
+        missed > 0 ? createButton({ label: practiseLabel(missed), icon: '🎯', onClick: () => this.routes.play({ kind: 'practice' }) }) : null,
         createButton({ label: 'Change level', onClick: () => this.routes.menu() }),
         createButton({ label: 'Home', icon: '🏠', href: services.game.homeHref })),
       this.#buildReplay(summary.hardest));
@@ -122,7 +133,20 @@ export class ResultScene extends NinjaScene {
       message);
   }
 
+  /** Keeps today's best score for the level and says how this go compares. */
+  #recordDaily({ levelId, score }) {
+    const { rewards, game } = this.services;
+    const { record, improved } = withScore(rewards.getSave(game.slug).extra?.daily, this.#day, levelId, score);
+    rewards.update(game.slug, (save) => { save.extra = { ...save.extra, daily: record }; });
+    const best = record.best[levelId];
+    let text = `Today's challenge: your best today is still ${best}. Have another go!`;
+    // A round with no points is not a best worth celebrating.
+    if (best === 0) text = "Today's challenge: no points yet. Have another go!";
+    else if (improved) text = `⭐ Today's challenge: ${score} is your best today!`;
+    return el('p', { class: 'result__daily', text });
+  }
+
   #again() {
-    this.routes.play({ levelId: this.#summary.levelId, ops: this.#summary.ops });
+    this.routes.play({ levelId: this.#summary.levelId, ops: this.#summary.ops, kind: this.#kind, day: this.#day });
   }
 }

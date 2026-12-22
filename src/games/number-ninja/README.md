@@ -17,6 +17,15 @@ Maths problems fall from the sky as stars. The child types each answer and press
 
 Keyboard: digits, Backspace, Enter, Esc to pause. The game also pauses when the tab is hidden.
 
+## Two more ways to play
+
+- **Today's challenge** (under Start) is a whole round at the chosen level whose sums are fixed by the date: every go that day has the same sums in
+  the same order, so the child can try to beat their own best score of the day. It uses every kind of sum the level has, whatever is picked on the
+  menu. "Today" is the device's own date; nothing is sent anywhere.
+- **Practise missed sums** appears once a star has landed. The sum of every landed star (not the boss's) is kept, newest first, 20 at most. A
+  practice round gives each one once, one star at a time and slowly, with no shields to lose and no stars to win. A sum answered there leaves the
+  list; one that lands stays for next time.
+
 ## Levels
 
 | Level | Operations | Numbers | Fall time (start → fastest) | On screen |
@@ -36,14 +45,19 @@ main.js               Composition root: creates services, wires scenes via `rout
 style.css             Game styles (menu, play panel, number pad, results)
 scenes/
   NinjaScene.js       Base class: a Scene that can navigate through `routes`
-  MenuScene.js        Level + operation choice, best stars
+  MenuScene.js        Level + operation choice, today's challenge, practice, best stars
   PlayScene.js        Canvas drawing, input, HUD, pause, feedback (no game rules)
-  ResultScene.js      Stars, stats, "hardest problem" replay; saves progress
+  ResultScene.js      Stars, stats, "hardest problem" replay; saves progress and the day's best
+  PracticeResultScene.js  What was practised and what is left
+  MistakeStore.js     The missed sums in the game's save
 ui/NumberPad.js       On-screen 0–9, backspace, enter (56 px keys)
 logic/                Pure rules, no DOM or timers (all unit-tested)
   levels.js           Level table (ranges, fall times, operations)
   problemGenerator.js generateProblem(level, ops, rng, recent): ranges, exact division, no repeats in 5
   round.js            NinjaRound: spawning, falling, landing, scoring, speed-up, the boss, end conditions
+  roundPlan.js        planRound(): an ordinary round, the daily challenge and practice, all on the same NinjaRound
+  daily.js            The day, its seed and the day's best scores
+  mistakes.js         The list of missed sums, read safely (saved data is never trusted)
   boss.js             generateBoss(level, ops, rng): a two-step sum made of the chosen kinds, within the level's numbers
   scoring.js          scoreAnswer(streak), accuracyOf(), starsFor(accuracy)
   answerMatcher.js    findTarget(): the lowest star with the typed answer
@@ -87,8 +101,3 @@ falling and landing, the typing and the number pad, the hints, the scores, the s
 
 Files: `logic/look3d.js` (where a star is in the picture, the outline of a star and its two halves, the motion of the halves, sparks and floating score),
 unit-tested in `tests/number-ninja/look3d.test.js`; and `three/` (`StarField3D`, `Play3DScene`).
-
-## Stretch ideas (not built)
-
-A "boss star" with a two-step problem; a daily challenge with a fixed seed (the round already
-takes an injected RNG, so this only needs a seed source); a practise-mistakes mode.

@@ -5,6 +5,7 @@ import { after, before, describe, it } from 'node:test';
 import { problemsOnScreen } from '../support/a11y.mjs';
 import { launchBrowser } from '../support/browser.mjs';
 import { switchView } from '../support/flow.mjs';
+import { answerOf, playToTheBoss, typeAnswer as type } from '../support/ninja.mjs';
 import { scenario } from '../support/scenario.mjs';
 import { startSite } from '../support/site.mjs';
 import { eventually, textOf } from '../support/ui.mjs';
@@ -17,25 +18,7 @@ const FALL_WAIT = 150_000;
 const FALL_TIMEOUT = { timeout: 360_000 };
 const GAME = '/src/games/number-ninja/index.html';
 
-const APPLY = { '+': (x, y) => x + y, '−': (x, y) => x - y, '×': (x, y) => x * y, '÷': (x, y) => x / y };
-
-/** The answer of a sum as a star writes it: "3 × 4", or for the boss "(3 × 4) + 5", brackets first. */
-function answerOf(sum) {
-  const twoSteps = /^\((\d+) ([+−×÷]) (\d+)\) ([+−×÷]) (\d+)$/.exec(sum);
-  if (twoSteps) return APPLY[twoSteps[4]](APPLY[twoSteps[2]](Number(twoSteps[1]), Number(twoSteps[3])), Number(twoSteps[5]));
-  const oneStep = /^(\d+) ([+−×÷]) (\d+)$/.exec(sum);
-  assert.ok(oneStep, `no sum in "${sum}"`);
-  return APPLY[oneStep[2]](Number(oneStep[1]), Number(oneStep[3]));
-}
-
 const stat = (page, label) => page.locator('.hud__stat', { hasText: label }).locator('.hud__value');
-const stars = (page) => page.locator('ul[aria-label="Stars on screen"] li');
-
-async function type(page, value) {
-  await page.keyboard.type(String(value));
-  await page.keyboard.press('Enter');
-}
-
 async function startRound(page, site, { level, view }) {
   await page.goto(`${site.url}${GAME}`);
   await page.locator('.menu').waitFor();
@@ -43,21 +26,6 @@ async function startRound(page, site, { level, view }) {
   await page.locator(`fieldset.segmented input[value="${level}"]`).check({ force: true });
   await page.getByRole('button', { name: /Start/ }).click();
   await page.locator('.play__panel').waitFor();
-}
-
-/**
- * Answers every star as it appears, like a child who never misses, until the boss comes out.
- * @returns {Promise<{ sum: string, answered: number }>} The boss's sum, and how many stars came before it.
- */
-async function playToTheBoss(page) {
-  for (let answered = 0; answered <= 30; answered++) {
-    const first = stars(page).first();
-    await first.waitFor({ state: 'attached', timeout: 20_000 });
-    const text = await first.textContent();
-    if (text.startsWith('Boss star: ')) return { sum: text.slice('Boss star: '.length), answered };
-    await type(page, answerOf(text));
-  }
-  assert.fail('the boss star never came out');
 }
 
 describe('Number Ninja boss star', () => {

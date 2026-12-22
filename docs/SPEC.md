@@ -343,7 +343,7 @@ Math problems fall from the sky as stars, and the child types each answer before
 
 **Core loop:** a problem spawns at the top → it falls at speed *v* → the child types the answer + Enter (or taps an on-screen number pad) → a correct answer slices the star (+points) → a missed star costs one of 5 shields → the round ends after 20 problems or when shields reach 0.
 
-**Screens:** Menu (choose operation + level) → Play (canvas + answer box + number pad + HUD: score, shields, streak) → Results (stars, accuracy, best streak, "hardest problem" replay).
+**Screens:** Menu (choose operation + level; "Today's challenge" and, when there is something to practise, "Practise N missed sums") → Play (canvas + answer box + number pad + HUD: score, shields, streak) → Results (stars, accuracy, best streak, "hardest problem" replay; a practice round has its own short summary).
 
 **Rules & mechanics**
 
@@ -353,6 +353,8 @@ Math problems fall from the sky as stars, and the child types each answer before
 - Fall speed rises 5% every 5 correct answers; it never goes above the level's max.
 - A star that lands shows its correct answer for 1.5 s (learning moment).
 - **Boss star:** a round that gets through all 20 stars with a shield left ends with one more, a sum in two steps with the brackets first, "(3 × 4) + 5", made of the chosen kinds of sum. It falls at half the speed of the first stars, a wrong answer costs nothing (two give a hint saying which step to do first), and landing costs no shield. Beating it adds 50 points; it does not count towards accuracy, stars or the hardest problem.
+- **Today's challenge:** an ordinary round (stars, boss and all) with every kind of sum the chosen level has, whose sums are fixed by the device's date and the level, so every go that day has the same sums in the same order and the child can try to beat their own best score. The best score of the day is kept per level; a new day starts again.
+- **Practice:** the sum of every star that lands (not the boss's) goes on a list of at most 20, newest first. A practice round gives each sum on the list once, one star at a time and slowly (16 s), with no shields to lose, no boss and no stars earned. A sum answered there leaves the list; one that lands stays.
 
 **Difficulty levels**
 
@@ -368,6 +370,9 @@ Math problems fall from the sky as stars, and the child types each answer before
 /** @typedef {{ id: number, a: number, b: number, op: '+'|'-'|'x'|'/',
  *   answer: number, x: number, y: number, speed: number,
  *   boss?: true, then?: { op: '+'|'-'|'x'|'/', n: number } }} Problem */
+// Saved in the game's `extra`:
+//   mistakes: { a, b, op }[]                          (the answers are worked out again when read)
+//   daily:    { day: 'YYYY-MM-DD', best: { [level]: score } }
 ```
 
 **Modules**
@@ -376,6 +381,9 @@ Math problems fall from the sky as stars, and the child types each answer before
 - `logic/scoring.js` — `scoreAnswer(streak)`, `starsFor(accuracy)`.
 - `logic/answerMatcher.js` — `findTarget(problems, value)` returns the lowest matching problem or null.
 - `logic/boss.js` — `generateBoss(level, ops, rng)`: the two-step sum, whole and within the level's numbers.
+- `logic/roundPlan.js` — `planRound()`: how an ordinary round, the daily challenge and a practice round set up the same `NinjaRound`.
+- `logic/daily.js` — the day, its seed, and the day's best scores.
+- `logic/mistakes.js` — the list of missed sums: reading it safely, adding and taking off.
 - `scenes/PlayScene.js` — spawning, falling, collision with the ground, HUD.
 - `ui/NumberPad.js` — on-screen 0–9, backspace, enter (48px+ keys).
 
@@ -395,10 +403,12 @@ Math problems fall from the sky as stars, and the child types each answer before
 - [ ] A landed star reduces shields by 1 and shows its answer
 - [ ] Round ends after 20 problems or 0 shields and shows stars by accuracy
 - [ ] After the 20th star a boss star with a two-step sum comes out if a shield is left; beating it adds 50 points, and missing it costs no shield and shows its sum on the results
+- [ ] Today's challenge gives the same sums on every go of the same day and level, others the next day, and keeps the day's best score
+- [ ] A sum whose star landed is offered for practice; a practice round costs no shields, and a sum answered in it leaves the list
 - [ ] Playable fully by keyboard and fully by on-screen pad
 - [ ] Pauses when the tab is hidden
 
-**Stretch ideas:** daily challenge with a fixed seed; practise-mistakes mode that replays missed problems.
+**Stretch ideas:** none left: the daily challenge and practising missed sums are both done, above.
 
 ## Game 2 — Pizza Fractions (`pizza-fractions`)
 
