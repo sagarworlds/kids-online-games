@@ -129,6 +129,19 @@
   .station3d .scene3d__stage { flex: 1 1 0; min-height: 0; border-bottom: 0; border-right: 4px solid var(--ink); }
   .station3d .scene3d__panel { flex: 0 0 min(50%, 340px); }
   .station3d .station__actions .btn { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+  /* So that a short sentence's carriages are all in sight above Whistle and Hint: the picture hint moves onto the top of the track picture, which is
+     empty there, the siding's title stays for screen readers only, and the panel's spacing is tighter. */
+  .station3d { position: relative; }
+  .station3d .station__top { position: absolute; top: 6px; left: 6px; z-index: 6; }
+  .station3d .scene3d__panel { gap: 6px; padding: 6px 8px 12px; }
+  .station3d .station__heading { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .station3d .siding-wrap { padding: 6px 6px 12px; }
+  .station3d .siding { gap: 8px; }
+  .station3d .siding .carriage { min-width: 60px; min-height: 48px; padding: 4px 8px 8px; }
+  /* The carriage sets the word's size by its length; here it is no bigger than 20px (and still at least the 18px the spec asks for). */
+  .station3d .siding .carriage__word { font-size: min(1em, 20px); }
+  .station3d .station__actions { padding: 6px 0 4px; }
+  .station3d .station__actions .btn { min-height: 48px; padding-top: 6px; padding-bottom: 6px; font-size: 1.1rem; }
 }
 
 /* "Fix" has only three end marks on the siding, so they always share one row (the 3D panel beside a wide picture is too narrow for three at their usual size). */
