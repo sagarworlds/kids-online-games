@@ -31,9 +31,11 @@ Every case is made by a generator in `logic/generators/`, each one a small file 
 | Jumps that take turns | +2, +3, +2, +3 | Hard |
 | Gap in the middle | 5, 10, ?, 20, 25 | Hard |
 | Turning arrow | arrow turning a quarter turn each time | Hard |
+| Grid of shapes (3 × 3) | each row one shape and each column one colour; on Hard every shape and colour once per row and column | Medium, Hard |
+| Number grid (3 × 3) | 2, 5, 8 / 12, 15, 18 / 22, 25, ? → 28 | Medium, Hard |
 
-Each case shows 5 or 6 items. The missing one is the last on Easy and Medium and can be anywhere (with enough of the
-pattern still visible) on Hard.
+A row case shows 5 or 6 items. A grid case shows nine places in three rows of three; a screen reader hears each one's row and column. The missing
+one is the last on Easy and Medium and can be anywhere (with enough of the pattern still visible) on Hard.
 
 **To add a new kind of case:** write a generator file and add it to the list in `logic/generatorRegistry.js`. Nothing else
 changes; the registry picks a type allowed at the level and never the same type twice in a row, and a test shows it takes
@@ -50,7 +52,7 @@ any list of generators.
   colour, and so on. The four cards are always different, include the answer once, and stay between 0 and 200.
 - **Hints differ by type.** Repeating: the unit is circled. Numbers: the jump between neighbours is written (+4 +4 +4).
   Doubling: the ratio (×2). Growing: the size of each group. Arrow: its angle each time. Two attributes: look at shape and
-  colour separately. The hint never writes anything for the hidden item.
+  colour separately. Grids: a row and a column are circled (on Hard shapes, the gap's own row). The hint never writes anything for the hidden item.
 - **Colour-blind safe.** Token colours are the Okabe–Ito palette, and every colour also has its own pattern drawn on the
   shape (dots, stripes, hatching), so two shapes of the same outline always differ by more than colour. Screen readers are
   told each item in words ("orange circle", "3 sky stars", "red arrow pointing right").
@@ -75,8 +77,8 @@ cases, the answer cards, the hints, the stamp and the rule, the stars and the sa
 `CaseScene` through a few small hooks: a picture that goes with the strip of items, and how the screen is laid out), so the same seed and the same
 picks give the same cases, hints and stars in both views.
 
-- **The picture** shows the items of the sequence standing on pedestals in a row, from left to right: a circle is a **sphere**, a square a
-  **cube**, a triangle a **cone**, a star a flat **star**, an arrow a flat **arrow**; a number sits on a block; a growing group is that many small
+- **The picture** shows the items of the sequence standing on pedestals in a row, from left to right (a grid case in three rows, seen from
+  higher up, the first row at the back): a circle is a **sphere**, a square a **cube**, a triangle a **cone**, a star a flat **star**, an arrow a flat **arrow**; a number sits on a block; a growing group is that many small
   solids on one pedestal. The gap is an empty gold pedestal with a "?". Turn and zoom it (drag, pinch, scroll or the arrow keys on the picture). The
   solids turn slowly on the spot; **an arrow never does**, because its angle is what the "turning arrow" case is about (it lies flat and points
   clockwise by the angle, as seen from above). **Tap a solid** to turn it once and hear its name ("orange sphere", "the number 12").

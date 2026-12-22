@@ -889,10 +889,12 @@ The child is a detective solving "cases": each case is a sequence of shapes, col
 | Alternating rule | +2, +3, +2, +3 | Hard |
 | Missing middle item (not only the end) | 5, 10, ?, 20 | Hard |
 | Rotation of a shape (0°, 90°, 180°) | Arrow turning | Hard |
+| Grid of shapes, 3 × 3 with one place empty | rows keep a shape, columns a colour; on Hard each once per row and column | Medium+ |
+| Number grid, 3 × 3 with one place empty | a step to the right adds one amount, a step down another | Medium+ |
 
 **Rules & mechanics**
 
-- Sequence length: 5–6 shown items. The missing item is the last one on Easy/Medium and can be anywhere on Hard.
+- Sequence length: 5–6 shown items, or the nine places of a grid. The missing item is the last one on Easy/Medium and can be anywhere on Hard.
 - Distractors are plausible: wrong next item in the cycle, off-by-one-step number, right shape wrong colour.
 - Hint (after 1 wrong pick): the repeating unit is circled, or the differences between numbers are shown (+4 +4 +4).
 - Stars: first-try correct ≥ 9 = 3, ≥ 6 = 2, otherwise 1.
@@ -902,7 +904,7 @@ The child is a detective solving "cases": each case is a sequence of shapes, col
 ```js
 /** @typedef {{ shape: 'circle'|'square'|'triangle'|'star'|'arrow', color: string, rotation?: number }} Token */
 /** @typedef {{ type: string, items: (number|Token)[], missingIndex: number,
- *   answer: number|Token, options: (number|Token)[], ruleText: string }} Puzzle */
+ *   answer: number|Token, options: (number|Token)[], ruleText: string, columns?: number }} Puzzle */
 ```
 
 **Modules**
@@ -927,8 +929,9 @@ The child is a detective solving "cases": each case is a sequence of shapes, col
 - [ ] Hints differ by pattern type
 - [ ] Keyboard keys 1–4 choose options
 - [ ] Results show rank badge by stars
+- [ ] Grid cases are laid out as rows and columns in 2D and 3D, and each place is named by its row and column
 
-**Stretch ideas:** "Make your own pattern" for a friend to solve; 2D grid patterns (3 × 3 matrix with one missing).
+**Stretch ideas:** "Make your own pattern" for a friend to solve. (Done: the 3 × 3 grid patterns, above.)
 
 ## Game 10 — Lights Out (`lights-out`)
 

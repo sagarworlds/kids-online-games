@@ -106,3 +106,52 @@ test('a longer row, or a narrower picture, is seen from further back; the limits
   }
   throwsCode(() => startView(0, 1), 'BAD_COUNT');
 });
+
+test('a grid stands in three rows, centred, the first row at the back', () => {
+  const places = Array.from({ length: 9 }, (_, i) => itemPosition(i, 9, 3));
+  near(places.reduce((sum, p) => sum + p.x, 0), 0);
+  near(places.reduce((sum, p) => sum + p.z, 0), 0);
+  assert.deepEqual(places.slice(0, 3).map((p) => p.x), [-SPACING, 0, SPACING]);
+  assert.deepEqual([places[0].z, places[3].z, places[6].z], [-SPACING, 0, SPACING], 'further down the grid is nearer the front');
+  assert.ok(places.every((p, i) => p.x === places[i % 3].x), 'columns line up');
+  assert.deepEqual(itemPosition(4, 5), { x: 2 * SPACING, z: 0 }, 'a row is unchanged');
+  throwsCode(() => itemPosition(9, 9, 3), 'OUT_OF_SEQUENCE');
+  throwsCode(() => itemPosition(0, 9, 0), 'BAD_COUNT');
+});
+
+/** Where a point of the table lands in the picture, from -1 to 1 across and up, for the camera of a starting view. */
+function projected(point, { azimuth, polar, distance, target }, aspect) {
+  const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+  const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const camera = {
+    x: target.x + distance * Math.sin(polar) * Math.sin(azimuth), y: target.y + distance * Math.cos(polar), z: target.z + distance * Math.sin(polar) * Math.cos(azimuth),
+  };
+  const length = (v) => Math.sqrt(dot(v, v));
+  const unit = (v) => ({ x: v.x / length(v), y: v.y / length(v), z: v.z / length(v) });
+  const forward = unit(sub(target, camera));
+  const right = unit({ x: -forward.z, y: 0, z: forward.x });
+  const up = { x: right.y * forward.z - right.z * forward.y, y: right.z * forward.x - right.x * forward.z, z: right.x * forward.y - right.y * forward.x };
+  const seen = sub(point, camera);
+  const depth = dot(seen, forward);
+  const half = Math.tan((40 * Math.PI) / 360);
+  return { x: dot(seen, right) / (depth * half * aspect), y: dot(seen, up) / (depth * half) };
+}
+
+test('the whole grid, and what stands on it, is inside the picture at the first view, on a phone and on a wide screen', () => {
+  for (const aspect of [0.9, 1, 1.2, 1.6, 2.2]) {
+    const view = startView(9, aspect, 3);
+    assert.ok(view.polar < startView(6, aspect).polar, 'seen from higher up than a row');
+    const limits = viewLimits(9, aspect, 3);
+    assert.ok(view.polar >= limits.minPolar && view.polar <= limits.maxPolar);
+    assert.ok(view.distance >= limits.minDistance && view.distance <= limits.maxDistance);
+    for (let i = 0; i < 9; i++) {
+      const { x, z } = itemPosition(i, 9, 3);
+      for (const [dx, dz] of [[-PEDESTAL_HALF, -PEDESTAL_HALF], [PEDESTAL_HALF, PEDESTAL_HALF], [-PEDESTAL_HALF, PEDESTAL_HALF], [PEDESTAL_HALF, -PEDESTAL_HALF]]) {
+        for (const y of [0, 1.5]) {
+          const at = projected({ x: x + dx, y, z: z + dz }, view, aspect);
+          assert.ok(Math.abs(at.x) <= 1 && Math.abs(at.y) <= 1, `aspect ${aspect}: place ${i} at height ${y} is at ${at.x.toFixed(2)}, ${at.y.toFixed(2)}`);
+        }
+      }
+    }
+  }
+});
