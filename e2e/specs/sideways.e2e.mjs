@@ -55,7 +55,7 @@ const CHECKS = [
     },
   },
   {
-    title: 'the whole sea of bubbles is on screen, and so is "Next word"',
+    title: 'the whole sea of bubbles is on screen beside the letters, and so is "Next word"',
     async run(page, site) {
       await open(page, site, 'word-builder-bubbles');
       await button(page, /Start/).click();
@@ -66,6 +66,23 @@ const CHECKS = [
         const { packs } = await (await fetch('./data/words.json')).json();
         return packs.flatMap((pack) => pack.words).find((entry) => entry.clue === wanted).word;
       }, clue);
+      // Which word comes up is chance, so the screen is given the longest clue there is and slots for the longest word.
+      const letters = await page.evaluate(async () => {
+        const { packs } = await (await fetch('./data/words.json')).json();
+        const words = packs.flatMap((pack) => pack.words);
+        document.querySelector('.wb__clue').textContent = words.map((entry) => entry.clue).sort((a, b) => b.length - a.length)[0];
+        const longest = Math.max(...words.map((entry) => entry.word.length));
+        const slots = document.querySelector('.wb__slots');
+        while (slots.children.length < longest) slots.append(slots.firstElementChild.cloneNode(true));
+        return longest;
+      });
+      await assertAllOnScreen(page, '.wb__sea', 1, 240);
+      await assertAllOnScreen(page, '.slot', letters, 28);
+      const intoTheSea = await page.evaluate(() => {
+        const sea = document.querySelector('.wb__sea').getBoundingClientRect();
+        return [...document.querySelectorAll('.slot')].filter((slot) => slot.getBoundingClientRect().right > sea.left + 1).length;
+      });
+      assert.equal(intoTheSea, 0, 'every slot is beside the sea, not in it');
       for (const letter of word) await page.keyboard.press(letter);
       await page.locator('.wb__next .btn').waitFor();
       await assertAllOnScreen(page, '.wb__next .btn', 1, 48);
