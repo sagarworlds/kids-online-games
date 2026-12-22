@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameError } from '../../src/engine/utils/errors.js';
 import {
-  CAMERA_DISTANCE, FOV, STAR_RADIUS, skySize, starPosition, floorLevel, isUrgent, URGENT_FROM, starOutline, halfOf, polygonArea,
+  CAMERA_DISTANCE, FOV, STAR_RADIUS, skySize, starPosition, starRadius, floorLevel, isUrgent, URGENT_FROM, starOutline, halfOf, polygonArea,
   SLICE_SECONDS, halfMotion, sparkMotion, TEXT_SECONDS, risingText, REVEAL_SECONDS, revealOpacity,
 } from '../../src/games/number-ninja/logic/look3d.js';
+import { BOSS_SCALE } from '../../src/games/number-ninja/logic/boss.js';
 
 const near = (a, b, tolerance = 1e-9) => assert.ok(Math.abs(a - b) <= tolerance, `${a} is not within ${tolerance} of ${b}`);
 const throwsCode = (fn, code) => assert.throws(fn, (e) => e instanceof GameError && e.code === code, `expected ${code}`);
@@ -121,4 +122,16 @@ test('the answer plate of a star that landed stays fully visible and then fades 
   assert.ok(revealOpacity(REVEAL_SECONDS - 0.15) > 0 && revealOpacity(REVEAL_SECONDS - 0.15) < 1);
   assert.equal(revealOpacity(REVEAL_SECONDS), 0);
   assert.equal(revealOpacity(REVEAL_SECONDS + 1), 0);
+});
+
+test('the boss star is bigger, starts inside the sky and lands with room for its bigger plate above the floor', () => {
+  for (const aspect of [0.6, 1, 1.5, 2.5]) {
+    const { height } = skySize(aspect);
+    const radius = starRadius({ boss: true });
+    assert.equal(radius, STAR_RADIUS * BOSS_SCALE);
+    assert.equal(starRadius({}), STAR_RADIUS);
+    assert.ok(starPosition({ x: 0.5, y: 0, boss: true }, aspect).y + radius < height / 2, 'inside the top edge');
+    const landed = starPosition({ x: 0.5, y: 1, boss: true }, aspect);
+    assert.ok(landed.y - radius > floorLevel(aspect) + 1.5, 'room for its plate above the floor');
+  }
 });

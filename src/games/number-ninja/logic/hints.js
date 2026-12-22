@@ -1,6 +1,10 @@
 import { OP_SYMBOL } from './levels.js';
 
-/** @typedef {{ a: number, b: number, op: import('./levels.js').Op, answer: number }} ProblemLike */
+/**
+ * @typedef {{
+ *   a: number, b: number, op: import('./levels.js').Op, answer: number, then?: { op: import('./levels.js').Op, n: number }
+ * }} ProblemLike  `then` is the second step of a boss star's sum (see `boss.js`).
+ */
 
 /**
  * A short strategy hint shown after two wrong tries. It teaches a method
@@ -8,7 +12,8 @@ import { OP_SYMBOL } from './levels.js';
  * @param {ProblemLike} p
  * @returns {string}
  */
-export function hintFor({ a, b, op }) {
+export function hintFor({ a, b, op, then }) {
+  if (then) return `Do the brackets first: ${problemToText({ a, b, op })}. Then ${OP_SYMBOL[then.op]} ${then.n}.`;
   switch (op) {
     case '+':
       return `Start at ${a} and count up ${b}.`;
@@ -30,8 +35,9 @@ const SPOKEN_OP = Object.freeze({ '+': 'plus', '-': 'minus', x: 'times', '/': 'd
  * @param {ProblemLike} p
  * @returns {string}
  */
-export function problemToSpeech({ a, b, op }) {
-  return `${a} ${SPOKEN_OP[op]} ${b}`;
+export function problemToSpeech({ a, b, op, then }) {
+  const first = `${a} ${SPOKEN_OP[op]} ${b}`;
+  return then ? `${first}, then ${SPOKEN_OP[then.op]} ${then.n}` : first;
 }
 
 /**
@@ -39,6 +45,7 @@ export function problemToSpeech({ a, b, op }) {
  * @param {ProblemLike} p
  * @returns {string}
  */
-export function problemToText({ a, b, op }) {
-  return `${a} ${OP_SYMBOL[op]} ${b}`;
+export function problemToText({ a, b, op, then }) {
+  const first = `${a} ${OP_SYMBOL[op]} ${b}`;
+  return then ? `(${first}) ${OP_SYMBOL[then.op]} ${then.n}` : first;
 }

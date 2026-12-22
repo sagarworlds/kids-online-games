@@ -1,4 +1,5 @@
 import { GameError } from '../../../engine/utils/errors.js';
+import { BOSS_SCALE } from './boss.js';
 
 /**
  * How the 3D night sky is laid out and how its little effects move: pure numbers, so the mapping from a star's place in the round to a place in the
@@ -11,6 +12,8 @@ import { GameError } from '../../../engine/utils/errors.js';
 export const CAMERA_DISTANCE = 14;
 export const FOV = 45;
 export const STAR_RADIUS = 0.95;
+/** @param {{ boss?: boolean }} problem @returns {number} How far out a star's points reach, in world units. */
+export const starRadius = ({ boss = false }) => STAR_RADIUS * (boss ? BOSS_SCALE : 1);
 /** The room kept under a landed star for its sum's plate, and above the top star, in world units. */
 const PLATE_ROOM = 1.55;
 const TOP_ROOM = 0.35;
@@ -29,14 +32,16 @@ export function skySize(aspect) {
 
 /**
  * Where a star is in the picture, from where it is in the round.
- * @param {{ x: number, y: number }} problem `x` the lane (0 to 1 across), `y` how far it has fallen (0 top, 1 landed).
+ * @param {{ x: number, y: number, boss?: boolean }} problem `x` the lane (0 to 1 across), `y` how far it has fallen (0 top, 1 landed). The boss
+ *   star is bigger, so it starts lower and lands higher.
  * @param {number} aspect
  * @returns {{ x: number, y: number }} World units, the middle of the sky being (0, 0). A star that has landed rests with its plate just above the floor.
  */
-export function starPosition({ x, y }, aspect) {
+export function starPosition({ x, y, boss = false }, aspect) {
   const { width, height } = skySize(aspect);
-  const top = height / 2 - STAR_RADIUS - TOP_ROOM;
-  const landed = -height / 2 + STAR_RADIUS + PLATE_ROOM;
+  const radius = starRadius({ boss });
+  const top = height / 2 - radius - TOP_ROOM;
+  const landed = -height / 2 + radius + PLATE_ROOM * (boss ? BOSS_SCALE : 1); // its plate is bigger too
   const fall = Math.min(1, Math.max(0, y));
   return { x: (x - 0.5) * width, y: top + (landed - top) * fall };
 }

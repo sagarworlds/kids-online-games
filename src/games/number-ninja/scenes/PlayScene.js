@@ -8,6 +8,7 @@ import { createButton } from '../../../engine/ui/Button.js';
 import { createHud } from '../../../engine/ui/Hud.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { NinjaRound, START_SHIELDS } from '../logic/round.js';
+import { BOSS_SCALE } from '../logic/boss.js';
 import { NINJA_PLAY_FLOW } from '../logic/playFlow.machine.js';
 import { appendDigit, backspace, parseAnswer } from '../logic/answerInput.js';
 import { problemToSpeech, problemToText } from '../logic/hints.js';
@@ -18,6 +19,8 @@ const READY_SECONDS = 1.2;
 const REVEAL_SECONDS = 1.5;
 const FEEDBACK_SECONDS = 1.2;
 const BANNER_SECONDS = 1.4;
+/** The boss banner stays a little longer: it says how its sum works. */
+const BOSS_BANNER_SECONDS = 2.5;
 const HINT_SECONDS = 7;
 /** Pause between the last event and the results screen, so the child sees what just happened. */
 const END_DELAY = { complete: 0.9, shields: 1.9 };
@@ -25,6 +28,7 @@ const END_DELAY = { complete: 0.9, shields: 1.9 };
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif';
 const PLATE_HEIGHT = 48;
 const INK = '#1f2544';
+const BOSS_COLOUR = '#ff9f1c';
 /** A star in the bottom quarter of its fall gets a warning badge, so urgency is not shown by colour alone. */
 const URGENT_FROM = 0.75;
 
@@ -101,7 +105,7 @@ export class PlayScene extends NinjaScene {
     this.#reduced = prefersReducedMotion();
     // Fewer lanes on narrow screens so side-by-side stars do not overlap.
     this.#lanes = clamp(Math.floor((this.ui.clientWidth || 800) / 190), 3, 5);
-    this.#round = new NinjaRound({ levelId, ops, rng: services.rng, lanes: this.#lanes });
+    this.#round = new NinjaRound({ levelId, ops, rng: services.rng, lanes: this.#lanes, boss: true });
 
     const skyRng = createRng(20261030);
     this.#skyStars = Array.from({ length: 60 }, () => ({ x: skyRng(), y: skyRng(), r: 0.6 + skyRng() * 1.4, phase: skyRng() * 6 }));
@@ -208,7 +212,7 @@ export class PlayScene extends NinjaScene {
     const round = this.#round;
     this.#hud.setStat('score', round.score);
     this.#hud.setStat('streak', round.streak);
-    this.#hud.setStat('left', round.total - round.resolved);
+    this.#hud.setStat('left', round.bossActive ? 'Boss' : round.total - round.resolved);
     if (round.shields !== this.#shownShields) {
       this.#shownShields = round.shields;
       const wrap = el('span', { attrs: { role: 'img', 'aria-label': `${round.shields} of ${START_SHIELDS} shields` } });
@@ -223,7 +227,7 @@ export class PlayScene extends NinjaScene {
     const signature = this.#round.problems.map((p) => p.id).join(',');
     if (signature === this.#srSignature) return;
     this.#srSignature = signature;
-    this.#srList.replaceChildren(...this.#round.problems.map((p) => el('li', { text: problemToText(p) })));
+    this.#srList.replaceChildren(...this.#round.problems.map((p) => el('li', { text: p.boss ? `Boss star: ${problemToText(p)}` : problemToText(p) })));
   }
 
   // ---------------------------------------------------------------- input
@@ -297,20 +301,34 @@ export class PlayScene extends NinjaScene {
 
   #onHit({ problem, points, milestone, streak }) {
     const { audio } = this.services;
-    audio.play('ding');
+    audio.play(problem.boss ? 'cheer' : 'ding');
     const pos = this.#starPos(problem);
     this.#addHitEffects(pos, points);
     this.#showFeedback('✔', false);
     this.#hintTtl = 0;
     this.#hintEl.hidden = true;
-    this.#announce(`Correct! Plus ${points} points.`);
+    this.#announce(problem.boss ? `You beat the boss star! Plus ${points} points.` : `Correct! Plus ${points} points.`);
     this.#view?.hit?.(problem, points);
+    if (problem.boss) this.#showBanner(`Boss beaten! +${points}`, BANNER_SECONDS);
     if (milestone) {
       audio.play('streak');
-      this.#bannerEl.textContent = `Ninja streak! ${streak} in a row`;
-      this.#bannerEl.hidden = false;
-      this.#bannerTtl = BANNER_SECONDS;
+      this.#showBanner(`Ninja streak! ${streak} in a row`, BANNER_SECONDS);
     }
+  }
+
+  /** Shows a short celebration or warning over the sky, at the top unless `low`. */
+  #showBanner(text, seconds, { low = false } = {}) {
+    this.#bannerEl.textContent = text;
+    this.#bannerEl.classList.toggle('play__banner--low', low);
+    this.#bannerEl.hidden = false;
+    this.#bannerTtl = seconds;
+  }
+
+  /** The last star of the round: a two-step sum, which is said out loud and explained on a banner. */
+  #onBoss(problem) {
+    this.services.audio.play('chime');
+    this.#showBanner('⭐ Boss star! Brackets first', BOSS_BANNER_SECONDS, { low: true });
+    this.#announce(`Boss star! ${problemToText(problem)}. Do the brackets first.`);
   }
 
   #onWrong({ value, hint }) {
@@ -329,8 +347,10 @@ export class PlayScene extends NinjaScene {
     this.services.audio.play('thud');
     const pos = this.#starPos(problem);
     const text = `${problemToText(problem)} = ${problem.answer}`;
-    this.#reveals.push({ text, x: pos.x, y: pos.y + this.#starRadius() + 8 + PLATE_HEIGHT / 2, ttl: REVEAL_SECONDS });
-    this.#announce(`A star landed. ${text}. Shields left: ${this.#round.shields}.`);
+    this.#reveals.push({ text, x: pos.x, y: this.#plateY(pos.y, this.#starRadius(problem)), ttl: REVEAL_SECONDS, wide: Boolean(problem.boss) });
+    this.#announce(problem.boss
+      ? `The boss star landed. ${text}. No shield lost.`
+      : `A star landed. ${text}. Shields left: ${this.#round.shields}.`);
     this.#view?.landed?.(problem, text);
   }
 
@@ -376,8 +396,10 @@ export class PlayScene extends NinjaScene {
     }
 
     for (const event of this.#round.update(dt)) {
-      if (event.type === 'spawn') this.services.speech.speak(problemToSpeech(event.problem));
-      else if (event.type === 'landed') this.#onLanded(event);
+      if (event.type === 'spawn') {
+        if (event.problem.boss) this.#onBoss(event.problem);
+        this.services.speech.speak(problemToSpeech(event.problem));
+      } else if (event.type === 'landed') this.#onLanded(event);
     }
     this.#syncHud();
     this.#syncSrList();
@@ -405,13 +427,21 @@ export class PlayScene extends NinjaScene {
 
   // ------------------------------------------------------------- drawing
 
-  #starRadius() {
-    return clamp(this.#width * 0.04, 22, 32);
+  #starRadius(problem) {
+    const r = clamp(this.#width * 0.04, 22, 32);
+    if (!problem?.boss) return r;
+    // The boss is bigger, as far as a short screen leaves room for it above its sum.
+    return clamp((this.#groundY - this.#fieldTop - PLATE_HEIGHT) / 2, r, r * BOSS_SCALE);
+  }
+
+  /** Where a star's plate goes: under it, but never under the panel. On a short screen (a phone held sideways) it moves up over the star. */
+  #plateY(starY, r) {
+    return Math.min(starY + r + 8 + PLATE_HEIGHT / 2, this.#groundY - PLATE_HEIGHT / 2 - 2);
   }
 
   /** Centre of a star in pixels. `y` of 0 is the top of the field and 1 is "resting on the ground". */
   #starPos(problem) {
-    const r = this.#starRadius();
+    const r = this.#starRadius(problem);
     const top = this.#fieldTop + r + 8;
     const landed = this.#groundY - 8 - PLATE_HEIGHT - 8 - r;
     return { x: problem.x * this.#width, y: top + problem.y * Math.max(0, landed - top) };
@@ -482,7 +512,7 @@ export class PlayScene extends NinjaScene {
   }
 
   #drawFalling(ctx, problem) {
-    const r = this.#starRadius();
+    const r = this.#starRadius(problem);
     const { x, y } = this.#starPos(problem);
     const wobble = this.#reduced ? 0 : Math.sin(this.#time * 2.2 + problem.id) * 0.08;
 
@@ -490,20 +520,28 @@ export class PlayScene extends NinjaScene {
     ctx.translate(x, y);
     ctx.rotate(wobble);
     starPath(ctx, r, r * 0.5);
-    ctx.fillStyle = '#ffd23f';
+    ctx.fillStyle = problem.boss ? BOSS_COLOUR : '#ffd23f';
     ctx.fill();
-    ctx.lineWidth = 3;
+    ctx.lineWidth = problem.boss ? 5 : 3;
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'round';
     ctx.stroke();
+    if (problem.boss) {
+      // "BOSS" across the star, so it is not only its size and colour that say which one it is.
+      ctx.fillStyle = INK;
+      ctx.font = `800 ${Math.round(r * 0.34)}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('BOSS', 0, r * 0.08);
+    }
     ctx.restore();
 
-    this.#drawPlate(ctx, x, y + r + 8 + PLATE_HEIGHT / 2, problemToText(problem), { urgent: problem.y >= URGENT_FROM });
+    this.#drawPlate(ctx, x, this.#plateY(y, r), problemToText(problem), { urgent: problem.y >= URGENT_FROM, wide: problem.boss });
   }
 
-  /** The label under a star: white plate, dark text, 32 px (smaller only if the lane is narrow). */
-  #drawPlate(ctx, cx, cy, text, { urgent = false, bad = false } = {}) {
-    const maxWidth = this.#width / this.#lanes - 8;
+  /** The label under a star: white plate, dark text, 32 px (smaller only if the lane is narrow). `wide`: the boss is alone, so it has the whole sky. */
+  #drawPlate(ctx, cx, cy, text, { urgent = false, bad = false, wide = false } = {}) {
+    const maxWidth = wide ? this.#width - 8 : this.#width / this.#lanes - 8;
     let size = 32;
     ctx.font = `700 ${size}px ${FONT}`;
     while (size > 20 && ctx.measureText(text).width + 28 > Math.max(maxWidth, 120)) {
@@ -541,7 +579,7 @@ export class PlayScene extends NinjaScene {
   #drawReveal(ctx, reveal) {
     // Fade out over the last 0.3 s so the answer does not blink away.
     ctx.globalAlpha = clamp(reveal.ttl / 0.3, 0, 1);
-    this.#drawPlate(ctx, reveal.x, reveal.y, `✖ ${reveal.text}`, { bad: true });
+    this.#drawPlate(ctx, reveal.x, reveal.y, `✖ ${reveal.text}`, { bad: true, wide: reveal.wide });
     ctx.globalAlpha = 1;
   }
 

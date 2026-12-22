@@ -25,6 +25,7 @@
 
 .result__stars { display: flex; gap: 8px; font-size: 4rem; line-height: 1; }
 .result__praise { font-size: 1.3rem; font-weight: 700; margin: 0; }
+.result__boss { margin: 0; padding: 8px 14px; font-weight: 800; background: #fff3c4; border: 3px solid var(--ink); border-radius: var(--radius); }
 .result__stats {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
   width: 100%; margin: 0;
@@ -47,11 +48,15 @@
 .play__field > * { pointer-events: auto; }
 
 .play__banner {
-  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
-  padding: 8px 20px; max-width: 90%;
+  /* Centred by margins, not by `left: 50%` and a shift: that wrapped a short banner into a tall blob on a phone, and the pop-in (which also moves
+     the box) drew it half off the screen. */
+  position: absolute; top: 16px; left: 0; right: 0; margin-inline: auto;
+  width: max-content; max-width: 90%; padding: 8px 20px;
   font-size: 1.6rem; font-weight: 800; text-align: center;
-  color: var(--ink); background: var(--star); border: 4px solid var(--ink); border-radius: 999px;
+  color: var(--ink); background: var(--star); border: 4px solid var(--ink); border-radius: 32px;
 }
+/* The boss star comes out at the top, so its banner keeps to the bottom of the sky and does not cover the sum. */
+.play__banner--low { top: auto; bottom: 16px; }
 
 .play__pause {
   position: absolute; inset: 0; z-index: 5;
