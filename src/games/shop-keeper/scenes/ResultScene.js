@@ -10,8 +10,7 @@ import { roundStars } from '../logic/scoring.js';
 import { generateRound } from '../logic/saleGenerator.js';
 import { starsKey } from '../logic/sale.js';
 import { CUSTOMERS_PER_ROUND } from '../logic/levels.js';
-
-const STATUS_NOTE = { first: 'first try', retry: 'after a retry', failed: 'not right' };
+import { createStatusCell } from '../ui/StatusCell.js';
 
 /** Results: stars, "Perfect change" and "Smart change" counts, and every customer with a tick or a cross. */
 export class ResultScene extends ShopKeeperScene {
@@ -31,17 +30,12 @@ export class ResultScene extends ShopKeeperScene {
     const praise = praiseFor(stars, services.rng);
 
     const hud = createHud({ homeHref: services.game.homeHref, title: services.game.title, onSettings: () => services.openSettings() });
-    const rows = round.results.map((r) => {
-      const ok = r.status !== 'failed';
-      return el('tr', { class: ok ? 'is-ok' : 'is-bad' },
-        el('th', { text: r.customer, attrs: { scope: 'row' } }),
-        el('td', { text: `${money(r.bill)} bill, paid ${money(r.paid)}` }),
-        el('td', { text: r.changeDue > 0 ? `change ${money(r.changeDue)}` : 'no change' }),
-        el('td', { class: 'results__mark' },
-          el('span', { html: ok ? ICONS.check : ICONS.cross, attrs: { 'aria-hidden': 'true' } }),
-          el('span', { text: ` ${STATUS_NOTE[r.status]}` })),
-        el('td', { text: r.smart ? '★ Smart change' : r.fewest ? `${r.pieces} pieces (fewest ${r.fewest})` : '' }));
-    });
+    const rows = round.results.map((r) => el('tr', { class: r.status === 'failed' ? 'is-bad' : 'is-ok' },
+      el('th', { text: r.customer, attrs: { scope: 'row' } }),
+      el('td', { text: `${money(r.bill)} bill, paid ${money(r.paid)}` }),
+      el('td', { text: r.changeDue > 0 ? `change ${money(r.changeDue)}` : 'no change' }),
+      createStatusCell(r.status),
+      el('td', { text: r.smart ? '★ Smart change' : r.fewest ? `${r.pieces} pieces (fewest ${r.fewest})` : '' })));
 
     this.ui.append(hud.el, el('div', { class: 'result' },
       el('h1', { text: stars >= 2 ? `Great job, ${name}!` : `Nice try, ${name}!` }),
