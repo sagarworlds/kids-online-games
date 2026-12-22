@@ -689,13 +689,13 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 
 ## Game 6 — Hindi–English Match (`hindi-english-match`)
 
-A memory card-flip game where each pair is a Hindi word and its English meaning (सेब ↔ Apple), so children build bilingual vocabulary while training memory.
+A memory card-flip game where each pair is a Hindi word and its English meaning (सेब ↔ Apple), so children build bilingual vocabulary while training memory. A child who cannot read Hindi or Marathi yet can match pictures with English words instead (🍎 ↔ Apple).
 
 **Learning goal:** vocabulary in both languages, reading Devanagari, and working memory.
 
 **Core loop:** a face-down grid of cards → the child flips two → if they are a Hindi–English pair they stay open (both words read aloud) → if not, they flip back after 1 s → the round ends when all pairs are found.
 
-**Screens:** Menu (topic + level + "Practice: show all cards for 5 s first") → Board (card grid, moves counter, timer, pairs found) → Results (stars, moves, time, list of all pairs with pictures for review).
+**Screens:** Menu (match English with Hindi, Marathi or pictures + topic + level + "Practice: show all cards for 5 s first") → Board (card grid, moves counter, timer, pairs found) → Results (stars, moves, time, list of all pairs with pictures for review).
 
 **Rules & mechanics**
 
@@ -717,15 +717,16 @@ A memory card-flip game where each pair is a Hindi word and its English meaning 
 
 ```js
 /** @typedef {{ pairId: string, hi: string, mr?: string, en: string, image?: string, topic: string }} WordPair */
-/** @typedef {{ id: number, pairId: string, lang: 'hi'|'mr'|'en', text: string,
+/** @typedef {{ id: number, pairId: string, lang: 'hi'|'mr'|'pic'|'en', text: string, spoken: string,
  *   state: 'down'|'up'|'matched' }} Card */
 ```
 
 **Modules**
 
-- `data/pairs.json` — topics: Fruits, Animals, Colours, Body, Family, Numbers 1–10, Vegetables, Nature, Food, Home (at least 12 pairs each in each language, and at least six with a picture, so Easy can fill a round of one topic).
-- `logic/deck.js` — `buildDeck(pairs, count, rng, { language })` with Fisher–Yates shuffle; a pair with no word in the language is not used.
-- `logic/languages.js` — Hindi and Marathi (name, voice, card tag), `wordIn`, `levelKey` (the key a language's stars are saved under), `readLanguage` / `withLanguage` (the saved choice).
+- `data/pairs.json` — topics: Fruits, Animals, Colours, Body, Family, Numbers 1–10, Vegetables, Nature, Food, Home (at least 12 pairs each in each language, and at least six different pictures, so Easy can fill a round of one topic, with words or with pictures).
+- `logic/deck.js` — `buildDeck(pairs, count, rng, { partner })` with Fisher–Yates shuffle; a pair with no word in the language (or no picture) is not used, and no two pairs of a round share a picture.
+- `logic/languages.js` — Hindi and Marathi (name, voice, card tag), `wordIn` and the look-alike tags.
+- `logic/partners.js` — what English is matched with (Hindi, Marathi or pictures): `faceOf`, `levelKey` (the key its stars are saved under), `readPartner` / `withPartner` (the saved choice), `canFill` (whether a topic can deal a level).
 - `logic/matchState.js` — state machine: `idle → oneUp → twoUp → (matched | mismatch) → idle`; exposes `flip(cardId)`.
 - `scenes/BoardScene.js` — CSS 3D flip (`transform: rotateY(180deg)`, `backface-visibility: hidden`).
 - Font: a Devanagari-capable system font stack (`'Noto Sans Devanagari', 'Mangal', sans-serif`); bundle Noto Sans Devanagari locally for offline use.
@@ -751,10 +752,13 @@ A memory card-flip game where each pair is a Hindi word and its English meaning 
 - [ ] Every word of the game, in every language, fits inside its card on those screens: it is shrunk to fit (never below 45% of its size) and not broken in the middle unless it is already that small; the tag, the word and the picture stay inside the card (browser check on every word of `pairs.json`)
 - [ ] The only text on a card is its word (the tag, the picture, the "?" and the ✔ and 🔊 are drawn by the stylesheet), so a card's name holds all the text it shows (WCAG 2.5.3); the board passes axe with every card face up and with a pair matched
 - [ ] A face-up card says its word when tapped or pressed; a card in a language with no voice shows no 🔊 and says nothing
+- [ ] With pictures: each pair is its picture and its English word, the picture is large and clear of the corner mark, tapping it says the English word, no small picture sits under a word, no round deals the same picture twice, stars are kept under `pic-<level>`, and a topic with too few pictures for the level is greyed with the reason (unit and browser checks)
 
-**Marathi:** the menu has a language choice, Hindi or Marathi (remembered in the save). Each pair has a `mr` word beside its `hi` word (145 of 147 do: Marathi has no separate words for the two maternal grandparents), the cards show "मरा" and the word with `lang="mr"`, speech uses `mr-IN`, and stars are kept per language (Hindi under the plain level ids, Marathi under `mr-<level>`). `logic/languages.js` holds what differs between languages.
+**Marathi:** the menu has a language choice, Hindi or Marathi (remembered in the save). Each pair has a `mr` word beside its `hi` word (145 of 147 do: Marathi has no separate words for the two maternal grandparents), the cards show "मरा" and the word with `lang="mr"`, speech uses `mr-IN`, and stars are kept per language (Hindi under the plain level ids, Marathi under `mr-<level>`). `logic/languages.js` holds what differs between languages, and `logic/partners.js` what languages and pictures share.
 
-**Stretch ideas:** English ↔ picture mode for younger siblings; a Tamil option the same way.
+**Pictures:** the third choice beside Hindi and Marathi, for a younger sibling: a picture card (the pair's emoji, named "Picture card: 🍎") and an English card for each pair. Food and Home have fewer than eight pictured pairs, so they are offered only on Easy; Body, Family and Vegetables have fewer than ten, so not on Hard.
+
+**Stretch ideas:** a Tamil option the same way as Marathi. (Done: English ↔ pictures, above.)
 
 ## Game 7 — Sentence Train (`sentence-train`)
 

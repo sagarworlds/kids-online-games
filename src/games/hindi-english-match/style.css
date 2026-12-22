@@ -32,6 +32,9 @@
 .menu__stars { display: inline-flex; font-size: 1.5rem; }
 .segmented__item--small { flex: 0 1 auto; }
 .segmented__item--small label { min-width: 0; min-height: 52px; padding: 4px 14px; }
+/* The full width of the menu, so that the level buttons stay on one row however short their hints are. */
+.menu__levels, .menu__topics { width: 100%; }
+.menu__note { margin: 8px 0 0; font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); }
 
 /* ---------- Board ---------- */
 
@@ -47,7 +50,7 @@
 }
 
 .card3d {
-  display: block; width: 100%; aspect-ratio: 1 / 1.05; padding: 0;
+  display: block; width: 100%; aspect-ratio: 1 / 1.05; padding: 0; container-type: inline-size;
   background: none; border: 0; cursor: pointer; perspective: 800px;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
@@ -66,7 +69,7 @@
    and the picture from their data-text, and the corner mark of a face-up card (🔊 when the word can be heard by tapping, ✔ once it is matched).
    Drawn by the stylesheet they are not words in the button, so the button's name (which is its word) holds all the text it shows. */
 .card3d__back::before { content: '?'; }
-.card3d__tag::before, .card3d__image::before { content: attr(data-text); }
+.card3d__tag::before, .card3d__image::before, .card3d__picture::before { content: attr(data-text); }
 .card3d__front::after { position: absolute; right: 6px; top: 2px; font-size: 1.1rem; line-height: 1; }
 .card3d.is-hearable .card3d__front::after { content: '🔊'; }
 .card3d.is-matched .card3d__front::after { content: '✔'; font-size: 1.3rem; font-weight: 800; color: var(--good); }
@@ -78,7 +81,7 @@
 .card3d.is-up .card3d__front { visibility: visible; }
 /* With reduced motion the card turns at once, so the faces must not wait half a flip to swap. */
 @media (prefers-reduced-motion: reduce) { .card3d__face { transition-delay: 0s; } }
-.is-indic .card3d__front { background: #ffe2bd; }
+.is-partner .card3d__front { background: #ffe2bd; }
 .is-english .card3d__front { background: #d4e8ff; }
 /* The tag is part of the card's column (not laid over it), so a tall word such as आजोबा never runs into it, whatever the language or the screen. */
 .card3d__tag { align-self: flex-start; margin-left: 4px; font-size: 0.8rem; font-weight: 800; line-height: 1.1; color: var(--ink-soft); }
@@ -87,6 +90,10 @@
 .card3d__text { font-size: clamp(1.15rem, 3.4vw, 1.9rem); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
 .card3d__text.indic { font-size: clamp(1.4rem, 4vw, 2.3rem); hyphens: manual; }
 .card3d__image { font-size: clamp(1.2rem, 3.4vw, 1.9rem); line-height: 1; }
+/* A picture card shows only its picture, as big as the card has room for, so a young child can tell what it is; it sits a little low, clear of
+   the corner mark. The size follows the card's own width where the browser knows container units; the first line is for one that does not. */
+.card3d__picture { font-size: clamp(2rem, 8vw, 4rem); line-height: 1.1; white-space: nowrap; }
+.card3d__picture { font-size: 44cqi; margin-top: 10cqi; }
 .card3d.is-matched .card3d__front { background: var(--good-bg); border-color: var(--good); box-shadow: 0 0 18px 3px rgba(27, 127, 59, 0.55); }
 /* A face-up card that cannot be heard has nothing to do when it is tapped. */
 .card3d.is-up:not(.is-hearable) { cursor: default; }

@@ -4,7 +4,8 @@ import { createHud } from '../../../engine/ui/Hud.js';
 import { getLevel, MIXED, PEEK_SECONDS, FLIP_BACK_SECONDS } from '../logic/levels.js';
 import { pairsForTopic } from '../logic/pairs.js';
 import { buildDeck } from '../logic/deck.js';
-import { DEFAULT_LANGUAGE, ENGLISH, getLanguage, voiceOf, wordIn } from '../logic/languages.js';
+import { DEFAULT_LANGUAGE, ENGLISH, wordIn } from '../logic/languages.js';
+import { getPartner, isPictures, voiceOf } from '../logic/partners.js';
 import { MatchGame } from '../logic/matchState.js';
 import { createCardGrid } from '../ui/CardGrid.js';
 
@@ -23,16 +24,16 @@ export class BoardScene extends HindiScene {
   #pairs = [];
   #offVoices = () => {};
 
-  /** @param {{ levelId: 'easy'|'medium'|'hard', topic: string, peek: boolean, language?: import('../logic/languages.js').LanguageId }} params */
-  enter({ levelId, topic, peek, language = DEFAULT_LANGUAGE }) {
+  /** @param {{ levelId: 'easy'|'medium'|'hard', topic: string, peek: boolean, partner?: import('../logic/partners.js').PartnerId }} params */
+  enter({ levelId, topic, peek, partner = DEFAULT_LANGUAGE }) {
     const { services, data } = this;
     this.levelId = levelId;
     this.topic = topic;
     this.peek = peek;
-    this.language = getLanguage(language);
+    this.partner = getPartner(partner);
     const level = getLevel(levelId);
-    const pool = pairsForTopic(data.pairs, topic, MIXED, language);
-    const deck = buildDeck(pool, level.pairs, services.rng, { preferSimilar: level.similarWords, needImages: level.pictures, language });
+    const pool = pairsForTopic(data.pairs, topic, MIXED, partner);
+    const deck = buildDeck(pool, level.pairs, services.rng, { preferSimilar: level.similarWords, needImages: level.pictures, partner });
     this.#game = new MatchGame(deck);
     this.#pairs = [...new Set(deck.map((c) => c.pairId))].map((id) => data.pairs.find((p) => p.pairId === id));
 
@@ -44,7 +45,7 @@ export class BoardScene extends HindiScene {
     this.#grid = createCardGrid({
       cards: deck, cols: level.cols, pictures: level.pictures, tinted: level.tinted, speech: services.speech,
       onFlip: (id) => this.#onFlip(id),
-      onSpeak: (card) => services.speech.speak(card.text, { lang: voiceOf(card.lang), force: true }),
+      onSpeak: (card) => services.speech.speak(card.spoken, { lang: voiceOf(card.lang), force: true }),
     });
     // Voices load after the page does, so a speaker icon for Hindi or Marathi may need to appear (or stay hidden) later.
     this.#offVoices = services.speech.onVoicesChanged(() => this.#grid.refreshSpeakers());
@@ -74,15 +75,12 @@ export class BoardScene extends HindiScene {
     const result = this.#game.flip(cardId);
     if (result.type === 'ignored') return;
 
-    const { audio, speech } = this.services;
+    const { audio } = this.services;
     audio.play('click');
     this.#grid.update(this.#game.cards);
     if (result.type === 'matched') {
       audio.play('chime');
-      const pair = this.#pairs.find((p) => p.pairId === result.pairId);
-      const word = /** @type {string} */ (wordIn(pair, this.language.id));
-      speech.speakSequence([{ text: word, lang: this.language.voice }, { text: pair.en, lang: ENGLISH.voice }]); // only if read-aloud is on
-      this.#sayMatch(word, pair.en);
+      this.#sayMatch(this.#pairs.find((p) => p.pairId === result.pairId));
     } else if (result.type === 'mismatch') {
       audio.play('boop');
       this.#grid.shake(result.ids);
@@ -93,14 +91,26 @@ export class BoardScene extends HindiScene {
     if (this.#game.done) this.#finishIn = FINISH_DELAY_SECONDS;
   }
 
-  /** The status line after a match. The word of Hindi or Marathi in it says which it is (WCAG 3.1.2), so a screen reader reads it in the right voice. */
-  #sayMatch(word, english) {
-    this.#statusEl.replaceChildren('✔ ', el('span', { class: 'indic', text: word, attrs: { lang: this.language.id } }), ` = ${english}`);
+  /**
+   * Says a found pair: aloud (only if read-aloud is on) and on the status line. The word of Hindi or Marathi there says which it is
+   * (WCAG 3.1.2), so a screen reader reads it in the right voice; a picture is read by its own name.
+   * @param {import('../logic/pairs.js').WordPair} pair
+   */
+  #sayMatch(pair) {
+    const { speech } = this.services;
+    if (isPictures(this.partner.id)) {
+      speech.speak(pair.en, { lang: ENGLISH.voice });
+      this.#statusEl.textContent = `✔ ${pair.image} = ${pair.en}`;
+      return;
+    }
+    const word = /** @type {string} */ (wordIn(pair, this.partner.id));
+    speech.speakSequence([{ text: word, lang: this.partner.voice }, { text: pair.en, lang: ENGLISH.voice }]);
+    this.#statusEl.replaceChildren('✔ ', el('span', { class: 'indic', text: word, attrs: { lang: this.partner.id } }), ` = ${pair.en}`);
   }
 
-  /** What to do, in the words of the language being played. */
+  /** What to do, in the words of what is being played. */
   #findText() {
-    return `Find a ${this.language.name} word and its English match.`;
+    return isPictures(this.partner.id) ? 'Find a picture and its English word.' : `Find a ${this.partner.name} word and its English match.`;
   }
 
   #syncHud() {
@@ -126,7 +136,7 @@ export class BoardScene extends HindiScene {
     if (this.#finishIn > 0) {
       this.#finishIn -= dt;
       if (this.#finishIn <= 0) {
-        this.routes.results({ levelId: this.levelId, topic: this.topic, peek: this.peek, language: this.language.id, moves: this.#game.moves, seconds: Math.round(this.#seconds), pairs: this.#pairs });
+        this.routes.results({ levelId: this.levelId, topic: this.topic, peek: this.peek, partner: this.partner.id, moves: this.#game.moves, seconds: Math.round(this.#seconds), pairs: this.#pairs });
       }
       return;
     }
