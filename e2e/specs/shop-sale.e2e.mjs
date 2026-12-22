@@ -56,7 +56,9 @@ const typeTotal = async (page, text) => {
 async function giveChange(page, amount) {
   for (const value of minBreakdown(amount, INR.denominations)) {
     const before = await page.locator('.tray__pieces .piece').count();
-    await page.getByRole('button', { name: new RegExp(`^₹${value} (coin|note)`) }).first().click();
+    // In the drawer only: a piece already in the tray is a button with the same name, and tapping it takes it out again (change of ₹4 is two
+    // ₹2 coins).
+    await page.locator('.drawer').getByRole('button', { name: new RegExp(`^₹${value} (coin|note)`) }).first().click();
     await eventually(async () => (await page.locator('.tray__pieces .piece').count()) === before + 1, { message: `a ₹${value} piece to land in the tray` });
   }
   await page.getByRole('button', { name: 'Give change' }).click();
@@ -80,7 +82,7 @@ describe('Shop Keeper on Sale day', () => {
     await openMenu(page, site);
     assert.equal(await page.locator('#sale-day').isChecked(), false, 'Sale day is off for a child who has not chosen it');
     assert.match(await textOf(page.locator('.menu__intro')), /Customers buy things and pay with a note/);
-    const levelLines = () => page.locator('fieldset.segmented label').evaluateAll((labels) => labels.map((label) => label.textContent.replace(/\s+/g, ' ').trim()));
+    const levelLines = () => page.locator('fieldset.segmented label[for^="level-"]').evaluateAll((labels) => labels.map((label) => label.textContent.replace(/\s+/g, ' ').trim()));
     const stars = () => page.locator('.menu__best li').evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')));
     const chosen = () => page.locator('fieldset.segmented input[name^="level-"]:checked').getAttribute('value');
     assert.deepEqual(await stars(), ['Easy: 3 of 3 stars', 'Medium: 0 of 3 stars', 'Hard: 0 of 3 stars']);
@@ -158,7 +160,9 @@ describe('Shop Keeper on Sale day', () => {
       assert.match(await textOf(page.locator('.hud')), new RegExp(`Customer\\s*${customer}/6`));
       assert.equal((await tagsOnCounter(page)).length, 1, 'every customer on Sale day has a discount tag');
       for (let i = 0; i < 3; i++) await typeTotal(page, '1');
-      await page.getByRole('button', { name: new RegExp(`^₹1 coin`) }).click();
+      // The wrong change must be wrong whatever was drawn: a ₹500 note is more than any change on Easy, where nobody pays with more than
+      // ₹100. A ₹1 coin was right whenever the bill was ₹9, ₹19 or ₹49, which settled the customer and left "Give change" disabled.
+      await page.getByRole('button', { name: '₹500 note: add to the tray' }).click();
       for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Give change' }).click();
       await page.getByRole('button', { name: customer === 6 ? /See results/ : /Next customer/ }).click();
     }

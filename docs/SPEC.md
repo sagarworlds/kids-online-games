@@ -524,7 +524,19 @@ The child runs a small shop: customers buy items, pay with notes, and the child 
 - [ ] Sale day's stars are kept apart from the other days' (`sale-<level>`), the menu shows and suggests the ones for the choice, and Play again stays on Sale day (browser check)
 - [ ] The tags show the price before the discount and the percent off; a wrong bill gets a hint about the discount, the second miss works the first tag out (browser check)
 
-**Stretch ideas:** shopping-list mode where the child is the customer with a budget. (Done: Sale day, above.)
+**Shopper** (a menu choice, "Play as"): the child is the customer. Each trip (5 per round) has a shopping list, the money the child has (drawn as notes and coins) and two or three price tags for each thing on the shelf. The child picks one tag for each thing without spending more than they have ("Pay"), then types how much money is left. Easy adds the basket up as it is chosen; Medium and Hard leave the adding to the child; on Hard one thing is wanted two or three times. A basket that costs too much is refused with the difference; after two retries the cheapest one is bought. A wrong amount left is helped, and the third shows it. The cheapest tags always fit the money and the dearest never do, and the money is at most halfway between the two. Stars are kept under `shop-<level>`, and Sale day does not apply.
+
+| Level | Things | Price tags | Prices | Basket total |
+| --- | --- | --- | --- | --- |
+| Easy | 2 | 2 each | ₹1–₹20 | Added up |
+| Medium | 3 | 2 each | ₹5–₹60 | The child adds |
+| Hard | 3, one of them 2 or 3 times | 3 each | ₹10–₹150 | The child adds |
+
+- [ ] Every trip can be bought with the cheapest tags and not with the dearest, its money is a whole multiple of ₹5 (Easy) or ₹10, and tags are at least ₹3, ₹5 or ₹10 apart (unit-tested on 1,000 trips per level)
+- [ ] The shopper is chosen on the menu, which hides Sale day and keeps the shopper's stars and suggestion apart (`shop-<level>`), and Play again and Change level stay with the shopper (browser check)
+- [ ] A basket that costs too much says by how much, and the money left is asked after paying (browser check)
+
+**Stretch ideas:** none left. (Done: Sale day and the shopper, above.)
 
 ## Game 4 — Times-Table Racing (`times-table-racing`)
 
