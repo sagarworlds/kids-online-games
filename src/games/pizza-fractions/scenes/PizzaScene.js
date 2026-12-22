@@ -10,9 +10,14 @@ import { Scene } from '../../../engine/Scene.js';
  *   index: number, results: OrderResult[]
  * }} Round  `cut`: cut-it-yourself, so each pizza arrives whole and the child chooses its slices.
  * @typedef {{
- *   menu: (options?: { cut?: boolean }) => void,
+ *   levelId: 'easy'|'medium'|'hard', problems: import('../logic/sharing.js').Problem[], index: number, results: OrderResult[]
+ * }} SharingRound  A round of sharing problems; its results have the same shape as an order's.
+ * @typedef {{
+ *   menu: (options?: { cut?: boolean, sharing?: boolean }) => void,
  *   play: (round: Round) => void,
  *   results: (round: Round) => void,
+ *   share: (round: SharingRound) => void,
+ *   shareResults: (round: SharingRound) => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void, fallBack: () => void }
  * }} Routes
  * Navigation between this game's scenes, built in `main.js` so scenes never import each other. `view` is the child's choice of 3D or 2D
