@@ -9,9 +9,10 @@ import { clamp } from '../../../engine/utils/geometry.js';
  * and says "Ghost", and a wobbling car shows a cross above it.
  *
  * @typedef {{
- *   player: number, ghost: number, scroll: number, time: number,
+ *   car: string, player: number, ghost: number, scroll: number, time: number,
  *   wobble: number, boost: number, wheel: number, reduced: boolean, count: number
- * }} TrackState  Progress values are 0 to 1; `wobble` and `boost` are 0 to 1 and fade out; `count` is the number of ticks.
+ * }} TrackState  `car` is the paint of the player's car. Progress values are 0 to 1; `wobble` and `boost` are 0 to 1 and fade out;
+ *   `count` is the number of ticks.
  */
 
 const INK = '#1f2544';
@@ -217,7 +218,7 @@ export function drawTrack(ctx, rect, s) {
   }
 
   const shake = s.reduced ? 0 : Math.sin(s.time * 45) * 3 * s.wobble;
-  drawCar(ctx, { x: carX(s.player), y: playerY + shake, scale, color: '#e63946', ghost: false, wheel: s.wheel, label: 'You', lean: s.reduced ? 0 : shake * 0.012 });
+  drawCar(ctx, { x: carX(s.player), y: playerY + shake, scale, color: s.car, ghost: false, wheel: s.wheel, label: 'You', lean: s.reduced ? 0 : shake * 0.012 });
   if (s.wobble > 0) {
     // a cross above the car says "oops" without relying on the wobble
     ctx.fillStyle = '#b3261e';

@@ -15,6 +15,14 @@
 .menu__best li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 700; }
 .menu__stars { display: inline-flex; font-size: 1.5rem; }
 
+/* The car colours: small choices with a patch of the paint, so five fit across a phone in two rows (three on a 320px screen). */
+.menu__cars { width: 100%; }
+.menu__cars .segmented__item { flex: 0 1 90px; }
+.menu__cars .segmented__item label { min-width: 0; gap: 2px; padding: 6px 2px; }
+.menu__cars .segmented__item label small { white-space: nowrap; }
+.menu__swatch { width: 2.2rem; height: 1.1rem; border: 2px solid var(--ink); border-radius: 6px; }
+.menu__cars-note { margin: 8px 0 0; font-size: 0.95rem; color: var(--ink-soft); }
+
 /* ---------- 3D view (three.js) ---------- */
 
 .menu__view { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -91,6 +99,7 @@
 .result__stat dd { margin: 0; font-size: 1.6rem; font-weight: 800; white-space: nowrap; }
 .result__ghost { margin: 0; font-size: 1.2rem; font-weight: 800; }
 .result__newbest { margin: 0; font-weight: 800; color: var(--good); }
+.result__unlock { margin: 0; padding: 8px 14px; font-weight: 800; background: #fff3c4; border: 3px solid var(--ink); border-radius: var(--radius); }
 .result__heading { margin: 8px 0 0; font-size: 1.2rem; color: var(--ink-soft); }
 .result__tip { margin: 0; max-width: 32rem; font-weight: 700; }
 .result__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
@@ -103,7 +112,8 @@
 .heat__label { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
 .heat__label svg { vertical-align: -0.12em; }
 .heat__cell--strong { background: var(--good-bg); }
-.heat__cell--strong .heat__label { color: var(--good); }
+/* A darker green than --good: on the pale green card that one reaches only 4.49:1, under the 4.5:1 this text needs. */
+.heat__cell--strong .heat__label { color: #14662f; }
 .heat__cell--ok { background: #fff3c4; }
 .heat__cell--practise { background: var(--bad-bg); }
 .heat__cell--practise .heat__label { color: var(--bad); }
