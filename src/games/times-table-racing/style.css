@@ -133,19 +133,23 @@
 /* ---------- Two players ---------- */
 
 .menu__players { width: 100%; display: flex; flex-direction: column; gap: 6px; }
-.menu__players .segmented__item { flex: 0 1 150px; }
+.menu__players .segmented__item { flex: 0 1 170px; }
+.menu__players .segmented__item label { padding: 6px 8px; white-space: nowrap; }
 .menu__players-note { align-self: center; margin: 0; max-width: 32rem; color: var(--ink-soft); font-weight: 700; }
 
 /* Each child has half the screen, side by side under the track, with their buttons two by two at every width. */
 .duel__panels { flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--bg); border-top: 4px solid var(--ink); }
 .duel__side { container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 6px 12px; }
 .duel__side + .duel__side { border-left: 4px solid var(--ink); }
-.duel__name { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 1.05rem; }
+/* Never two lines: a name that wrapped would push that child's buttons lower than the other's. */
+.duel__name { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 1.05rem; white-space: nowrap; }
+.duel__name .menu__swatch { width: 1.6rem; height: 1rem; }
 .duel__side .answer-panel { width: 100%; gap: 4px; padding: 0; background: none; border: 0; }
 /* The question, and the fact shown after a wrong answer, stay on one line of one height, so nothing below them moves. */
 .duel__side .question { display: flex; align-items: center; justify-content: center; gap: 0.3em; min-height: 2.5rem; font-size: clamp(1.4rem, 14cqi, 2.2rem); white-space: nowrap; }
 .duel__side .question.is-reveal { font-size: clamp(1rem, 10cqi, 1.8rem); }
-.duel__side .race__feedback { min-height: 1.3em; font-size: 0.95rem; }
+/* Empty or filled, the same height, so the buttons under it never move. */
+.duel__side .race__feedback { min-height: 1.4em; line-height: 1.4; font-size: 0.95rem; }
 .duel__side .options { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 360px; gap: 8px; }
 /* `touch-action: none`: two children's fingers must not be taken for a pinch, nor a wobbling one for a swipe, which would drop the answer. */
 .duel__side .option { min-height: 56px; padding: 4px; font-size: 1.4rem; touch-action: none; }

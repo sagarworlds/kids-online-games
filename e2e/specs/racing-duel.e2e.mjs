@@ -187,6 +187,9 @@ describe('Times-Table Racing for two', () => {
       else assert.ok(boxes.track.bottom <= boxes.first.top + 1, 'the track is above the two');
       assert.ok(boxes.track.height >= 120 && boxes.track.width >= 150, `the track is big enough to watch (${boxes.track.width}x${boxes.track.height})`);
       assert.deepEqual(boxes.lines, [true, true], 'the question and the fact fit on one line');
+      // Neither child's buttons sit lower than the other's, as they would if a name or a fact wrapped on one side.
+      const tops = await page.evaluate(() => [...document.querySelectorAll('.duel__side .options')].map((node) => Math.round(node.getBoundingClientRect().top)));
+      assert.ok(Math.abs(tops[0] - tops[1]) <= 1, `both children's buttons start at the same height (${tops})`);
       assert.deepEqual(await problemsOnScreen(page, { keyboard: false }), []);
     }));
   }
