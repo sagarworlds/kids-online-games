@@ -22,6 +22,12 @@
 .strip { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
 .cell { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 76px; padding: 6px 4px; border: 3px solid transparent; border-radius: 14px; }
 .cell__label { min-height: 1.3em; font-size: 0.85rem; font-weight: 800; color: var(--ink-soft); }
+/* A grid case: rows of `--columns` cells, each on its own tile so the rows and columns can be told apart. No jumps are written in it. */
+.strip--grid { display: grid; grid-template-columns: repeat(var(--columns), max-content); gap: 8px; }
+:where(.strip--grid) .cell { min-width: 80px; padding: 4px; background: #fff; border-color: var(--line); }
+.strip--grid .cell__label { display: none; }
+.strip--grid .item { width: 56px; height: 56px; }
+.strip--grid .item--number { font-size: 1.8rem; }
 .cell--missing { border: 3px dashed var(--ink); background: #fff3c4; }
 .cell--solved { animation: pop 0.5s ease; background: var(--good-bg); border: 3px solid var(--good); }
 /* The repeating unit is circled with a dashed ring, so the hint is a shape and not only a colour. */

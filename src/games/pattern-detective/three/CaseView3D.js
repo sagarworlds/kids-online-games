@@ -10,8 +10,8 @@ import {
 import { createSolidKit, buildItem } from './solids.js';
 
 /**
- * The case file in 3D: the items of the sequence stand on pedestals in a row, as solids (a sphere, a cube, a cone, a star, an arrow) or as blocks
- * with a number on them, which the child can turn and zoom. The solids turn slowly on the spot (an arrow never does: its angle is the case). A tap on a
+ * The case file in 3D: the items of the sequence stand on pedestals in a row (or, for a grid case, in rows), as solids (a sphere, a cube, a cone,
+ * a star, an arrow) or as blocks with a number on them, which the child can turn and zoom. The solids turn slowly on the spot (an arrow never does: its angle is the case). A tap on a
  * solid turns it once and says what it is ("orange sphere"). The gap is an empty gold pedestal with a "?". After a wrong pick the hint appears in the
  * picture: a ring round the items to look at, and the jumps or sizes written between and under the items. When the case is solved the answer
  * drops into the gap.
@@ -44,6 +44,9 @@ const NAME_SECONDS = 2;
 export function createCaseView3D({ puzzle, onName, onFallBack }) {
   const container = el('div', { class: 'scene3d__stage case3d__stage' });
   const total = puzzle.items.length;
+  const columns = puzzle.columns ?? total;
+  const rows = Math.ceil(total / columns);
+  const place3d = (index) => itemPosition(index, total, columns);
   let view = null;
   let clock = 0;
   let lastAspect = 0;
@@ -65,13 +68,14 @@ export function createCaseView3D({ puzzle, onName, onFallBack }) {
   }
 
   const spans = () => (view ? view.stage.size.width / Math.max(1, view.stage.size.height) : 1);
-  const framing = (aspect = spans()) => startView(total, aspect);
+  const framing = (aspect = spans()) => startView(total, aspect, columns);
+  const layoutWords = rows === 1 ? `${total} items standing in a row, one of them missing` : `a grid of ${rows} rows of ${columns} places, one of them empty`;
 
   try {
     view = new OrbitStage({
-      container, background: '#26304f', fov: 40, near: 0.1, far: 120, limits: viewLimits(total, 0.9), target: framing(1).target,
-      label: `3D case file: ${total} items standing in a row, one of them missing. Drag to turn it, tap a solid to see its name. The items and the answers are also written on the page.`,
-      orbit: (stage) => { const { azimuth, polar, distance } = startView(total, stage.size.width / Math.max(1, stage.size.height)); return { azimuth, polar, distance }; },
+      container, background: '#26304f', fov: 40, near: 0.1, far: 120, limits: viewLimits(total, 0.9, columns), target: framing(1).target,
+      label: `3D case file: ${layoutWords}. Drag to turn it, tap a solid to see its name. The items and the answers are also written on the page.`,
+      orbit: (stage) => { const { azimuth, polar, distance } = startView(total, stage.size.width / Math.max(1, stage.size.height), columns); return { azimuth, polar, distance }; },
       onContextLost: () => degrade('the graphics were lost'),
       onTap: ({ clientX, clientY }) => {
         if (!view) return;
@@ -96,8 +100,8 @@ export function createCaseView3D({ puzzle, onName, onFallBack }) {
     onName(text);
     if (name) { name.removeFromParent(); disposeObject(name); }
     name = makeLabel(text, { fontSize: 52, worldHeight: 0.5, background: '#fffdf3' });
-    const { x } = itemPosition(index, total);
-    name.position.set(x, 2.4, 0);
+    const { x, z } = place3d(index);
+    name.position.set(x, 2.4, z);
     view.stage.scene.add(name);
     nameAge = 0;
   }
@@ -109,13 +113,13 @@ export function createCaseView3D({ puzzle, onName, onFallBack }) {
     lamp.position.set(3, 9, 8);
     scene.add(lamp);
     kit = createSolidKit(quality);
-    const felt = new Mesh(new BoxGeometry((total - 1) * SPACING + 3.2, 0.2, 3.6), kit.plain.felt);
+    const felt = new Mesh(new BoxGeometry((columns - 1) * SPACING + 3.2, 0.2, rows === 1 ? 3.6 : (rows - 1) * SPACING + 2.4), kit.plain.felt);
     felt.position.y = -0.1;
     scene.add(felt);
     puzzle.items.forEach((item, i) => {
-      const { x } = itemPosition(i, total);
+      const { x, z } = place3d(i);
       const stand = new Group();
-      stand.position.x = x;
+      stand.position.set(x, 0, z);
       const gap = i === puzzle.missingIndex;
       const base = new Mesh(kit.geometries.pedestal, gap ? kit.plain.slot : kit.plain.pedestal);
       base.position.y = LIFT_PEDESTAL / 2;
@@ -135,7 +139,8 @@ export function createCaseView3D({ puzzle, onName, onFallBack }) {
       places.push({ stand, item: built, base, ring, kick: SPIN_SECONDS });
     });
     sign = makeLabel('?', { fontSize: 96, worldHeight: 1.1, background: '#fffdf3', padding: 14 });
-    sign.position.set(itemPosition(puzzle.missingIndex, total).x, 1.35, 0);
+    const gapAt = place3d(puzzle.missingIndex);
+    sign.position.set(gapAt.x, 1.35, gapAt.z);
     scene.add(sign);
   }
 
@@ -158,13 +163,13 @@ export function createCaseView3D({ puzzle, onName, onFallBack }) {
       labels.forEach((text, i) => {
         if (!text) return;
         const label = makeLabel(String(text), { fontSize: 48, worldHeight: 0.46, background: '#fffdf3' });
-        label.position.set(itemPosition(i, total).x, 0.35, 1.55);
+        label.position.set(place3d(i).x, 0.35, place3d(i).z + 1.55);
         marks.add(label);
       });
       between.forEach((text, i) => {
         if (!text || i >= total - 1) return;
         const label = makeLabel(String(text), { fontSize: 56, worldHeight: 0.58, background: '#7a5cff', color: '#ffffff' });
-        label.position.set((itemPosition(i, total).x + itemPosition(i + 1, total).x) / 2, 1.3, 0);
+        label.position.set((place3d(i).x + place3d(i + 1).x) / 2, 1.3, place3d(i).z);
         marks.add(label);
       });
       view.stage.scene.add(marks);
