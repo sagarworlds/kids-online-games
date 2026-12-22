@@ -37,6 +37,18 @@
 .pad.is-lit { background: var(--pad); transform: scale(1.05); box-shadow: 0 0 0 6px #fff, 0 0 34px 10px var(--pad); z-index: 1; }
 .pads.is-waiting .pad:not(.is-lit) { cursor: default; opacity: 0.85; }
 .pad:active { transform: scale(0.97); }
+/* A phone on its side: the pads go beside the words, as tall as the screen allows, so that every pad that lights up is on screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .simon { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; column-gap: 16px; row-gap: 8px; width: min(100%, 760px); padding-top: 8px; padding-bottom: 8px; }
+  .simon > * { grid-column: 1; justify-self: center; }
+  .simon > .pads { grid-column: 2; grid-row: 1 / span 8; align-self: start; width: calc(100dvh - 100px); }
+  .simon > .pads--6 { width: calc((100dvh - 100px) * 1.45); }
+  .simon__display { min-height: 0; }
+  .simon__length { font-size: 1.6rem; }
+  /* Music Maker's slots only show what was played: they shrink to stay in eight columns beside the pads. */
+  .simon .music__slots { gap: 4px; width: 100%; }
+  .simon .music__slots .slot { min-width: 0; border-width: 2px; }
+}
 
 /* Music Maker slots */
 .music__slots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; width: min(100%, 520px); margin: 0; padding: 0; list-style: none; }

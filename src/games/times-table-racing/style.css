@@ -81,6 +81,18 @@
 .typed:focus-visible { outline: 4px solid var(--primary); outline-offset: 3px; }
 .typed:disabled { opacity: 0.55; }
 
+/* A phone on its side is only about 375px tall and the race does not scroll: the track and the answer area give up height so that the question and
+   every answer stay on screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .race__track { min-height: 80px; }
+  .answer-panel { padding: 4px 12px 8px; gap: 2px; }
+  .question { font-size: 2rem; }
+  .race__feedback { min-height: 1.2em; }
+  .options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 720px); }
+  .option { min-height: 52px; font-size: 1.5rem; }
+  .typed { min-height: 52px; font-size: 1.6rem; }
+}
+
 /* ---------- Results ---------- */
 
 .result__stars { display: flex; gap: 8px; font-size: 4rem; line-height: 1; }
