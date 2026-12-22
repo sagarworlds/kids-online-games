@@ -800,7 +800,17 @@ Word carriages arrive scrambled on a platform, and the child drags them behind t
 - [ ] Hard mode distractor must be left on the siding for success
 - [ ] Results show mistakes by type
 
-**Stretch ideas:** "Fix the sentence" mode with a punctuation carriage to place; Hindi sentence pack.
+**Fix the sentence** (a second mode, chosen on the menu)
+
+- The words stand on the track in order; every first letter is small and there is no end mark. Tapping a word changes its first letter; a punctuation
+  carriage (`.` `?` `!`) is tapped or dragged to the last place.
+- Easy, Medium and Hard use their own sentences; Hard also gives one ordinary word a capital it must lose.
+- A wrong whistle crosses every wrong carriage and names what to look at, not the answer; the third wrong one shows it. Hints (2 per round) fix and lock one thing.
+- Stars as for building, saved as `fix-<level>`; results list mistakes as capital letters and end mark.
+- [ ] Every sentence makes a puzzle that is wrong, and solving it gives the sentence back (unit-tested)
+- [ ] Tap, Enter and drag work; on a phone held sideways nothing covers the siding
+
+**Stretch ideas:** Hindi sentence pack.
 
 ## Game 8 — Robot Path (`robot-path`)
 

@@ -14,16 +14,17 @@ export function roundStars(results) {
   return 1;
 }
 
+/** The kinds of mistake made when building a sentence. */
+export const BUILD_MISTAKES = Object.freeze(['order', 'punctuation', 'extra']);
+
 /**
  * Adds up the mistakes of every sentence by kind.
- * @param {readonly { mistakes: { order: number, punctuation: number, extra: number } }[]} results
- * @returns {{ order: number, punctuation: number, extra: number }}
+ * @param {readonly { mistakes: Record<string, number> }[]} results
+ * @param {readonly string[]} [kinds] The kinds the mode counts.
+ * @returns {Record<string, number>}
  */
-export function mistakeTotals(results) {
-  return results.reduce(
-    (total, r) => ({ order: total.order + r.mistakes.order, punctuation: total.punctuation + r.mistakes.punctuation, extra: total.extra + r.mistakes.extra }),
-    { order: 0, punctuation: 0, extra: 0 },
-  );
+export function mistakeTotals(results, kinds = BUILD_MISTAKES) {
+  return Object.fromEntries(kinds.map((kind) => [kind, results.reduce((sum, r) => sum + (r.mistakes[kind] ?? 0), 0)]));
 }
 
 /** Score kept for "best": 10 for a sentence right first time, 5 after a retry. */

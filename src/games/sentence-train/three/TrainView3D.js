@@ -22,7 +22,7 @@ import { createTrainKit, buildCarriage, setCarriageState, buildEngine, buildSlot
  *
  * @typedef {{
  *   el: HTMLElement,
- *   show: (state: { words: readonly (string|null)[], locked: readonly boolean[], wrong: number }) => void,
+ *   show: (state: { words: readonly (string|null)[], locked: readonly boolean[], wrong: number|readonly number[] }) => void,
  *   leave: () => void,
  *   tick: (dt: number) => void,
  *   draw: () => void,
@@ -39,13 +39,15 @@ const STEAM_SECONDS = 1.4;
  * @param {{
  *   slots: readonly HTMLElement[],
  *   train: HTMLElement,
+ *   name: string,
  *   onFallBack: () => void
- * }} options `slots` are the page's slot elements, in order; `train` is their container; `onFallBack` is told when 3D cannot run (at the start or later).
+ * }} options `slots` are the page's slot elements, in order; `train` is their container; `name` is how the picture is named to a screen reader;
+ *   `onFallBack` is told when 3D cannot run (at the start or later).
  * @returns {TrainView3D}
  */
-export function createTrainView3D({ slots, train, onFallBack }) {
+export function createTrainView3D({ slots, train, name, onFallBack }) {
   const container = el('div', { class: 'scene3d__stage train3d' });
-  const count = slots.length + 1; // the engine and a place for each word
+  const count = slots.length + 1; // the engine and a place for each carriage
   const reduced = prefersReducedMotion();
   let stage = null;
 
@@ -62,7 +64,7 @@ export function createTrainView3D({ slots, train, onFallBack }) {
   try {
     stage = new Stage3D({
       container, background: '#bfe3ff', fov: FOV, near: 0.1, far: 300, onContextLost: () => degrade('the graphics were lost'),
-      label: `3D toy train yard: the engine and a place for each of the ${slots.length} words of the sentence. The carriages and the places are also on the page.`,
+      label: name,
     });
   } catch (error) {
     // 3D could not start: nothing was moved yet, so the slots are where they always are; the scene is told and carries on flat.
@@ -171,7 +173,7 @@ export function createTrainView3D({ slots, train, onFallBack }) {
       }
       p.plate.visible = !word;
       if (p.carriage) {
-        const wrong = state.wrong === i;
+        const wrong = [].concat(state.wrong).includes(i); // one carriage in Build, any number in Fix
         if (wrong && !p.carriage.wasWrong) p.wrongAge = 0;
         p.carriage.wasWrong = wrong;
         setCarriageState(kit, p.carriage, { locked: Boolean(state.locked[i]), wrong });
