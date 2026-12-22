@@ -13,6 +13,7 @@ import { loadGhost, readWeights, tablesKey } from '../logic/saveData.js';
 import { formatTime } from '../logic/scoring.js';
 import { createAnswerPanel } from '../ui/AnswerPanel.js';
 import { drawTrack } from '../ui/TrackRenderer.js';
+import { chosenCar } from '../logic/cars.js';
 
 /** "Ready, set, go" lasts this long; the clock starts at "Go!". */
 const COUNTDOWN_SECONDS = 2.2;
@@ -28,6 +29,8 @@ export class RaceScene extends RacingScene {
   #level = null;
   #setup = null;
   #ghost = null;
+  /** The paint of the child's car (see `cars.js`). */
+  #car = null;
   #reduced = false;
   /** Where the race is in its life; the legal moves are in `raceFlow.machine.js`. */
   #flow = createMachine(RACE_FLOW);
@@ -70,6 +73,7 @@ export class RaceScene extends RacingScene {
     this.#level = getLevel(setup.levelId);
     this.#reduced = prefersReducedMotion();
     const { extra } = services.rewards.getSave(services.game.slug);
+    this.#car = chosenCar(extra?.car, services.rewards.starsFor(services.game.slug));
     this.#race = new Race({ levelId: setup.levelId, tables: setup.tables, rng: services.rng, weights: readWeights(extra) });
     this.#ghost = loadGhost(extra, setup.levelId, tablesKey(setup.tables, this.#level), this.#level.ghostPaceMs);
 
@@ -100,8 +104,9 @@ export class RaceScene extends RacingScene {
    * this does nothing; the 3D version of this scene overrides the three track hooks to show a 3D picture in the box instead.
    * The race itself (questions, clock, ghost, stars) is this class, so both views play and score the same.
    * @param {HTMLElement} trackEl
+   * @param {import('../logic/cars.js').CarColour} car The child's car.
    */
-  mountTrack(trackEl) {}
+  mountTrack(trackEl, car) {}
 
   /**
    * Draws the track from the state of the race, once a frame. The 3D version draws its own picture instead, and can fall
@@ -135,7 +140,7 @@ export class RaceScene extends RacingScene {
 
     this.#bannerEl = el('div', { class: 'race__banner', attrs: { 'aria-hidden': 'true' } });
     this.#trackEl = el('div', { class: 'race__track', attrs: { role: 'img', 'aria-label': 'Race track: your car and the ghost car' } }, this.#bannerEl);
-    this.mountTrack(this.#trackEl);
+    this.mountTrack(this.#trackEl, this.#car);
 
     this.#panel = createAnswerPanel({ mode: this.#level.mode, onAnswer: (value) => this.#onAnswer(value) });
     this.#panel.setQuestion(this.#race.question, this.#race.options);
@@ -315,7 +320,7 @@ export class RaceScene extends RacingScene {
   render(ctx) {
     if (!ctx || !this.#width) return;
     this.paintTrack(ctx, this.#trackRect, {
-      player: this.#shownPlayer, ghost: this.#shownGhost, scroll: this.#scroll, time: this.#time,
+      car: this.#car.hex, player: this.#shownPlayer, ghost: this.#shownGhost, scroll: this.#scroll, time: this.#time,
       wobble: this.#wobble, boost: this.#boost, wheel: this.#wheel, reduced: this.#reduced, count: RACE_LENGTH,
     });
   }

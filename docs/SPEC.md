@@ -562,7 +562,7 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 
 **Core loop:** a question appears (`7 × 8 = ?`) with 4 answer buttons → a correct tap boosts the car forward 1/20 of the track → a wrong tap makes the car wobble for 1 s and repeats the question later → the race ends when the car crosses the finish (20 correct) → the time is compared with the ghost.
 
-**Screens:** Menu (pick tables or "Mixed", pick level) → Race (side-view track canvas, question card, 4 big answer buttons, timer) → Results (time, ghost difference, stars, per-table accuracy heat strip).
+**Screens:** Menu (pick tables or "Mixed", pick level, pick the car's colour) → Race (side-view track canvas, question card, 4 big answer buttons, timer) → Results (time, ghost difference, stars, per-table accuracy heat strip).
 
 **Rules & mechanics**
 
@@ -570,6 +570,7 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 - Ghost car: record a timestamp for each correct answer in the best run; replay those timestamps in the next race. The first race has a default ghost that gets one answer every 5 s.
 - Adaptive practice: questions answered wrongly get a higher weight (×3) in future draws for that child; weights saved in storage.
 - Stars by time vs ghost: beat ghost = 3, within +5 s = 2, finished = 1.
+- Car colours: Red from the start; Blue at 2 stars, Green at 4, Purple at 6 and Gold at 9, counting the best stars of Easy, Medium and Hard together (9 is every star there is). A colour that is not won yet cannot be picked and says how many stars it takes. The choice paints the child's car in both views and is kept with their data; the ghost is always grey. A race that passes a colour's stars says so on the results screen. A saved colour that is unknown or not won is ignored and the car is red.
 
 **Difficulty levels**
 
@@ -585,6 +586,7 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 /** @typedef {{ a: number, b: number, answer: number, missing: 'answer'|'a'|'b' }} Question */
 /** @typedef {{ table: string, times: number[] }} GhostRun  // ms since start per correct answer */
 /** @typedef {Record<string, number>} FactWeights  // key "7x8" -> weight */
+/** @typedef {{ id: string, label: string, hex: string, stars: number }} CarColour  // the chosen id is saved as extra.car */
 ```
 
 **Modules**
@@ -592,6 +594,7 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 - `logic/questionPicker.js` — weighted random pick using `FactWeights`; never the same fact twice in a row.
 - `logic/distractors.js` — `makeOptions(question, rng)` returns 4 shuffled unique options.
 - `logic/ghost.js` — `ghostProgressAt(run, elapsedMs)` returns 0–1.
+- `logic/cars.js` — the car colours and the stars that unlock them.
 - `scenes/RaceScene.js` — parallax background, two cars, smooth easing of car position.
 
 **Feedback:** correct = engine "vroom" and speed lines; wrong = tyre squeak plus the right fact shown for 1 s (`7 × 8 = 56`).
@@ -609,8 +612,9 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 - [ ] Missed facts appear more often in the next race
 - [ ] Results show per-table accuracy
 - [ ] Keyboard: keys 1–4 choose options; typing mode on Hard
+- [ ] A car colour can be picked only once its stars are won; the choice is kept and paints the car in both views
 
-**Stretch ideas:** unlockable car colours for stars earned; two-player split-screen on one tablet.
+**Stretch ideas:** two-player split-screen on one tablet. (Done: car colours for stars, above.)
 
 ## Game 5 — Word Builder Bubbles (`word-builder-bubbles`)
 

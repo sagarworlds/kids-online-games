@@ -1,5 +1,5 @@
 import { RacingScene } from './RacingScene.js';
-import { el, clear } from '../../../engine/utils/dom.js';
+import { el, clear, spaced } from '../../../engine/utils/dom.js';
 import { createHud } from '../../../engine/ui/Hud.js';
 import { createLevelPicker } from '../../../engine/ui/LevelPicker.js';
 import { startingLevel, starsByLevel } from '../../../engine/utils/recommendLevel.js';
@@ -10,8 +10,9 @@ import { LEVELS, LEVEL_IDS, RACE_LENGTH } from '../logic/levels.js';
 import { loadGhost, tablesKey } from '../logic/saveData.js';
 import { ghostFinishMs } from '../logic/ghost.js';
 import { formatTime } from '../logic/scoring.js';
+import { CAR_COLOURS, chosenCar } from '../logic/cars.js';
 
-/** Menu: choose a level and which tables to practise ("Mixed" is all of the level's tables), then race. */
+/** Menu: choose a level and which tables to practise ("Mixed" is all of the level's tables), then race. The child's car colour is chosen here too. */
 export class MenuScene extends RacingScene {
   #levelId = 'easy';
   #tables = new Set();
@@ -64,8 +65,38 @@ export class MenuScene extends RacingScene {
       el('div', { class: 'menu__tables-wrap' }, el('p', { class: 'field__label', text: 'Practise these tables' }), this.#tablesBox, this.#note),
       this.#bestEl,
       createButton({ label: 'Start race', icon: '🏁', variant: 'primary', big: true, onClick: () => this.#start() }),
+      this.#buildCars(),
       viewEl,
       el('section', { class: 'menu__best', attrs: { 'aria-label': 'Your best stars' } }, el('h2', { text: 'Your best' }), best)));
+  }
+
+  /** The car colours: those won so far can be picked, the others say how many stars they take. */
+  #buildCars() {
+    const { rewards, game } = this.services;
+    const stars = rewards.starsFor(game.slug);
+    const chosen = chosenCar(rewards.getSave(game.slug).extra?.car, stars);
+    const choices = CAR_COLOURS.map((car) => {
+      const id = `car-${car.id}`;
+      const locked = car.stars > stars;
+      const input = el('input', {
+        attrs: { type: 'radio', name: 'car', id, value: car.id, checked: car === chosen, disabled: locked },
+        on: { change: () => this.#pickCar(car) },
+      });
+      const label = el('label', { attrs: { for: id } }, ...spaced(
+        el('span', { class: 'menu__swatch', style: { background: car.hex }, attrs: { 'aria-hidden': 'true' } }),
+        el('span', { text: car.label }),
+        locked ? el('small', { text: `🔒 ${car.stars} stars` }) : null));
+      return el('div', { class: 'segmented__item' }, input, label);
+    });
+    const allWon = CAR_COLOURS.every((car) => car.stars <= stars);
+    return el('div', { class: 'menu__cars' },
+      el('fieldset', { class: 'segmented' }, el('legend', { text: 'Your car' }), ...choices),
+      el('p', { class: 'menu__cars-note', text: allWon ? 'Every colour is yours!' : `You have ${stars} of 9 stars. Win more to unlock colours.` }));
+  }
+
+  #pickCar(car) {
+    this.services.audio.play('click');
+    this.services.rewards.update(this.services.game.slug, (save) => { save.extra = { ...save.extra, car: car.id }; });
   }
 
   #chip(label, pressed, onClick) {

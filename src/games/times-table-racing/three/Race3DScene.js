@@ -14,11 +14,11 @@ import { RACE_LENGTH } from '../logic/levels.js';
 export class Race3DScene extends RaceScene {
   #view = null;
 
-  mountTrack(trackEl) {
+  mountTrack(trackEl, car) {
     // A class for the 3D race's own layout rules (a tighter answer area on a short phone, so the picture gets its share).
     this.ui.classList.add('race--3d');
     try {
-      this.#view = createTrackView3D({ container: trackEl, count: RACE_LENGTH, onContextLost: () => this.#giveUp3d('the graphics were lost') });
+      this.#view = createTrackView3D({ container: trackEl, count: RACE_LENGTH, car, onContextLost: () => this.#giveUp3d('the graphics were lost') });
     } catch (error) {
       logError(error, 'times-table-racing:3d');
       this.routes.view.fallBack(); // for this visit only
