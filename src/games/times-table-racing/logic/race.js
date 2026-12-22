@@ -25,6 +25,7 @@ import { getLevel, RACE_LENGTH } from './levels.js';
  */
 export class Race {
   #level;
+  #mode;
   #tables;
   #rng;
   #length;
@@ -48,11 +49,12 @@ export class Race {
   /**
    * @param {{
    *   levelId: 'easy'|'medium'|'hard', tables?: readonly number[], rng: () => number,
-   *   weights?: import('./weights.js').FactWeights, length?: number
-   * }} options `tables` defaults to the level's own tables ("Mixed").
+   *   weights?: import('./weights.js').FactWeights, length?: number, mode?: 'choice'|'type'
+   * }} options `tables` defaults to the level's own tables ("Mixed"), and `mode` to the level's way of answering.
    */
-  constructor({ levelId, tables, rng, weights = {}, length = RACE_LENGTH }) {
+  constructor({ levelId, tables, rng, weights = {}, length = RACE_LENGTH, mode }) {
     this.#level = getLevel(levelId);
+    this.#mode = mode ?? this.#level.mode;
     this.#tables = [...(tables?.length ? tables : this.#level.tables)];
     this.#rng = rng;
     this.#length = length;
@@ -79,7 +81,7 @@ export class Race {
   }
 
   #present(fact, question, first) {
-    const options = this.#level.mode === 'choice' ? makeOptions(question, this.#rng) : null;
+    const options = this.#mode === 'choice' ? makeOptions(question, this.#rng) : null;
     this.#current = { fact, question, options, first };
   }
 

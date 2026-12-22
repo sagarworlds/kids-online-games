@@ -1,18 +1,21 @@
 import { clamp } from '../../../engine/utils/geometry.js';
 
 /**
- * Draws the side-view race track on the canvas: sky, parallax hills, a two-lane road with the ghost in the top lane
- * and the player in the bottom lane, and a chequered finish line. Pure drawing: it reads a state object and keeps
- * nothing of its own, so the scene decides what moves.
+ * Draws the side-view race track on the canvas: sky, parallax hills, a two-lane road with the ghost (or a second player)
+ * in the top lane and the player in the bottom lane, and a chequered finish line. Pure drawing: it reads a state object
+ * and keeps nothing of its own, so the scene decides what moves.
  *
- * Meaning never depends on colour alone: the player's car says "You", the ghost is see-through with a dashed outline
- * and says "Ghost", and a wobbling car shows a cross above it.
+ * Meaning never depends on colour alone: every car says who it is, the ghost is see-through with a dashed outline, and
+ * a wobbling car shows a cross above it.
  *
+ * @typedef {{ car: string, progress: number, wobble: number, boost: number, label: string }} Rival
+ *   A second child's car, drawn solid in the top lane instead of the ghost.
  * @typedef {{
- *   car: string, player: number, ghost: number, scroll: number, time: number,
- *   wobble: number, boost: number, wheel: number, reduced: boolean, count: number
- * }} TrackState  `car` is the paint of the player's car. Progress values are 0 to 1; `wobble` and `boost` are 0 to 1 and fade out;
- *   `count` is the number of ticks.
+ *   car: string, player: number, ghost?: number, scroll: number, time: number,
+ *   wobble: number, boost: number, wheel: number, reduced: boolean, count: number,
+ *   playerLabel?: string, rival?: Rival
+ * }} TrackState  `car` is the paint of the player's car, `playerLabel` what it says ("You"). Progress values are 0 to 1; `wobble` and
+ *   `boost` are 0 to 1 and fade out; `count` is the number of ticks.
  */
 
 const INK = '#1f2544';
@@ -200,31 +203,43 @@ export function drawTrack(ctx, rect, s) {
 
   const scale = clamp(h / 200, 0.6, 1.25);
   const carX = (progress) => x0 + (CAR_WIDTH * scale) / 2 + progress * (x1 - x0 - CAR_WIDTH * scale);
+  const look = { scale, time: s.time, wheel: s.wheel, reduced: s.reduced };
 
-  drawCar(ctx, { x: carX(s.ghost), y: ghostY, scale, color: '#8d99ae', ghost: true, wheel: s.wheel, label: 'Ghost', lean: 0 });
+  if (s.rival) {
+    drawRacer(ctx, { ...look, x: carX(s.rival.progress), y: ghostY, color: s.rival.car, label: s.rival.label, boost: s.rival.boost, wobble: s.rival.wobble });
+  } else {
+    drawCar(ctx, { x: carX(s.ghost), y: ghostY, scale, color: '#8d99ae', ghost: true, wheel: s.wheel, label: 'Ghost', lean: 0 });
+  }
+  drawRacer(ctx, { ...look, x: carX(s.player), y: playerY, color: s.car, label: s.playerLabel ?? 'You', boost: s.boost, wobble: s.wobble });
+  ctx.restore();
+}
 
-  // speed lines behind the player after a correct answer
-  if (s.boost > 0 && !s.reduced) {
-    ctx.strokeStyle = `rgba(255,255,255,${0.8 * s.boost})`;
+/**
+ * A child's car (solid): speed lines behind it after a right answer, a shake and a cross above it after a wrong one.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ x: number, y: number, scale: number, color: string, label: string, boost: number, wobble: number, time: number, wheel: number, reduced: boolean }} racer
+ */
+function drawRacer(ctx, { x, y, scale, color, label, boost, wobble, time, wheel, reduced }) {
+  if (boost > 0 && !reduced) {
+    ctx.strokeStyle = `rgba(255,255,255,${0.8 * boost})`;
     ctx.lineWidth = 3;
-    const px = carX(s.player) - (CAR_WIDTH * scale) / 2;
+    const back = x - (CAR_WIDTH * scale) / 2;
     for (let i = 0; i < 4; i++) {
-      const ly = playerY - 8 * scale - i * 7 * scale;
+      const lineY = y - 8 * scale - i * 7 * scale;
       ctx.beginPath();
-      ctx.moveTo(px - 6, ly);
-      ctx.lineTo(px - (28 + i * 8) * scale * s.boost - 6, ly);
+      ctx.moveTo(back - 6, lineY);
+      ctx.lineTo(back - (28 + i * 8) * scale * boost - 6, lineY);
       ctx.stroke();
     }
   }
 
-  const shake = s.reduced ? 0 : Math.sin(s.time * 45) * 3 * s.wobble;
-  drawCar(ctx, { x: carX(s.player), y: playerY + shake, scale, color: s.car, ghost: false, wheel: s.wheel, label: 'You', lean: s.reduced ? 0 : shake * 0.012 });
-  if (s.wobble > 0) {
+  const shake = reduced ? 0 : Math.sin(time * 45) * 3 * wobble;
+  drawCar(ctx, { x, y: y + shake, scale, color, ghost: false, wheel, label, lean: shake * 0.012 });
+  if (wobble > 0) {
     // a cross above the car says "oops" without relying on the wobble
     ctx.fillStyle = '#b3261e';
     ctx.font = `800 ${18}px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText('✖', carX(s.player), playerY - 62 * scale);
+    ctx.fillText('✖', x, y - 62 * scale);
   }
-  ctx.restore();
 }

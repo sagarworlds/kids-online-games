@@ -4,10 +4,15 @@ import { ICONS } from '../../../engine/ui/icons.js';
 import { questionText } from '../logic/facts.js';
 
 /**
- * The question card and the way to answer it: four big buttons (keys 1 to 4 choose them) or, on Hard, a box to type
+ * The question card and the way to answer it: four big buttons (a key chooses each one) or, on Hard, a box to type
  * the answer in. After a wrong answer it shows the right fact for a moment.
  *
- * @param {{ mode: 'choice'|'type', onAnswer: (value: number|string) => void }} options
+ * @param {{
+ *   mode: 'choice'|'type', onAnswer: (value: number|string) => void,
+ *   keys?: readonly string[], instant?: boolean, live?: boolean
+ * }} options `keys` are the keyboard keys shown on the four buttons. `instant` answers the moment a button is touched: two children
+ *   touching the screen together then both get through, where a browser would only "click" for the first finger. With `live: false` the
+ *   question and feedback are not announced by themselves, for a screen that shows two panels and says whose turn it was.
  * @returns {{
  *   el: HTMLElement,
  *   setQuestion: (question: import('../logic/facts.js').Question, options: number[]|null) => void,
@@ -18,9 +23,9 @@ import { questionText } from '../logic/facts.js';
  *   focus: () => void
  * }}
  */
-export function createAnswerPanel({ mode, onAnswer }) {
-  const questionEl = el('h2', { class: 'question', attrs: { 'aria-live': 'polite', 'aria-atomic': 'true' } });
-  const feedbackEl = el('p', { class: 'race__feedback', attrs: { role: 'status' } });
+export function createAnswerPanel({ mode, onAnswer, keys = ['1', '2', '3', '4'], instant = false, live = true }) {
+  const questionEl = el('h2', { class: 'question', attrs: live ? { 'aria-live': 'polite', 'aria-atomic': 'true' } : {} });
+  const feedbackEl = el('p', { class: 'race__feedback', attrs: live ? { role: 'status' } : {} });
   let disabled = false;
   /** @type {HTMLButtonElement[]} */
   let optionButtons = [];
@@ -52,19 +57,36 @@ export function createAnswerPanel({ mode, onAnswer }) {
     questionEl.className = 'question';
     questionEl.textContent = questionText(question);
     if (mode === 'choice') {
-      optionButtons = options.map((value, i) => el('button', {
-        class: 'option', attrs: { type: 'button', 'aria-label': `${value}. Key ${i + 1}` },
-        on: { click: (event) => {
-          if (disabled) return;
-          onAnswer(value);
-          // Keep the focus off the tapped button so a later Enter or key press does not re-press it.
-          if (event.detail > 0) event.currentTarget.blur();
-        } },
-      }, el('span', { class: 'option__key', data: { key: String(i + 1) }, attrs: { 'aria-hidden': 'true' } }),
-      el('span', { class: 'option__value', text: String(value), attrs: { 'aria-hidden': 'true' } })));
+      optionButtons = options.map((value, i) => optionButton(value, keys[i]));
       optionsEl.replaceChildren(...optionButtons);
     }
     setDisabled(disabled);
+  }
+
+  /** The button whose touch has already been answered, so the click that follows it is not answered a second time. */
+  let pressed = null;
+
+  function optionButton(value, key) {
+    const button = el('button', {
+      class: 'option', attrs: { type: 'button', 'aria-label': `${value}. Key ${key}` },
+      on: {
+        pointerdown: (event) => {
+          if (!instant || disabled || event.button !== 0) return;
+          pressed = button;
+          onAnswer(value);
+        },
+        click: (event) => {
+          const answered = pressed === button;
+          pressed = null;
+          if (disabled || answered) return;
+          onAnswer(value);
+          // Keep the focus off the tapped button so a later Enter or key press does not re-press it.
+          if (event.detail > 0) button.blur();
+        },
+      },
+    }, el('span', { class: 'option__key', data: { key }, attrs: { 'aria-hidden': 'true' } }),
+    el('span', { class: 'option__value', text: String(value), attrs: { 'aria-hidden': 'true' } }));
+    return button;
   }
 
   function showReveal(equation) {
