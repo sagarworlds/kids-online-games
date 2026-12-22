@@ -32,9 +32,14 @@
 /* Two pictures side by side when there is room, one above the other when there is not. Each is 8 : 5, and in the stacked
    layout it is no taller than half of what is left of the screen, so both are always in view without scrolling. */
 .spot__pictures { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; transition: filter 0.1s ease; }
-@media (max-width: 719px), (orientation: portrait) {
+@media (orientation: portrait) {
   .spot__pictures { grid-template-columns: 1fr; justify-items: center; gap: 8px; }
   .picture { width: min(100%, calc((100dvh - 300px) / 2 * 1.6)); }
+}
+/* A short, wide screen (a phone on its side): still side by side, and no taller than the room left under the bar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .spot__pictures { justify-items: center; }
+  .picture { width: min(100%, calc((100dvh - 150px) * 1.6)); }
 }
 .picture {
   position: relative; display: block; overflow: hidden; background: #fff; cursor: crosshair;

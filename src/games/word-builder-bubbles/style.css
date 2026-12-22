@@ -48,6 +48,21 @@
 /* The canvas draws the sea behind this empty box. */
 .wb__sea { flex: 1 1 auto; min-height: 220px; }
 .wb__next { display: flex; justify-content: center; min-height: 0; padding: 8px 12px 12px; background: var(--bg); }
+/* A phone on its side has no room for the sea under the word: it goes beside it, the whole height, so no bubble can drift off the screen. "Next word"
+   sits on the sea, which is idle once a word is spelled. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wb { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); grid-template-rows: auto auto 1fr; }
+  .wb__card, .wb__slots, .wb__status { grid-column: 1; }
+  .wb__status { align-self: start; }
+  .wb__sea { grid-column: 2; grid-row: 1 / -1; min-height: 0; }
+  .wb__next { grid-column: 2; grid-row: 1 / -1; align-self: center; background: none; }
+  .wb__next .btn { white-space: nowrap; }
+  .wb__card { gap: 8px; padding: 6px 10px; }
+  .wb__picture { width: 56px; height: 56px; font-size: 2rem; border-width: 3px; }
+  .wb__text { gap: 4px; }
+  .wb__actions { gap: 6px; }
+  .slot { height: 44px; }
+}
 .wb__next:empty { padding: 0; }
 
 .fly {
