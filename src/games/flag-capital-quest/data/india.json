@@ -1,0 +1,256 @@
+{
+ "states": [
+  {
+   "code": "IN-AP",
+   "name": "Andhra Pradesh",
+   "capital": [
+    "Amaravati"
+   ],
+   "level": "medium",
+   "fact": "The famous Tirumala temple near Tirupati is in Andhra Pradesh."
+  },
+  {
+   "code": "IN-AR",
+   "name": "Arunachal Pradesh",
+   "capital": [
+    "Itanagar"
+   ],
+   "level": "medium",
+   "fact": "Its name means the land of the dawn-lit mountains, and India's first sunrise is seen here."
+  },
+  {
+   "code": "IN-AS",
+   "name": "Assam",
+   "capital": [
+    "Dispur"
+   ],
+   "level": "medium",
+   "fact": "The one-horned rhinoceros lives in Assam's Kaziranga National Park."
+  },
+  {
+   "code": "IN-BR",
+   "name": "Bihar",
+   "capital": [
+    "Patna"
+   ],
+   "level": "easy",
+   "fact": "The ancient university of Nalanda, where students came from far away, was in Bihar."
+  },
+  {
+   "code": "IN-CG",
+   "name": "Chhattisgarh",
+   "capital": [
+    "Raipur"
+   ],
+   "level": "medium",
+   "fact": "The wide Chitrakote waterfall on the Indravati river is in Chhattisgarh."
+  },
+  {
+   "code": "IN-GA",
+   "name": "Goa",
+   "capital": [
+    "Panaji"
+   ],
+   "level": "easy",
+   "fact": "Goa is the smallest state in India by area and is known for its beaches."
+  },
+  {
+   "code": "IN-GJ",
+   "name": "Gujarat",
+   "capital": [
+    "Gandhinagar"
+   ],
+   "level": "easy",
+   "fact": "Gir forest in Gujarat is the only home of wild Asiatic lions."
+  },
+  {
+   "code": "IN-HR",
+   "name": "Haryana",
+   "capital": [
+    "Chandigarh"
+   ],
+   "level": "medium",
+   "fact": "The great battle of the Mahabharata is said to have been fought at Kurukshetra in Haryana."
+  },
+  {
+   "code": "IN-HP",
+   "name": "Himachal Pradesh",
+   "capital": [
+    "Shimla"
+   ],
+   "level": "medium",
+   "fact": "Himachal means the snowy slopes, and it is full of high Himalayan mountains."
+  },
+  {
+   "code": "IN-JH",
+   "name": "Jharkhand",
+   "capital": [
+    "Ranchi"
+   ],
+   "level": "medium",
+   "fact": "Jharkhand means the land of forests, and it is rich in coal and iron."
+  },
+  {
+   "code": "IN-KA",
+   "name": "Karnataka",
+   "capital": [
+    "Bengaluru"
+   ],
+   "level": "easy",
+   "fact": "The ruins of the old city of Hampi are in Karnataka."
+  },
+  {
+   "code": "IN-KL",
+   "name": "Kerala",
+   "capital": [
+    "Thiruvananthapuram"
+   ],
+   "level": "easy",
+   "fact": "Kerala is famous for its backwaters, where people travel by houseboat."
+  },
+  {
+   "code": "IN-MP",
+   "name": "Madhya Pradesh",
+   "capital": [
+    "Bhopal"
+   ],
+   "level": "easy",
+   "fact": "Madhya Pradesh means the central province, and it sits in the middle of India."
+  },
+  {
+   "code": "IN-MH",
+   "name": "Maharashtra",
+   "capital": [
+    "Mumbai"
+   ],
+   "level": "easy",
+   "fact": "The painted caves of Ajanta and the rock temples of Ellora are in Maharashtra."
+  },
+  {
+   "code": "IN-MN",
+   "name": "Manipur",
+   "capital": [
+    "Imphal"
+   ],
+   "level": "medium",
+   "fact": "Loktak Lake in Manipur has floating islands of plants."
+  },
+  {
+   "code": "IN-ML",
+   "name": "Meghalaya",
+   "capital": [
+    "Shillong"
+   ],
+   "level": "medium",
+   "fact": "Meghalaya means the home of the clouds, and it is one of the rainiest places on Earth."
+  },
+  {
+   "code": "IN-MZ",
+   "name": "Mizoram",
+   "capital": [
+    "Aizawl"
+   ],
+   "level": "medium",
+   "fact": "Mizoram is a land of green hills where bamboo grows thickly."
+  },
+  {
+   "code": "IN-NL",
+   "name": "Nagaland",
+   "capital": [
+    "Kohima"
+   ],
+   "level": "medium",
+   "fact": "The Hornbill Festival, with dances and songs, is held in Nagaland every December."
+  },
+  {
+   "code": "IN-OD",
+   "name": "Odisha",
+   "capital": [
+    "Bhubaneswar"
+   ],
+   "level": "medium",
+   "fact": "The Sun Temple at Konark, shaped like a giant chariot, is in Odisha."
+  },
+  {
+   "code": "IN-PB",
+   "name": "Punjab",
+   "capital": [
+    "Chandigarh"
+   ],
+   "level": "easy",
+   "fact": "Punjab means the land of five rivers, and the Golden Temple is in its city of Amritsar."
+  },
+  {
+   "code": "IN-RJ",
+   "name": "Rajasthan",
+   "capital": [
+    "Jaipur"
+   ],
+   "level": "easy",
+   "fact": "Rajasthan is the largest state in India by area and has the Thar Desert."
+  },
+  {
+   "code": "IN-SK",
+   "name": "Sikkim",
+   "capital": [
+    "Gangtok"
+   ],
+   "level": "medium",
+   "fact": "Kanchenjunga, one of the highest mountains in the world, rises on the edge of Sikkim."
+  },
+  {
+   "code": "IN-TN",
+   "name": "Tamil Nadu",
+   "capital": [
+    "Chennai"
+   ],
+   "level": "easy",
+   "fact": "The great Brihadisvara temple at Thanjavur is in Tamil Nadu."
+  },
+  {
+   "code": "IN-TG",
+   "name": "Telangana",
+   "capital": [
+    "Hyderabad"
+   ],
+   "level": "medium",
+   "fact": "The Charminar, with its four towers, stands in Hyderabad."
+  },
+  {
+   "code": "IN-TR",
+   "name": "Tripura",
+   "capital": [
+    "Agartala"
+   ],
+   "level": "medium",
+   "fact": "The white Ujjayanta Palace of the old kings stands in Tripura."
+  },
+  {
+   "code": "IN-UP",
+   "name": "Uttar Pradesh",
+   "capital": [
+    "Lucknow"
+   ],
+   "level": "easy",
+   "fact": "The Taj Mahal stands in the city of Agra in Uttar Pradesh."
+  },
+  {
+   "code": "IN-UK",
+   "name": "Uttarakhand",
+   "capital": [
+    "Dehradun"
+   ],
+   "level": "medium",
+   "fact": "Jim Corbett, India's first national park, is in Uttarakhand."
+  },
+  {
+   "code": "IN-WB",
+   "name": "West Bengal",
+   "capital": [
+    "Kolkata"
+   ],
+   "level": "easy",
+   "fact": "The Sundarbans mangrove forest, home of tigers, is in West Bengal."
+  }
+ ]
+}

@@ -61,6 +61,7 @@ export class WorldScene extends QuestScene {
       el('div', { class: 'continents' }, ...continents),
       el('div', { class: 'hub__actions' },
         createButton({ label: 'Whole world', icon: '🌍', variant: 'primary', onClick: () => fly('world') }),
+        createButton({ label: 'India: states and capitals', icon: '📍', onClick: () => this.routes.india() }),
         createButton({ label: `Passport (${summary.world.explored})`, icon: '📘', onClick: () => this.routes.passport() }),
         viewEl)));
     this.#map.setHome(WORLD_VIEW);

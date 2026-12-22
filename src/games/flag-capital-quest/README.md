@@ -19,6 +19,24 @@ Stars for a trip: 3 stars for 9 or 10 right, 2 stars for 7 or 8, 1 star otherwis
 Keys **1–4** pick an answer. On the map, drag to move, use the mouse wheel, pinch or the **＋ / －** buttons to zoom,
 and the arrow keys to pan. Every map question has a **Choose from a list instead** button for keyboard and screen-reader players.
 
+## India: states and capitals
+
+The hub's **India: states and capitals** button opens a second, smaller quiz about the 28 states of India. A round is
+10 questions, each about a different state, and states the child has not learnt yet are asked first.
+
+| Level  | Questions asked                                                                       |
+|--------|---------------------------------------------------------------------------------------|
+| Easy   | "What is the capital of …?" for 12 well-known states                                   |
+| Medium | The same question for all 28 states                                                    |
+| Hard   | All 28 states, asked both ways: also "… is the capital of which state?"               |
+
+A state is **learnt** after two right answers about it, and the India menu lists the ones learnt. Stars are counted the
+same way as a trip's and saved apart from the world quiz (`india-easy`, `india-medium`, `india-hard`); the learnt states
+are kept in `save.extra.states`. Keys **1–4** work here too. There is **no map** on purpose: drawing the states would mean
+drawing borders that are disputed. Union territories are not asked about. Punjab and Haryana share Chandigarh, so neither
+is asked "which state". `logic/india.js` builds the questions (unit-tested in `tests/flag-capital-quest/india.test.js`);
+`scenes/IndiaScene.js`, `StatesQuizScene.js` and `StatesResultScene.js` are the screens.
+
 ## 3D view
 
 On a device that can do WebGL 2 the world map and every trip use a **globe**. A **3D view / 2D view** button on the hub
@@ -56,11 +74,13 @@ at a point, `globeParts` builds the plane and pins, `Trip3DScene` and `World3DSc
   zoom maths (`mapView.js`), tap resolution that enlarges the hit area of tiny countries, question building with
   distractors from the same continent, progress ("explored") and scoring. All of it is covered in `tests/flag-capital-quest/`.
 - `data/countries.json` lists every country with its continent, capital(s), flag file and a fun fact. It is checked on load;
-  a malformed file names the file and field in the console and shows the friendly error screen.
+  a malformed file names the file and field in the console and shows the friendly error screen. `data/india.json` lists the
+  28 states with their capital, level and a fun fact, checked the same way.
 - `assets/world.svg` is the map and `assets/flags/*.svg` are the flags. Both are generated, see below.
 - `ui/` draws the pan/zoom map (`WorldMap.js`), flags and passport stamps. `scenes/` are the world hub, trip, results and
   passport screens; they only talk to each other through the `routes` object built in `main.js`.
-- Progress is stored on this device only (`save.extra.progress` of the shared save). Nothing leaves the device.
+- Progress is stored on this device only (`save.extra.progress` of the shared save, and `save.extra.states` for India).
+  Nothing leaves the device.
 
 ## Data and licences
 
@@ -84,3 +104,7 @@ at a point, `globeParts` builds the plane and pins, `Trip3DScene` and `World3DSc
 
 The countries, capitals and fun facts were written for this game and should be read through by an adult before they are
 relied on in a classroom. Flag artwork and borders come from the sources above and have not been compared one by one.
+
+The Indian states, capitals and facts in `data/india.json` were written from memory and need the same check, most of all
+**Andhra Pradesh** (given as Amaravati) and any state whose capital has changed or is shared between seasons. Where an
+answer is disputed, add every accepted name to that state's `capital` list: any of them is then accepted.
