@@ -56,7 +56,9 @@ const typeTotal = async (page, text) => {
 async function giveChange(page, amount) {
   for (const value of minBreakdown(amount, INR.denominations)) {
     const before = await page.locator('.tray__pieces .piece').count();
-    await page.getByRole('button', { name: new RegExp(`^₹${value} (coin|note)`) }).first().click();
+    // In the drawer only: a piece already in the tray is a button with the same name, and tapping it takes it out again (change of ₹4 is two
+    // ₹2 coins).
+    await page.locator('.drawer').getByRole('button', { name: new RegExp(`^₹${value} (coin|note)`) }).first().click();
     await eventually(async () => (await page.locator('.tray__pieces .piece').count()) === before + 1, { message: `a ₹${value} piece to land in the tray` });
   }
   await page.getByRole('button', { name: 'Give change' }).click();
