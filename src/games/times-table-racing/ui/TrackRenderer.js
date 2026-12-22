@@ -201,7 +201,8 @@ export function drawTrack(ctx, rect, s) {
     ctx.fillRect(tx - 1, roadTop + laneH - 8, 2, 8);
   }
 
-  const scale = clamp(h / 200, 0.6, 1.25);
+  // Two children's cars on a narrow track are drawn smaller, so neither hides the other's name.
+  const scale = clamp(Math.min(h / 200, s.rival ? w / 360 : Infinity), 0.6, 1.25);
   const carX = (progress) => x0 + (CAR_WIDTH * scale) / 2 + progress * (x1 - x0 - CAR_WIDTH * scale);
   const look = { scale, time: s.time, wheel: s.wheel, reduced: s.reduced };
 

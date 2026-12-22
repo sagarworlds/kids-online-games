@@ -67,6 +67,8 @@ export class Race {
   get length() { return this.#length; }
   /** Correct answers so far. */
   get correct() { return this.#correct; }
+  /** Wrong answers so far. */
+  get wrong() { return this.#wrong; }
   /** @returns {number} How far along the track, 0 to 1. */
   get progress() { return this.#correct / this.#length; }
   get finished() { return this.#correct >= this.#length; }

@@ -1,6 +1,5 @@
 import { RacingScene } from './RacingScene.js';
 import { el } from '../../../engine/utils/dom.js';
-import { createButton } from '../../../engine/ui/Button.js';
 import { createHud } from '../../../engine/ui/Hud.js';
 import { prefersReducedMotion } from '../../../engine/utils/motion.js';
 import { GameError } from '../../../engine/utils/errors.js';
@@ -12,6 +11,7 @@ import { ghostProgressAt } from '../logic/ghost.js';
 import { loadGhost, readWeights, tablesKey } from '../logic/saveData.js';
 import { formatTime } from '../logic/scoring.js';
 import { createAnswerPanel } from '../ui/AnswerPanel.js';
+import { createPauseOverlay } from '../ui/pauseOverlay.js';
 import { drawTrack } from '../ui/TrackRenderer.js';
 import { registerRaceSounds } from '../ui/raceSounds.js';
 import { chosenCar } from '../logic/cars.js';
@@ -130,10 +130,9 @@ export class RaceScene extends RacingScene {
     this.#panel.setQuestion(this.#race.question, this.#race.options);
     this.#panel.setDisabled(true); // until "Go!"
 
-    this.#resumeButton = createButton({ label: 'Resume', icon: '▶', variant: 'primary', big: true, onClick: () => this.#setPaused(false) });
-    this.#pauseEl = el('div', { class: 'race__pause', attrs: { role: 'dialog', 'aria-label': 'Race paused' } },
-      el('h2', { text: 'Paused' }), el('p', { text: 'The clock has stopped.' }), this.#resumeButton);
-    this.#pauseEl.hidden = true;
+    const pause = createPauseOverlay(() => this.#setPaused(false));
+    this.#pauseEl = pause.el;
+    this.#resumeButton = pause.resume;
 
     this.#announcer = el('div', { class: 'sr-only', attrs: { 'aria-live': 'polite' } });
     this.ui.append(this.#hud.el, el('div', { class: 'race__stage' }, this.#trackEl, this.#panel.el, this.#pauseEl), this.#announcer);
@@ -278,10 +277,7 @@ export class RaceScene extends RacingScene {
 
   #measure() {
     this.#sinceMeasure = 0;
-    if (!this.#trackEl) return;
-    const origin = this.ui.getBoundingClientRect();
-    const box = this.#trackEl.getBoundingClientRect();
-    this.#trackRect = { x: box.left - origin.left, y: box.top - origin.top, w: box.width, h: box.height };
+    if (this.#trackEl) this.#trackRect = this.rectOf(this.#trackEl);
   }
 
   render(ctx) {

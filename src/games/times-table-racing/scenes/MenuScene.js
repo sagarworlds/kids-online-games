@@ -12,16 +12,24 @@ import { ghostFinishMs } from '../logic/ghost.js';
 import { formatTime } from '../logic/scoring.js';
 import { CAR_COLOURS, chosenCar } from '../logic/cars.js';
 
-/** Menu: choose a level and which tables to practise ("Mixed" is all of the level's tables), then race. The child's car colour is chosen here too. */
+/**
+ * Menu: choose a level and which tables to practise ("Mixed" is all of the level's tables), then race, alone or against a friend on the
+ * same screen. The child's car colour is chosen here too.
+ */
 export class MenuScene extends RacingScene {
   #levelId = 'easy';
   #tables = new Set();
   #tablesBox = null;
   #note = null;
   #bestEl = null;
+  #players = 1;
+  #playersNote = null;
+  #viewEl = null;
 
-  enter() {
+  /** @param {{ players?: 1|2 }} [options] `players` is kept when coming back from a two-player race. */
+  enter({ players = 1 } = {}) {
     const { services } = this;
+    this.#players = players;
     const lock = services.settings.difficultyLock;
     // Open on the level the child is ready for (a grown-up's lock still decides); the picker points it out.
     const start = startingLevel({ lock, levels: LEVEL_IDS, starsAt: starsByLevel(services.rewards.getSave(services.game.slug).bestStars) });
@@ -56,7 +64,9 @@ export class MenuScene extends RacingScene {
 
     // Only offered where the device can do 3D. Choosing is remembered for next time (see `createViewChoice`).
     const { view } = this.routes;
-    const viewEl = createViewSwitch({ view, onChange: () => this.routes.menu(), notes: { '3d': 'In 3D view you race down the road, seen from behind your car.', '2d': 'In 2D view the race is a side-on picture.' } });
+    this.#viewEl = createViewSwitch({ view, onChange: () => this.routes.menu(), notes: { '3d': 'In 3D view you race down the road, seen from behind your car.', '2d': 'In 2D view the race is a side-on picture.' } });
+    const playersEl = this.#buildPlayers();
+    this.#showForPlayers();
 
     this.ui.append(hud.el, el('div', { class: 'menu' },
       el('h1', { class: 'menu__title', text: 'Times-Table Racing' }),
@@ -64,10 +74,33 @@ export class MenuScene extends RacingScene {
       picker.el,
       el('div', { class: 'menu__tables-wrap' }, el('p', { class: 'field__label', text: 'Practise these tables' }), this.#tablesBox, this.#note),
       this.#bestEl,
+      playersEl,
       createButton({ label: 'Start race', icon: '🏁', variant: 'primary', big: true, onClick: () => this.#start() }),
       this.#buildCars(),
-      viewEl,
+      this.#viewEl,
       el('section', { class: 'menu__best', attrs: { 'aria-label': 'Your best stars' } }, el('h2', { text: 'Your best' }), best)));
+  }
+
+  /** One player against the ghost, or two children on one screen. */
+  #buildPlayers() {
+    const choices = [{ players: 1, label: 'Just me' }, { players: 2, label: 'Two players' }].map(({ players, label }) => {
+      const id = `players-${players}`;
+      const input = el('input', {
+        attrs: { type: 'radio', name: 'players', id, value: String(players), checked: players === this.#players },
+        on: { change: () => { this.services.audio.play('click'); this.#players = players; this.#showForPlayers(); } },
+      });
+      return el('div', { class: 'segmented__item' }, input, el('label', { attrs: { for: id }, text: label }));
+    });
+    this.#playersNote = el('p', { class: 'menu__players-note', text: 'Sit side by side. Player 1 answers on the left (keys 1 to 4), Player 2 on the right (keys 7 to 0), with four buttons on every level. Just for fun: stars and ghost stay as they are.' });
+    return el('div', { class: 'menu__players' }, el('fieldset', { class: 'segmented' }, el('legend', { text: 'Who is racing?' }), ...choices), this.#playersNote);
+  }
+
+  /** The ghost and the 3D view are for racing alone: two players race each other, side-on. */
+  #showForPlayers() {
+    const two = this.#players === 2;
+    this.#playersNote.hidden = !two;
+    this.#bestEl.hidden = two;
+    if (this.#viewEl) this.#viewEl.hidden = two;
   }
 
   /** The car colours: those won so far can be picked, the others say how many stars they take. */
@@ -139,6 +172,6 @@ export class MenuScene extends RacingScene {
 
   #start() {
     this.services.audio.play('click');
-    this.routes.play({ levelId: this.#levelId, tables: [...this.#tables].sort((a, b) => a - b) });
+    this.routes.play({ levelId: this.#levelId, tables: [...this.#tables].sort((a, b) => a - b), players: this.#players });
   }
 }
