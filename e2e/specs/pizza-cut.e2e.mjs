@@ -116,7 +116,7 @@ describe('Pizza Fractions, cut it yourself', () => {
     await box.check();
     assert.match(await textOf(page.locator('.menu__intro')), /arrives whole/);
     assert.deepEqual(await best(), ['Easy: 0 of 3 stars', 'Medium: 2 of 3 stars', 'Hard: 0 of 3 stars']);
-    assert.equal(await page.locator('fieldset.segmented input:checked').getAttribute('value'), 'hard', 'the level the child chose is kept');
+    assert.equal(await page.locator('fieldset.segmented input[name^="level-"]:checked').getAttribute('value'), 'hard', 'the level the child chose is kept');
     // The view switch draws the menu again: the choice must come back with it.
     await switchView(page, '2d');
     assert.equal(await box.isChecked(), true);

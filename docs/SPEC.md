@@ -462,7 +462,13 @@ The child runs a pizza counter and fills orders like "3/8 pepperoni" by tapping 
 - [ ] The pizza starts whole in both views and can be cut again on the same plate; a cut that cannot make the order gets the hint about the number of slices (browser check)
 - [ ] Stars are kept apart (`cut-<level>`), the menu shows and suggests the ones for the choice, and the view switch, Play again and Change level keep cutting (browser check)
 
-**Stretch ideas:** sharing problems ("share 3 pizzas between 4 friends"). (Done: cut it yourself, above.)
+**Sharing** (a menu choice beside the pizza shop): "Share 3 pizzas between 4 friends." The child cuts every pizza into the same number of slices and the slices are dealt to the friends one each. A cut that does not come out even is explained and can be changed at no cost; a fair one asks what fraction of a pizza each friend gets, typed as two numbers. Any equal fraction is right (6/8 for 3 pizzas between 4); two more tries after a wrong answer, then the answer is shown. Six questions a round; coins and stars as for orders, stars kept under `share-<level>`. Easy shares between 2, 4 or 8 and Medium between 3, 4 or 6, less than one pizza each; Hard uses 3, 5 and 8, sometimes more than one pizza each. It is drawn flat in both view choices.
+
+- [ ] Every sharing question needs cutting, can be shared out with one of the level's cuts, and a round's six are different (unit-tested)
+- [ ] Slices are dealt one each, left-overs stay with the pizzas, any equal fraction is accepted and empty boxes cost no try (unit and browser checks)
+- [ ] The keyboard alone can answer a question, and on a 360 x 640 phone the answer boxes and the hint are on screen together (browser check)
+
+**Stretch ideas:** none left: cut it yourself and sharing problems are both done, above.
 
 ## Game 3 — Shop Keeper (`shop-keeper`)
 

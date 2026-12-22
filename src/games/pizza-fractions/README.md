@@ -37,6 +37,21 @@ denominator becomes something they choose rather than read.
 - Coins, retries, stars and the Hard bonus work as usual, but stars are kept under `cut-<level>`, apart from the normal ones.
 - In 3D the pizza is re-cut on the same plate (the graphics are not restarted).
 
+## Sharing
+
+The other game in the menu: "Share 3 pizzas between 4 friends." The child cuts every pizza the same way, the slices are dealt round one each, and then
+they type what fraction of a pizza each friend got. This is where 3 ÷ 4 = 3/4 comes from.
+
+- A cut that does not come out even is not a wrong answer: the left-over slices stay with the pizzas and the child cuts again. Trying cuts is how
+  the fair one is found.
+- Any equal fraction is right (6/8 for 3 between 4). A wrong answer gives a hint and two more tries; after the third the answer is shown. Empty boxes
+  cost nothing.
+- Easy shares between 2, 4 or 8 and Medium between 3, 4 or 6, always less than a whole pizza each; Hard uses 3, 5 and 8 and sometimes more than one
+  each ("5/3 is 1 and 2/3 pizzas").
+- Six questions a round, with coins and stars as for orders. Stars are kept under `share-<level>`.
+- On a touch screen the answer is not focused by itself, so that the on-screen keyboard does not cover the plates the child is about to count.
+- Sharing is drawn flat in both view choices; the 3D view belongs to the pizza shop.
+
 ## Scoring
 
 - Coins: **10** for a serve that is right first time, **5** after a retry, **0** if the customer leaves.
@@ -70,9 +85,10 @@ denominator becomes something they choose rather than read.
 
 ```
 index.html, main.js, style.css    Page, composition root (routes), styles
-scenes/                           MenuScene, KitchenScene, ResultScene (+ PizzaScene base with routes)
+scenes/                           MenuScene, KitchenScene, ResultScene (+ PizzaScene base with routes), SharingScene, SharingResultScene
 ui/                               PizzaView (slices, taps, keys), pizzaArt (SVG geometry and topping shapes),
-                                  FractionPie (mini pizza of an order), OrderTicket (stacked fractions), CutPicker (cut it yourself)
+                                  FractionPie (mini pizza of an order), OrderTicket (stacked fractions), CutPicker (cut it yourself),
+                                  ShareBoard + SharePie (pizzas and plates), FractionInput (the typed answer)
 logic/                            Pure rules, no DOM (all unit-tested):
   fraction.js                     equals, compare, simplify, fromSlices, slicesFor
   pizza.js                        pizza state, toggling, sliceAtPoint
@@ -80,6 +96,7 @@ logic/                            Pure rules, no DOM (all unit-tested):
   orderChecker.js                 checkOrder, hints, which slices to flag
   counter.js                      serve(): empty / correct / wrong / failed, with the retry limit
   bonus.js, scoring.js, toppings.js
+  sharing.js, sharingMessages.js  sharing questions, dealing the slices, the answer; the words said about them
 ```
 
 ## 3D view
