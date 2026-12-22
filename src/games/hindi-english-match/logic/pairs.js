@@ -1,5 +1,6 @@
 import { invalidData } from '../../../engine/utils/errors.js';
-import { DEFAULT_LANGUAGE, LANGUAGES, LANGUAGE_IDS, similarTagOf, wordIn } from './languages.js';
+import { DEFAULT_LANGUAGE, LANGUAGES, LANGUAGE_IDS, similarTagOf } from './languages.js';
+import { canFill, faceOf } from './partners.js';
 
 /**
  * @typedef {{
@@ -11,14 +12,16 @@ import { DEFAULT_LANGUAGE, LANGUAGES, LANGUAGE_IDS, similarTagOf, wordIn } from 
 
 const FILE = 'pairs.json';
 export const MIN_PAIRS_PER_TOPIC = 12;
+/** Different pictures a topic needs, so a picture round of it can be played at least on Easy. */
+export const MIN_PICTURES_PER_TOPIC = 6;
 const DEVANAGARI = /[ऀ-ॿ]/;
 
 /**
  * Validates `data/pairs.json` when it loads.
  *
  * Besides the shape: a Hindi word for every pair; a Marathi word, where there is one, in Devanagari too; no word twice in a language (two cards
- * that read the same cannot be told apart); at least 12 pairs of every topic in every language, so any topic can fill a round; and look-alike
- * tags that name two or more words.
+ * that read the same cannot be told apart); at least 12 pairs of every topic in every language, so any topic can fill a round; at least six
+ * different pictures in every topic, so Easy can be played with pictures; and look-alike tags that name two or more words.
  *
  * @param {any} data Parsed JSON.
  * @returns {{ topics: string[], pairs: WordPair[] }}
@@ -63,6 +66,11 @@ export function validatePairs(data) {
       if (count < 2) invalidData(FILE, 'pairs[].similar', `${LANGUAGES[language].name} tag "${tag}" is used by only one pair; look-alike groups need two or more`);
     }
   }
+  for (const topic of data.topics) {
+    if (!canFill(data.pairs.filter((p) => p.topic === topic), 'pic', MIN_PICTURES_PER_TOPIC)) {
+      invalidData(FILE, `topics["${topic}"]`, `needs at least ${MIN_PICTURES_PER_TOPIC} different pictures, so it can be played with pictures`);
+    }
+  }
   return { topics: data.topics, pairs: data.pairs };
 }
 
@@ -70,9 +78,9 @@ export function validatePairs(data) {
  * @param {readonly WordPair[]} pairs
  * @param {string} topic A topic name, or `Mixed` for all of them.
  * @param {string} mixed The name that means "every topic".
- * @param {import('./languages.js').LanguageId} [language] Only pairs that have a word in it are given back.
+ * @param {import('./partners.js').PartnerId} [partner] Only pairs that have a word in that language, or a picture, are given back.
  * @returns {WordPair[]}
  */
-export function pairsForTopic(pairs, topic, mixed, language = DEFAULT_LANGUAGE) {
-  return pairs.filter((p) => (topic === mixed || p.topic === topic) && wordIn(p, language) !== null);
+export function pairsForTopic(pairs, topic, mixed, partner = DEFAULT_LANGUAGE) {
+  return pairs.filter((p) => (topic === mixed || p.topic === topic) && faceOf(p, partner) !== null);
 }
