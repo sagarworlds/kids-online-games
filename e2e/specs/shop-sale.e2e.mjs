@@ -52,11 +52,21 @@ const typeTotal = async (page, text) => {
   await page.getByRole('button', { name: 'Check total' }).click();
 };
 
+/**
+ * A coin or note in the cash drawer. Scoped to the drawer because pieces already in the change tray are buttons too, and the
+ * tray comes first on the page: an unscoped `.first()` picks the tray piece, which takes it back out instead of adding one.
+ *
+ * @param {import('playwright').Page} page
+ * @param {RegExp} name The start of the piece's accessible name.
+ * @returns {import('playwright').Locator}
+ */
+const drawerPiece = (page, name) => page.locator('.drawer__row').getByRole('button', { name });
+
 /** Gives exact change in the fewest pieces by tapping the cash drawer, then presses "Give change". */
 async function giveChange(page, amount) {
   for (const value of minBreakdown(amount, INR.denominations)) {
     const before = await page.locator('.tray__pieces .piece').count();
-    await page.getByRole('button', { name: new RegExp(`^₹${value} (coin|note)`) }).first().click();
+    await drawerPiece(page, new RegExp(`^₹${value} (coin|note)`)).first().click();
     await eventually(async () => (await page.locator('.tray__pieces .piece').count()) === before + 1, { message: `a ₹${value} piece to land in the tray` });
   }
   await page.getByRole('button', { name: 'Give change' }).click();
@@ -157,8 +167,11 @@ describe('Shop Keeper on Sale day', () => {
     for (let customer = 1; customer <= 6; customer++) {
       assert.match(await textOf(page.locator('.hud')), new RegExp(`Customer\\s*${customer}/6`));
       assert.equal((await tagsOnCounter(page)).length, 1, 'every customer on Sale day has a discount tag');
+      const bill = billOf(await tagsOnCounter(page));
       for (let i = 0; i < 3; i++) await typeTotal(page, '1');
-      await page.getByRole('button', { name: new RegExp(`^₹1 coin`) }).click();
+      // The piece must be wrong change: a ₹1 coin is exactly right whenever ₹1 is due, and that settles the customer on one press.
+      const wrong = (await paidBy(page)) - bill === 1 ? 2 : 1;
+      await drawerPiece(page, new RegExp(`^₹${wrong} coin`)).click();
       for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Give change' }).click();
       await page.getByRole('button', { name: customer === 6 ? /See results/ : /Next customer/ }).click();
     }
