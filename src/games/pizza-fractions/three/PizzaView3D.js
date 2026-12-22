@@ -1,12 +1,13 @@
 import { AmbientLight, DirectionalLight, Color, Mesh, CircleGeometry, MeshBasicMaterial } from '../../../engine/three/three.js';
 import { OrbitStage } from '../../../engine/three/OrbitStage.js';
+import { disposeObject } from '../../../engine/three/Stage3D.js';
 import { approach } from '../../../engine/three/motionMath.js';
 import { el } from '../../../engine/utils/dom.js';
 import { logError } from '../../../engine/utils/errors.js';
 import { toppingById } from '../logic/toppings.js';
 import { sliceAtPoint } from '../logic/pizza.js';
 import { sliceLift, startView, PIZZA_RADIUS } from '../logic/look3d.js';
-import { createPizzaKit, buildSlice, setSliceTopping, buildTable } from './pizzaModels.js';
+import { createPizzaKit, buildSlice, setSliceTopping, disposeKit, buildWholePizza, buildTable } from './pizzaModels.js';
 
 /**
  * The pizza in 3D: the same view as the flat `PizzaView` (the scene gives it the pizza to show and hears which slice was tapped), drawn as
@@ -19,11 +20,14 @@ import { createPizzaKit, buildSlice, setSliceTopping, buildTable } from './pizza
  *
  * If 3D cannot start, or the graphics are lost, the picture carries on in the same place as the flat pizza, with what had been done so far.
  *
+ * In cut-it-yourself the pizza starts whole (`slices: 0`) and `recut` cuts it, and cuts it again, on the same plate.
+ *
  * @typedef {{
  *   el: HTMLElement,
  *   sliceList: HTMLElement,
  *   render: (pizza: (string|null)[], state?: { off?: readonly number[], locked?: boolean }) => void,
  *   focusSlice: (index: number) => void,
+ *   recut: (slices: number) => void,
  *   tick: (dt: number) => void,
  *   draw: () => void,
  *   dispose: () => void
@@ -36,18 +40,21 @@ const LIFT_RATE = 12;
 const DROP_RATE = 14;
 const DROP_HEIGHT = 0.9;
 
+const canvasLabel = (count) => `${count ? `3D pizza cut into ${count} slices. Tap a slice to put the chosen topping on it,` : '3D whole pizza, not cut yet. Choose how to cut it,'} drag to turn the pizza.${count ? ' The buttons under the picture do the same.' : ''}`;
+
 /**
  * @param {{
  *   slices: number,
  *   onToggle: (index: number) => void,
- *   createFlat: () => { el: HTMLElement, render: Function, focusSlice: Function },
+ *   createFlat: (slices: number) => { el: HTMLElement, render: Function, focusSlice: Function, recut: Function },
  *   onFallBack: () => void
- * }} options `createFlat` makes the flat pizza used if 3D cannot run; `onFallBack` is told when that happens.
+ * }} options `createFlat` makes the flat pizza (cut as asked) used if 3D cannot run; `onFallBack` is told when that happens.
  * @returns {PizzaView3D}
  */
 export function createPizzaView3D({ slices, onToggle, createFlat, onFallBack }) {
   const container = el('div', { class: 'scene3d__stage pizza3d' });
-  let pizza = Array(slices).fill(null);
+  let count = slices;
+  let pizza = Array(count).fill(null);
   let flagged = new Set();
   let locked = false;
   let flat = null;
@@ -56,10 +63,17 @@ export function createPizzaView3D({ slices, onToggle, createFlat, onFallBack }) 
   const toggle = (index) => { if (!locked) onToggle(index); };
 
   // ---- the buttons: the way in for the keyboard and screen readers, and a precise tap on a phone
-  const chips = Array.from({ length: slices }, (_, i) => el('button', { class: 'slicebar__chip', attrs: { type: 'button' }, on: { click: () => toggle(i) } },
-    el('span', { class: 'slicebar__number', text: String(i + 1), attrs: { 'aria-hidden': 'true' } }),
-    el('span', { class: 'slicebar__topping', attrs: { 'aria-hidden': 'true' } })));
-  const sliceList = el('div', { class: 'slicebar', attrs: { role: 'group', 'aria-label': `The ${slices} slices` } }, ...chips);
+  let chips = [];
+  const sliceList = el('div', { class: 'slicebar', attrs: { role: 'group' } });
+
+  function makeChips() {
+    chips = Array.from({ length: count }, (_, i) => el('button', { class: 'slicebar__chip', attrs: { type: 'button' }, on: { click: () => toggle(i) } },
+      el('span', { class: 'slicebar__number', text: String(i + 1), attrs: { 'aria-hidden': 'true' } }),
+      el('span', { class: 'slicebar__topping', attrs: { 'aria-hidden': 'true' } })));
+    sliceList.replaceChildren(...chips);
+    sliceList.setAttribute('aria-label', count ? `The ${count} slices` : 'No slices yet');
+  }
+  makeChips();
 
   function drawChips() {
     chips.forEach((chip, i) => {
@@ -68,7 +82,7 @@ export function createPizzaView3D({ slices, onToggle, createFlat, onFallBack }) 
       chip.classList.toggle('is-topped', Boolean(topping));
       chip.classList.toggle('is-off', flagged.has(i));
       chip.disabled = locked;
-      chip.setAttribute('aria-label', `Slice ${i + 1} of ${slices}: ${topping ? toppingById(topping).label : 'no topping'}${flagged.has(i) ? ', check this one' : ''}`);
+      chip.setAttribute('aria-label', `Slice ${i + 1} of ${count}: ${topping ? toppingById(topping).label : 'no topping'}${flagged.has(i) ? ', check this one' : ''}`);
     });
   }
 
@@ -76,7 +90,7 @@ export function createPizzaView3D({ slices, onToggle, createFlat, onFallBack }) 
     logError(new Error(`3D pizza stopped: ${reason}`), 'pizza-fractions:3d');
     view?.dispose();
     view = null;
-    flat = createFlat();
+    flat = createFlat(count);
     container.append(flat.el);
     container.classList.add('pizza3d--flat');
     flat.render(pizza, { off: [...flagged], locked });
@@ -88,25 +102,26 @@ export function createPizzaView3D({ slices, onToggle, createFlat, onFallBack }) 
   const catcher = new Mesh(new CircleGeometry(PIZZA_RADIUS, 32), new MeshBasicMaterial({ visible: false }));
   catcher.rotation.x = -Math.PI / 2;
   catcher.position.y = 0.1;
-  const shown = Array(slices).fill(undefined); // what each slice's pieces were built for, so a slice is only rebuilt when its topping changes
+  let shown = []; // what each slice's pieces were built for, so a slice is only rebuilt when its topping changes
   let kit = null;
+  let whole = null; // the pizza before it is cut
   let clock = 0;
 
   try {
     view = new OrbitStage({
       container, background: '#fff1d6', fov: 40, near: 0.1, far: 120, limits: LIMITS,
-      label: `3D pizza cut into ${slices} slices. Tap a slice to put the chosen topping on it, drag to turn the pizza. The buttons under the picture do the same.`,
+      label: canvasLabel(count),
       orbit: (() => { const { azimuth, polar, distance } = startView(); return { azimuth, polar, distance }; })(),
       target: startView().target,
       onContextLost: () => degrade('the graphics were lost'),
       onTap: ({ clientX, clientY }) => {
-        if (locked || !view) return;
+        if (locked || !view || count === 0) return;
         const hit = view.stage.pick(clientX, clientY, [...models.flatMap((m) => m.pickable), catcher])[0];
         if (!hit) return;
         if (hit.object.userData.slice !== undefined) { toggle(hit.object.userData.slice); return; }
         // The tap fell in a cut between two slices (or on a slice that has lifted away): the flat pizza's own rule says which slice owns that
         // spot, so a finger that lands a little off is not wasted.
-        const index = sliceAtPoint(hit.point.x, hit.point.z, { cx: 0, cy: 0, radius: PIZZA_RADIUS }, slices);
+        const index = sliceAtPoint(hit.point.x, hit.point.z, { cx: 0, cy: 0, radius: PIZZA_RADIUS }, count);
         if (index !== null) toggle(index);
       },
     });
@@ -123,8 +138,28 @@ export function createPizzaView3D({ slices, onToggle, createFlat, onFallBack }) 
     const sun = new DirectionalLight('#ffffff', Math.PI * 0.62);
     sun.position.set(4, 10, 7);
     scene.add(sun, buildTable(), catcher);
-    kit = createPizzaKit(slices, quality);
-    for (let i = 0; i < slices; i++) {
+    buildPizza();
+  }
+
+  /** Puts the pizza on the plate as it is cut now, taking away (and freeing) whatever was there. */
+  function buildPizza() {
+    const { scene, quality } = view.stage;
+    for (const model of models.splice(0)) scene.remove(model.group);
+    if (kit) disposeKit(kit);
+    kit = null;
+    if (whole) {
+      scene.remove(whole);
+      disposeObject(whole);
+      whole = null;
+    }
+    shown = Array(count).fill(undefined);
+    if (count === 0) {
+      whole = buildWholePizza(quality);
+      scene.add(whole);
+      return;
+    }
+    kit = createPizzaKit(count, quality);
+    for (let i = 0; i < count; i++) {
       const model = buildSlice(kit, i);
       Object.assign(model, { rise: 0, tilt: 0, drop: 1 });
       models.push(model);
@@ -159,6 +194,18 @@ export function createPizzaView3D({ slices, onToggle, createFlat, onFallBack }) 
     },
     focusSlice(index) {
       chips[index]?.focus({ preventScroll: true });
+    },
+    recut(next) {
+      count = next;
+      pizza = Array(count).fill(null);
+      flagged = new Set();
+      makeChips();
+      drawChips();
+      if (flat) flat.recut(count);
+      else if (view) {
+        buildPizza();
+        view.stage.canvas.setAttribute('aria-label', canvasLabel(count));
+      }
     },
     tick(dt) {
       if (!view) return;
