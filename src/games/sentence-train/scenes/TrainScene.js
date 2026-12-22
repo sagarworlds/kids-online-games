@@ -1,14 +1,14 @@
 import { Scene } from '../../../engine/Scene.js';
 
 /**
- * @typedef {{ order: number, punctuation: number, extra: number }} MistakeCounts
+ * @typedef {Record<string, number>} MistakeCounts Counts by kind: order, punctuation and extra in Build; capital and mark in Fix.
  * @typedef {{ id: string, text: string, status: import('../logic/scoring.js').SentenceStatus, mistakes: MistakeCounts }} SentenceResult
  * @typedef {{
- *   levelId: 'easy'|'medium'|'hard', entries: import('../logic/sentences.js').SentenceEntry[],
+ *   mode: 'build'|'fix', levelId: 'easy'|'medium'|'hard', entries: import('../logic/sentences.js').SentenceEntry[],
  *   index: number, results: SentenceResult[], hintsLeft: number
  * }} Round
  * @typedef {{
- *   menu: () => void,
+ *   menu: (options?: { mode?: 'build'|'fix' }) => void,
  *   play: (round: Round) => void,
  *   results: (round: Round) => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void, fallBack: () => void }
