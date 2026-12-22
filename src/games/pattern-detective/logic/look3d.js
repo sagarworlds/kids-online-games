@@ -2,7 +2,8 @@ import { GameError } from '../../../engine/utils/errors.js';
 
 /**
  * How the 3D case file is laid out and how it moves: pure numbers, so the layout, the camera and the little animations can be tested without a
- * screen. Items stand on pedestals in a row from left to right, in the order of the sequence, seen from the front.
+ * screen. Items stand on pedestals in a row from left to right, in the order of the sequence, seen from the front. A grid case stands them in rows
+ * of `columns`, the first row at the back, seen from higher up.
  *
  * @typedef {import('./equality.js').Token} Token
  */
@@ -38,21 +39,26 @@ export function describeSolid(token) {
 /** The distance between the middles of two neighbouring pedestals, and the half-width of a pedestal's top. */
 export const SPACING = 2;
 export const PEDESTAL_HALF = 0.78;
+/** How high a pedestal with its item reaches. */
+const STANDING_HEIGHT = 1.5;
 
 const assertCount = (count, what) => {
   if (!Number.isInteger(count) || count < 1) throw new GameError('BAD_COUNT', `${what} must be a whole number of at least 1, not ${count}`, { count });
 };
 
 /**
- * Where a pedestal stands. The row is centred on the origin.
+ * Where a pedestal stands. The row, or the grid, is centred on the origin.
  * @param {number} index
  * @param {number} total How many items the sequence has.
- * @returns {{ x: number, z: number }}
+ * @param {number} [columns] Items in a row, for a grid; without it they are all in one row.
+ * @returns {{ x: number, z: number }} Rows further down the grid are nearer the front (a larger z).
  */
-export function itemPosition(index, total) {
+export function itemPosition(index, total, columns = total) {
   assertCount(total, 'The sequence length');
+  assertCount(columns, 'A row');
   if (!Number.isInteger(index) || index < 0 || index >= total) throw new GameError('OUT_OF_SEQUENCE', `There is no item ${index} in a sequence of ${total}`, { index, total });
-  return { x: (index - (total - 1) / 2) * SPACING, z: 0 };
+  const rows = Math.ceil(total / columns);
+  return { x: ((index % columns) - (columns - 1) / 2) * SPACING, z: (Math.floor(index / columns) - (rows - 1) / 2) * SPACING };
 }
 
 /**
@@ -124,26 +130,39 @@ export function dropHeight(age) {
 }
 
 /**
- * The first view of the case file: from the front and a little above, far enough back that the whole row fits the picture at its shape.
+ * The first view of the case file: from the front and a little above, far enough back that the whole row fits the picture at its shape. A grid
+ * is seen from higher up, so that no row hides the one behind it, and has to fit the picture's height as well.
  * @param {number} total How many items the sequence has.
  * @param {number} aspect Width over height of the picture.
+ * @param {number} [columns] Items in a row, for a grid.
  * @returns {{ azimuth: number, polar: number, distance: number, target: { x: number, y: number, z: number } }}
  */
-export function startView(total, aspect) {
+export function startView(total, aspect, columns = total) {
   assertCount(total, 'The sequence length');
-  const width = (total - 1) * SPACING + SPACING * 1.15;
+  assertCount(columns, 'A row');
+  const rows = Math.ceil(total / columns);
+  const width = (columns - 1) * SPACING + SPACING * 1.15;
   const fov = (40 * Math.PI) / 180;
   // The picture shows 2 * distance * tan(fov / 2) high, and that times the aspect wide; the row has to fit the width (with some air above it).
-  const fit = width / (2 * Math.tan(fov / 2) * Math.max(0.5, aspect));
-  return { azimuth: 0, polar: 1.12, distance: Math.max(8, fit * 1.02), target: { x: 0, y: 0.2, z: 0 } };
+  const span = 2 * Math.tan(fov / 2);
+  const fitWidth = width / (span * Math.max(0.5, aspect));
+  if (rows === 1) return { azimuth: 0, polar: 1.12, distance: Math.max(8, fitWidth * 1.02), target: { x: 0, y: 0.2, z: 0 } };
+  const polar = 0.72;
+  // Seen at this angle, the grid's depth and the height of what stands on it both take up height in the picture.
+  const halfDepth = ((rows - 1) * SPACING) / 2 + PEDESTAL_HALF;
+  const fitHeight = (2 * halfDepth * Math.cos(polar) + STANDING_HEIGHT * Math.sin(polar)) / span;
+  // The front row is nearer the camera than the middle of the grid, so it looks wider and lower: back off by how much nearer it is.
+  const nearer = halfDepth * Math.sin(polar) + STANDING_HEIGHT * Math.cos(polar);
+  return { azimuth: 0, polar, distance: Math.max(8, Math.max(fitWidth, fitHeight) + nearer), target: { x: 0, y: 0.2, z: 0 } };
 }
 
 /**
  * How far the camera may be turned and zoomed: never under the table, never straight down, never so close that the row is lost.
  * @param {number} total
  * @param {number} aspect
+ * @param {number} [columns] Items in a row, for a grid.
  */
-export function viewLimits(total, aspect) {
-  const { distance } = startView(total, aspect);
+export function viewLimits(total, aspect, columns = total) {
+  const { distance } = startView(total, aspect, columns);
   return { minPolar: 0.35, maxPolar: 1.45, minDistance: Math.max(5, distance * 0.4), maxDistance: distance * 1.7 };
 }

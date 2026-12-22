@@ -9,6 +9,8 @@ export const TYPE_NAMES = Object.freeze({
   alternating: 'Alternating jumps',
   'missing-middle': 'Gap in the middle',
   rotation: 'Turning arrow',
+  'grid-shapes': 'Grid of shapes',
+  'grid-numbers': 'Number grid',
 });
 
 /** @param {string} type @returns {string} A readable name, falling back to the id for a type added later. */

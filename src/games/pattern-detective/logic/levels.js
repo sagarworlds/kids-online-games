@@ -5,8 +5,8 @@ import { GameError } from '../../../engine/utils/errors.js';
 /** @type {Readonly<Record<'easy'|'medium'|'hard', Readonly<LevelConfig>>>} */
 export const LEVELS = Object.freeze({
   easy: Object.freeze({ id: 'easy', label: 'Easy', blurb: 'Repeating shapes, growing groups, adding' }),
-  medium: Object.freeze({ id: 'medium', label: 'Medium', blurb: 'Adds subtracting, doubling, two changes at once' }),
-  hard: Object.freeze({ id: 'hard', label: 'Hard', blurb: 'Gaps in the middle, turning arrows, tricky jumps' }),
+  medium: Object.freeze({ id: 'medium', label: 'Medium', blurb: 'Adds subtracting, doubling, two changes and grids' }),
+  hard: Object.freeze({ id: 'hard', label: 'Hard', blurb: 'Gaps anywhere, turning arrows, trickier grids' }),
 });
 
 export const LEVEL_IDS = Object.freeze(Object.keys(LEVELS));

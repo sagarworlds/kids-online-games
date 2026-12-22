@@ -90,17 +90,22 @@ export class CaseScene extends DetectiveScene {
     this.#hud.setStat('case', `${round.index + 1}/${CASES_PER_ROUND}`);
     this.#hud.setStat('clean', round.results.filter((r) => r.firstTry).length);
 
-    // The sequence: each item in a cell, with a small gap between cells where a hint can write the jump (+4, ×2).
-    const strip = el('ol', { class: 'strip', attrs: { 'aria-label': 'The pattern. One item is missing.' } });
+    // The pattern: each item in a cell. A row of items has a small gap between cells where a hint can write the jump (+4, ×2); a grid has none.
+    const grid = puzzle.columns !== undefined;
+    const strip = el('ol', {
+      class: grid ? 'strip strip--grid' : 'strip',
+      attrs: { 'aria-label': grid ? `The pattern: a grid with ${puzzle.columns} places in each row. One item is missing.` : 'The pattern. One item is missing.' },
+    });
+    if (grid) strip.style.setProperty('--columns', String(puzzle.columns));
     puzzle.items.forEach((item, i) => {
       const hidden = i === puzzle.missingIndex;
-      const cell = el('li', { class: `cell${hidden ? ' cell--missing' : ''}`, attrs: { 'aria-label': hidden ? 'Missing item' : describeItem(item) } },
+      const cell = el('li', { class: `cell${hidden ? ' cell--missing' : ''}`, attrs: { 'aria-label': this.#cellName(i, hidden ? null : item) } },
         hidden ? el('span', { class: 'item item--missing', text: '?', attrs: { 'aria-hidden': 'true' } }) : createItemView(item),
         el('span', { class: 'cell__label', attrs: { 'aria-hidden': 'true' } }));
       if (hidden) this.#slotEl = cell;
       this.#cellEls.push(cell);
       strip.append(cell);
-      if (i < puzzle.items.length - 1) {
+      if (!grid && i < puzzle.items.length - 1) {
         const gap = el('li', { class: 'gap', attrs: { 'aria-hidden': 'true' } });
         this.#gapEls.push(gap);
         strip.append(gap);
@@ -124,7 +129,8 @@ export class CaseScene extends DetectiveScene {
       class: 'option', attrs: { type: 'button', 'aria-label': `${describeItem(option)}. Key ${i + 1}` },
       on: { click: (event) => { this.#pick(i); if (event.detail > 0) event.currentTarget.blur(); } },
     }, el('span', { class: 'option__key', data: { key: String(i + 1) }, attrs: { 'aria-hidden': 'true' } }), createItemView(option)));
-    const options = el('div', { class: 'options', attrs: { role: 'group', 'aria-label': 'Which one comes next? Keys 1 to 4' } }, ...this.#optionEls);
+    const question = grid ? 'Which one goes in the gap?' : 'Which one comes next?';
+    const options = el('div', { class: 'options', attrs: { role: 'group', 'aria-label': `${question} Keys 1 to 4` } }, ...this.#optionEls);
 
     this.#afterEl = el('div', { class: 'case__after' });
     this.#announcer = el('div', { class: 'sr-only', attrs: { 'aria-live': 'polite' } });
@@ -134,6 +140,14 @@ export class CaseScene extends DetectiveScene {
 
   #announce(text) {
     this.#announcer.textContent = text;
+  }
+
+  /** What a screen reader calls the cell at `index`; `item` is null for the gap. In a grid the name says where the cell is. */
+  #cellName(index, item) {
+    const { columns } = this.#puzzle;
+    const what = item === null ? 'Missing item' : describeItem(item);
+    if (columns === undefined) return what;
+    return `Row ${Math.floor(index / columns) + 1}, column ${(index % columns) + 1}: ${item === null ? 'missing item' : what}`;
   }
 
   // ----------------------------------------------------------------- input
@@ -188,7 +202,7 @@ export class CaseScene extends DetectiveScene {
     // The answer drops into the gap, the stamp lands on the file, and the rule is spelled out.
     this.#slotEl.classList.remove('cell--missing');
     this.#slotEl.classList.add('cell--solved');
-    this.#slotEl.setAttribute('aria-label', describeItem(puzzle.answer));
+    this.#slotEl.setAttribute('aria-label', this.#cellName(puzzle.missingIndex, puzzle.answer));
     this.#slotEl.replaceChildren(createItemView(puzzle.answer), el('span', { class: 'cell__label', attrs: { 'aria-hidden': 'true' } }));
     this.#stampEl.hidden = false;
     this.#ruleEl.textContent = puzzle.ruleText;
