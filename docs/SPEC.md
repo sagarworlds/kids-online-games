@@ -456,7 +456,13 @@ The child runs a pizza counter and fills orders like "3/8 pepperoni" by tapping 
 - [ ] Wrong serve shows the visual hint and allows 2 retries
 - [ ] Round of 8 customers ends on the Results screen with correct stars
 
-**Stretch ideas:** a "cut the pizza" mode where the child picks the slice count; sharing problems ("share 3 pizzas between 4 friends").
+**Cut it yourself** (a menu choice): each pizza arrives whole and the child picks how many slices to cut it into, from the level's slice counts, before topping it. Any cut that makes the fraction is right ("2 of 6 slices is 1/3"); a cut that cannot make it is explained ("4 equal slices cannot make 1/3. Pick a number of slices that 3 goes into."). Serving before cutting is blocked with "Cut the pizza first!" and costs no try; a new cut is a new, bare pizza. Coins, retries and the Hard bonus are the same. Stars are kept under `cut-<level>`.
+
+- [ ] Every order can be cut with one of the level's slice counts, and any cut that makes each fraction is accepted (unit-tested on 1,000 orders per level)
+- [ ] The pizza starts whole in both views and can be cut again on the same plate; a cut that cannot make the order gets the hint about the number of slices (browser check)
+- [ ] Stars are kept apart (`cut-<level>`), the menu shows and suggests the ones for the choice, and the view switch, Play again and Change level keep cutting (browser check)
+
+**Stretch ideas:** sharing problems ("share 3 pizzas between 4 friends"). (Done: cut it yourself, above.)
 
 ## Game 3 — Shop Keeper (`shop-keeper`)
 

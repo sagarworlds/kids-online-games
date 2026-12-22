@@ -6,6 +6,7 @@
 .menu__title, .result h1 { margin: 4px 0 0; font-size: 2.2rem; }
 .menu__intro { max-width: 32rem; margin: 0; font-size: 1.1rem; }
 .menu__note { margin: 0; color: var(--ink-soft); font-weight: 700; }
+.menu__cut { justify-content: center; text-align: left; max-width: 32rem; }
 .menu__best { width: 100%; }
 .menu__best h2 { font-size: 1.1rem; margin-bottom: 8px; color: var(--ink-soft); }
 .menu__best ul { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
@@ -73,6 +74,18 @@
 .topping:disabled { opacity: 0.55; cursor: default; }
 .topping:focus-visible { outline: 4px solid var(--primary); outline-offset: 2px; }
 
+/* The buttons that cut the pizza, in cut-it-yourself. */
+.cut { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.cut__title { font-weight: 800; }
+.cut__choice {
+  min-width: var(--tap); min-height: var(--tap); padding: 6px 12px; font: inherit; font-weight: 800; color: var(--ink); background: #fff;
+  border: 3px solid var(--line); border-radius: 999px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.cut__choice[aria-pressed='true'] { border-color: var(--ink); background: #ffe9a8; box-shadow: var(--shadow); }
+.cut__choice[aria-pressed='true']::after { content: ' ✔'; content: ' ✔' / ''; }
+.cut__choice:disabled { opacity: 0.55; cursor: default; }
+.cut__choice:focus-visible { outline: 4px solid var(--primary); outline-offset: 2px; }
+
 .kitchen__actions { display: flex; gap: 10px; justify-content: center; }
 .kitchen__status { min-height: 1.6em; margin: 0; font-weight: 800; text-align: center; max-width: 30rem; }
 .kitchen__after { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
@@ -113,7 +126,8 @@
 .menu__view { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .menu__viewnote { margin: 0; color: var(--ink-soft); font-size: 0.95rem; }
 
-.kitchen3d .scene3d__panel { align-items: stretch; gap: 8px; padding-top: 6px; }
+/* The sticky Serve button (below) must not hide a control that has just taken the keyboard focus, such as a slice button behind it on a phone. */
+.kitchen3d .scene3d__panel { align-items: stretch; gap: 8px; padding-top: 6px; scroll-padding-bottom: 6rem; }
 /* The toppings lie along the bottom of the picture. */
 .pizza3d { position: relative; }
 .pizza3d > .tray { position: absolute; left: 6px; right: 6px; bottom: 6px; gap: 6px; }
@@ -129,6 +143,9 @@
 
 /* One button for each slice: the way to the slices for the keyboard and screen readers, and a precise tap on a phone. */
 .slicebar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.slicebar:empty { display: none; }
+.kitchen3d .cut { gap: 6px; }
+.kitchen3d .cut__choice { padding: 4px 8px; }
 .slicebar__chip {
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); padding: 2px 6px;
   font: inherit; font-weight: 800; line-height: 1.05; color: var(--ink); background: #fff; border: 3px solid var(--line); border-radius: 14px; cursor: pointer;

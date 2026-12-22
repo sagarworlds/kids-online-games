@@ -17,9 +17,10 @@ export function createFractionEl({ num, den }) {
 /**
  * The customer's order ticket: one big stacked fraction and the topping for each line of the order.
  * @param {import('../logic/orderGenerator.js').Order} order
+ * @param {{ cutByChild?: boolean }} [options] `cutByChild`: the ticket does not say how the pizza is cut, because that is the child's to choose.
  * @returns {HTMLElement}
  */
-export function createOrderTicket(order) {
+export function createOrderTicket(order, { cutByChild = false } = {}) {
   const lines = order.lines.map((line) => {
     const topping = toppingById(line.topping);
     return el('li', { class: 'ticket__line', attrs: { 'aria-label': describeLine(line) } },
@@ -30,5 +31,5 @@ export function createOrderTicket(order) {
   return el('div', { class: 'ticket' },
     el('h2', { class: 'ticket__title', text: `${order.customer}'s order` }),
     el('ul', { class: 'ticket__lines' }, ...lines),
-    el('p', { class: 'ticket__cut', text: `Pizza cut into ${order.slices} slices` }));
+    el('p', { class: 'ticket__cut', text: cutByChild ? 'You choose how to cut it' : `Pizza cut into ${order.slices} slices` }));
 }

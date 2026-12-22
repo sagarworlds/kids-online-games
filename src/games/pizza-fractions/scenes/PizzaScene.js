@@ -6,11 +6,11 @@ import { Scene } from '../../../engine/Scene.js';
  *   status: import('../logic/scoring.js').OrderStatus, coins: number, bonus: boolean|null
  * }} OrderResult  `coins` includes any bonus coins; `bonus` is null when there was no bonus question.
  * @typedef {{
- *   levelId: 'easy'|'medium'|'hard', orders: import('../logic/orderGenerator.js').Order[],
+ *   levelId: 'easy'|'medium'|'hard', cut?: boolean, orders: import('../logic/orderGenerator.js').Order[],
  *   index: number, results: OrderResult[]
- * }} Round
+ * }} Round  `cut`: cut-it-yourself, so each pizza arrives whole and the child chooses its slices.
  * @typedef {{
- *   menu: () => void,
+ *   menu: (options?: { cut?: boolean }) => void,
  *   play: (round: Round) => void,
  *   results: (round: Round) => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void, fallBack: () => void }

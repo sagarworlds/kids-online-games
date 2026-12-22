@@ -26,6 +26,17 @@ stem, wedge), so nothing depends on colour alone.
 | Medium | 4, 6, 8, 12 | Mostly equivalent fractions in lowest terms ("1/3" on 6 slices means 2 slices, "1/2" on 8 means 4) |
 | Hard | 6, 8, 10, 12 | Two toppings per order that must not overlap, plus a "Which is bigger?" bonus after each customer |
 
+## Cut it yourself
+
+A menu choice. Each pizza arrives whole, and the child picks how many slices to cut it into (from the level's slice counts) before topping it, so the
+denominator becomes something they choose rather than read.
+
+- Any cut that makes the fraction is right: 2 of 6 slices for "1/3" is accepted, and the kitchen says "2 of 6 slices is 1/3".
+- A cut that cannot make it (4 slices for "1/3") is explained: "Pick a number of slices that 3 goes into." No slice is marked, since the cut is what is wrong.
+- **Serve** before cutting says "Cut the pizza first!" and costs no try. Cutting again gives a new, bare pizza.
+- Coins, retries, stars and the Hard bonus work as usual, but stars are kept under `cut-<level>`, apart from the normal ones.
+- In 3D the pizza is re-cut on the same plate (the graphics are not restarted).
+
 ## Scoring
 
 - Coins: **10** for a serve that is right first time, **5** after a retry, **0** if the customer leaves.
@@ -61,7 +72,7 @@ stem, wedge), so nothing depends on colour alone.
 index.html, main.js, style.css    Page, composition root (routes), styles
 scenes/                           MenuScene, KitchenScene, ResultScene (+ PizzaScene base with routes)
 ui/                               PizzaView (slices, taps, keys), pizzaArt (SVG geometry and topping shapes),
-                                  FractionPie (mini pizza of an order), OrderTicket (stacked fractions)
+                                  FractionPie (mini pizza of an order), OrderTicket (stacked fractions), CutPicker (cut it yourself)
 logic/                            Pure rules, no DOM (all unit-tested):
   fraction.js                     equals, compare, simplify, fromSlices, slicesFor
   pizza.js                        pizza state, toggling, sliceAtPoint
@@ -76,7 +87,8 @@ logic/                            Pure rules, no DOM (all unit-tested):
 On a device that can do WebGL 2 the kitchen is 3D. A **3D view / 2D view** button on the menu switches and remembers the choice.
 The orders, the checking and its hints, the retries, the coins, the Hard bonus question, the stars and the saved progress are the
 same code as 2D (the 3D kitchen extends `KitchenScene` through two small hooks: how the pizza is made and how the screen is laid
-out), so the same seed and the same taps give the same customers, the same hints and the same stars in both views.
+out), so the same seed and the same taps give the same customers, the same hints and the same stars in both views. Both pizzas also offer
+`recut(slices)`, which cut it yourself uses.
 
 - **The pizza** is round, on a plate, cut into its slices, and you can turn and zoom it (drag, pinch, scroll or the arrow keys).
   **Tap a slice** to put the chosen topping on it, tap again to take it off. A slice with a topping **lifts and tips up**, and its
