@@ -144,10 +144,12 @@
   .station3d .station__actions .btn { min-height: 48px; padding-top: 6px; padding-bottom: 6px; font-size: 1.1rem; }
 }
 
-/* "Fix" has only three end marks on the siding, so they always share one row (the 3D panel beside a wide picture is too narrow for three at their usual size). */
+/* "Fix" has only three end marks on the siding, so they always share one row (the 3D panel beside a wide picture is too narrow for three at their usual size).
+   They are equal, except that none is narrower than its longest word: "exclamation" stuck out of an equal third on a small phone. */
 .station--fix .siding { flex-wrap: nowrap; }
-.station--fix .siding .carriage--mark { flex: 1 1 0; min-width: 0; max-width: 160px; }
-.station--fix .carriage__caption { white-space: normal; line-height: 1.1; }
+.station--fix .siding .carriage--mark { flex: 1 1 0; min-width: min-content; max-width: 160px; }
+/* The caption's floor keeps the narrowest mark a full 48px tap target (34px + the carriage's padding and border). */
+.station--fix .carriage__caption { min-width: 34px; white-space: normal; line-height: 1.1; }
 
 /* On a small screen the picture hint and the siding's title make room, so Whistle (stuck to the bottom of the panel) never lies over the marks. The title stays for screen readers. */
 @media (max-width: 480px), (max-height: 480px) {

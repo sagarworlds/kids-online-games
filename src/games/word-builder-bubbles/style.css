@@ -61,11 +61,12 @@
   .wb__sea { grid-column: 2; grid-row: 1 / -1; align-self: start; min-height: 0; height: 100cqh; position: sticky; top: 0; }
   .wb__next { grid-column: 2; grid-row: 1 / -1; align-self: center; background: none; }
   .wb__next .btn { white-space: nowrap; }
-  /* The picture and the two buttons share a row, and the clue has the whole width under them. */
+  /* The picture and the buttons share a row, and the clue has the whole width under them. Medium's third button ("Show clue") does not fit beside
+     the other two, so the row wraps: squeezed onto one line, the buttons shrank below their words, which then ran into each other. */
   .wb__card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 8px; padding: 6px 10px; }
   .wb__text { display: contents; }
   .wb__clue { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; line-height: 1.3; }
-  .wb__actions { grid-column: 2; grid-row: 1; flex-wrap: nowrap; gap: 6px; }
+  .wb__actions { grid-column: 2; grid-row: 1; gap: 6px; }
   .wb__actions .btn { padding: 6px 10px; font-size: 1rem; white-space: nowrap; }
   .wb__picture { width: 56px; height: 56px; font-size: 2rem; border-width: 3px; }
   /* Narrower gaps, so the longest words' slots stay on their side of the screen. */

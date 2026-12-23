@@ -1,6 +1,6 @@
 // The games whose play area needs the whole height at once, on a phone turned on its side (667x375 and the smaller 568x320). That every control of
 // every game can be reached is checked in phones.e2e.mjs; this looks at what that cannot see: pictures shrunk to thumbnails, bubbles that drift off
-// the screen, pads that light up out of sight, carriages hidden under buttons.
+// the screen, pads that light up out of sight, carriages hidden under buttons, words sticking out of a button squeezed too narrow.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { launchBrowser } from '../support/browser.mjs';
@@ -27,6 +27,20 @@ async function assertAllOnScreen(page, selector, count, minWidth) {
     assert.ok(place.onScreen, `${selector} ${index + 1} is wholly on screen (${Math.round(place.width)}x${Math.round(place.height)})`);
     assert.ok(place.width >= minWidth, `${selector} ${index + 1} is at least ${minWidth}px wide, not ${Math.round(place.width)}px`);
   }
+}
+
+/** The `count` buttons matching the selector keep their words inside them, and none lies over another. */
+async function assertWordsInside(page, selector, count) {
+  const boxes = await page.locator(selector).evaluateAll((nodes) => nodes.map((node) => {
+    const { left, right, top, bottom } = node.getBoundingClientRect();
+    return { name: node.textContent.trim(), left, right, top, bottom, spills: node.scrollWidth > node.clientWidth + 1 };
+  }));
+  assert.equal(boxes.length, count, `${selector}: ${count} of them`);
+  assert.deepEqual(boxes.filter((box) => box.spills).map((box) => box.name), [], `${selector}: no words stick out`);
+  const overlaps = boxes.flatMap((a, i) => boxes.slice(i + 1)
+    .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
+    .map((b) => `${a.name} / ${b.name}`));
+  assert.deepEqual(overlaps, [], `${selector}: none over another`);
 }
 
 const CHECKS = [
@@ -89,6 +103,33 @@ const CHECKS = [
     },
   },
   {
+    title: "Word Builder's three buttons at Medium keep their words to themselves, and the letters stay on screen",
+    async run(page, site) {
+      await open(page, site, 'word-builder-bubbles');
+      await choose(page, 'medium');
+      await button(page, /Start/).click();
+      await page.locator('.slot').first().waitFor();
+      await assertWordsInside(page, '.wb__actions .btn', 3);
+      // The wrapped row makes the left side taller; nothing may move off the screen for it.
+      const slots = await page.locator('.slot').count();
+      await assertAllOnScreen(page, '.slot', slots, 28);
+      await assertAllOnScreen(page, '.wb__sea', 1, 240);
+    },
+  },
+  {
+    title: "Sentence Train's end marks in 3D each hold their own name",
+    async run(page, site) {
+      await open(page, site, 'sentence-train');
+      await switchView(page, '3d');
+      await choose(page, 'fix');
+      await choose(page, 'medium');
+      await button(page, /All aboard/).click();
+      await page.locator('.siding .carriage--mark').first().waitFor();
+      await assertWordsInside(page, '.siding .carriage--mark', 3);
+      await assertAllOnScreen(page, '.siding .carriage--mark', 3, 48);
+    },
+  },
+  {
     title: 'every Simon Says pad is on screen, four or six, in a game or in Music Maker',
     async run(page, site) {
       for (const [level, mode, pads] of [['easy', 'classic', 4], ['hard', 'classic', 6], ['easy', 'music', 4]]) {
@@ -131,9 +172,14 @@ const CHECKS = [
           .map((carriage) => carriage.textContent);
       });
       assert.deepEqual(covered, [], 'no carriage is under Whistle and Hint');
-      // The picture hint sits over the track picture, where no slot is.
+      // The picture hint sits over the track picture, where no slot is. Not every sentence has a picture, so one is put in its place when this one has none.
       const hidden = await page.evaluate(() => {
-        const hint = document.querySelector('.station__picture').getBoundingClientRect();
+        let picture = document.querySelector('.station__picture');
+        if (!picture) {
+          picture = Object.assign(document.createElement('div'), { className: 'station__picture', textContent: '🐄' });
+          document.querySelector('.station__top').prepend(picture);
+        }
+        const hint = picture.getBoundingClientRect();
         return [...document.querySelectorAll('.train .slot')].filter((slot) => {
           const box = slot.getBoundingClientRect();
           return box.left < hint.right && box.right > hint.left && box.top < hint.bottom && box.bottom > hint.top;
