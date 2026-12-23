@@ -1170,7 +1170,9 @@ Verify these values against the NASA Planetary Fact Sheet before release, and ke
 - [ ] All three modes reachable and each ends on Results
 - [ ] Each level has at least twenty quiz questions, so a round of ten is not the same ten every time (unit test), and a full round at every level can be played in the browser
 
-**Stretch ideas:** "Jump height" on each planet; build-your-own solar system sandbox.
+**Jump height (built):** after each hop in the weigh-in an astronaut jumps with the same push everywhere, so the height and the time go as 1 / gravity. Marks show how high it goes on Earth (30 cm) and here, and a sentence says it in words ("... about 1.8 m"). "Jump again" repeats it; with less motion asked for the astronaut is held at the top.
+
+**Stretch ideas:** build-your-own solar system sandbox.
 
 ## Game 13 — Food Chain Builder (`food-chain-builder`)
 

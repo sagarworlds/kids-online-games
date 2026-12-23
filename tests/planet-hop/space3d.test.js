@@ -15,7 +15,7 @@ import {
 import { distanceBetween } from '../../src/engine/three/motionMath.js';
 import { hopArc, flightSeconds, arcLift } from '../../src/games/planet-hop/logic/motion3d.js';
 import {
-  jumpRatio, jumpSeconds, jumpsFor, jumpTotalSeconds, jumpHeight, jumpOffset, jumpNote, EARTH_JUMP_SECONDS,
+  jumpRatio, jumpSeconds, jumpsFor, jumpTotalSeconds, jumpHeight, jumpOffset, jumpNote, jumpCentimetres, formatHeight, EARTH_JUMP_CM, EARTH_JUMP_SECONDS,
 } from '../../src/games/planet-hop/logic/gravityJump.js';
 import { ROCKET_TRIP_MACHINE } from '../../src/games/planet-hop/logic/rocketTrip.machine.js';
 
@@ -201,16 +201,25 @@ test('a gravity that is not a positive number is refused everywhere, not turned 
 
 test('the jump sentence names the place and says in plain numbers how much higher or lower the jump goes', () => {
   const note = (id) => jumpNote(stops.find((b) => b.id === id));
-  assert.equal(note('moon'), 'On Moon the same push lifts you 5.9 times as high as on Earth.');
-  assert.equal(note('mars'), 'On Mars the same push lifts you 2.6 times as high as on Earth.');
-  assert.equal(note('jupiter'), 'On Jupiter the same push lifts you only 40% as high as on Earth.');
-  assert.equal(note('earth'), 'On Earth the jump is the one you know from home.');
-  assert.equal(note('venus'), 'On Venus the same push lifts you 1.1 times as high as on Earth.');
-  assert.equal(note('saturn'), 'On Saturn the same push lifts you only 93% as high as on Earth.');
+  assert.equal(note('moon'), 'On the Moon the same push lifts you 5.9 times as high as on Earth: about 1.8 m.');
+  assert.equal(note('mars'), 'On Mars the same push lifts you 2.6 times as high as on Earth: about 79 cm.');
+  assert.equal(note('jupiter'), 'On Jupiter the same push lifts you only 40% as high as on Earth: about 12 cm.');
+  assert.equal(note('earth'), 'On Earth the jump is the one you know from home: about 30 cm.');
+  assert.equal(note('venus'), 'On Venus the same push lifts you 1.1 times as high as on Earth: about 33 cm.');
+  assert.equal(note('saturn'), 'On Saturn the same push lifts you only 93% as high as on Earth: about 28 cm.');
   // Every stop has a sentence, and none of them promise "100%" or "1.0 times" (which would read as no change).
   for (const body of stops) assert.doesNotMatch(note(body.id), /100%|1\.0 times/);
   assert.match(jumpNote({ name: 'Nowhere', gravity: 0.99 }), /a little higher/);
   assert.match(jumpNote({ name: 'Nowhere', gravity: 1.01 }), /only 99% as high/);
+});
+
+test('a jump in centimetres is 30 on Earth, higher where gravity is weaker, and written in metres from a metre up', () => {
+  assert.equal(EARTH_JUMP_CM, 30);
+  assert.deepEqual(stops.map((body) => jumpCentimetres(body.gravity)), [79, 33, 30, 176, 79, 12, 28, 33, 26]);
+  assert.equal(formatHeight(99), '99 cm');
+  assert.equal(formatHeight(100), '1.0 m');
+  assert.equal(formatHeight(176), '1.8 m');
+  throwsCode(() => jumpCentimetres(0), 'BAD_GRAVITY');
 });
 
 // ---- the rocket's machine ---------------------------------------------------------------------------
