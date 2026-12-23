@@ -7,7 +7,7 @@ import { LEVELS, LEVEL_IDS, roundKey } from '../../src/games/plant-grower/logic/
 import { validatePlants, plantsFor, NEEDS, MAX_NEED, STAGE_COUNT } from '../../src/games/plant-grower/logic/plants.js';
 import { createWeather, WEATHER, DAYS, RAIN_WATER, HEAT_WATER_LOSS, CLOUD_CAP } from '../../src/games/plant-grower/logic/weather.js';
 import { needScore, effectiveInputs, nextDay, createPlant, starsForHealth, roundScore, isFinished, START_HEALTH, GROW_AT, WILT_BELOW, MAX_STAGE } from '../../src/games/plant-grower/logic/simulation.js';
-import { diagnose, worstNeed, problemFor, dayMessage, explainDay, PROBLEMS, HAPPY } from '../../src/games/plant-grower/logic/messages.js';
+import { diagnose, worstNeed, problemFor, dayMessage, explainDay, healthLine, PROBLEMS, HAPPY } from '../../src/games/plant-grower/logic/messages.js';
 
 const GAME = new URL('../../src/games/plant-grower/', import.meta.url);
 const raw = JSON.parse(readFileSync(new URL('data/plants.json', GAME), 'utf8'));
@@ -204,6 +204,12 @@ test('health is held at 100 as well', () => {
   assert.deepEqual(state.history.map((l) => l.health), [80, 90, 100, 100, 100, 100, 100]);
   assert.equal(state.history[3].healthChange, 0, '100 stays 100');
   assert.equal(state.history[3].rawChange, 10, 'the formula still says +10');
+});
+
+test('the journal says how health changed, and says in words that it did not', () => {
+  assert.equal(healthLine({ health: 80, healthChange: 10 }), 'Health ▲ +10 to 80.');
+  assert.equal(healthLine({ health: 0, healthChange: -10 }), 'Health ▼ -10 to 0.');
+  assert.equal(healthLine({ health: 70, healthChange: 0 }), 'Health stayed the same at 70.');
 });
 
 test('the plant grows a stage at 60 health or more at the end of the day, stays at 30 to 59, and wilts below 30', () => {
