@@ -40,7 +40,8 @@ export async function openParentArea({ settings, rng, extraSections = [] }) {
   const lockSelect = el('select', { class: 'select', attrs: { id: 'difficulty-lock' }, on: {
     change: () => apply({ difficultyLock: lockSelect.value || null }),
   } },
-  el('option', { text: 'No lock (child chooses)', attrs: { value: '' } }),
+  // Short on purpose: a closed menu cannot wrap its text, and on a 320px phone this dialog has room for about a dozen letters.
+  el('option', { text: 'Child chooses', attrs: { value: '' } }),
   el('option', { text: 'Always Easy', attrs: { value: 'easy' } }),
   el('option', { text: 'Always Medium', attrs: { value: 'medium' } }),
   el('option', { text: 'Always Hard', attrs: { value: 'hard' } }));
