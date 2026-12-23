@@ -4,17 +4,17 @@ import { createHud } from '../../../engine/ui/Hud.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { createViewToggle } from '../../../engine/three/ViewToggle.js';
 import { levelKey } from '../logic/levels.js';
-import { levelStatus, summarise, worldForLock } from '../logic/progress.js';
+import { levelStatus, summarise, worldsForLock } from '../logic/progress.js';
 
 /**
- * Level map: three worlds of ten levels, with the stars earned on each.
+ * Level map: the worlds of ten levels each, with the stars earned on each.
  * A level opens once the one before it has a star; a grown-up difficulty
- * lock narrows the map to a single world.
+ * lock narrows the map to the worlds of that difficulty.
  */
 export class MapScene extends RobotScene {
   enter() {
     const { services, data } = this;
-    const lockedWorld = worldForLock(services.settings.difficultyLock);
+    const allowedWorlds = worldsForLock(services.settings.difficultyLock);
     const { bestStars } = services.rewards.getSave(services.game.slug);
     const totals = summarise(data.levels, bestStars);
 
@@ -22,10 +22,10 @@ export class MapScene extends RobotScene {
     const message = el('p', { class: 'message', attrs: { role: 'status' } });
 
     const sections = data.worlds
-      .filter((world) => lockedWorld === null || world.id === lockedWorld)
+      .filter((world) => allowedWorlds === null || allowedWorlds.includes(world.id))
       .map((world) => {
         const buttons = data.levels.filter((l) => l.world === world.id).map((level) => {
-          const status = levelStatus(data.levels, level.id, bestStars, lockedWorld);
+          const status = levelStatus(data.levels, level.id, bestStars, allowedWorlds);
           const stars = bestStars[levelKey(level.id)] ?? 0;
           const open = status === 'open';
           const label = open
@@ -63,7 +63,7 @@ export class MapScene extends RobotScene {
     const main = el('div', { class: 'map' },
       el('h1', { text: 'Robot Path' }),
       el('p', { class: 'map__summary', text: `${totals.stars} of ${totals.maxStars} stars · ${totals.completed} of ${data.levels.length} levels done` }),
-      lockedWorld !== null ? el('p', { class: 'lock-note', text: `🔒 A grown-up has set this to World ${lockedWorld}.` }) : null,
+      allowedWorlds !== null ? el('p', { class: 'lock-note', text: `🔒 A grown-up has set this to ${allowedWorlds.length === 1 ? 'World' : 'Worlds'} ${allowedWorlds.join(' and ')}.` }) : null,
       viewEl,
       message,
       ...sections);

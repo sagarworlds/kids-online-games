@@ -13,6 +13,26 @@ function svg(tag, attrs = {}, ...children) {
 const centre = (n) => n * CELL + CELL / 2;
 const BASE_ANGLE = { N: 0, E: 90, S: 180, W: 270 };
 
+/** How far inside the robot's square the feeler is drawn, so it never leaves the picture at the edge of the board. */
+const FEELER_INSET = 6;
+
+/**
+ * The line along the side of square (x, y) that faces `dir`: what the robot looks at for "If wall ahead".
+ * @returns {{ x1: number, y1: number, x2: number, y2: number }}
+ */
+function sideFacing(x, y, dir) {
+  const left = x * CELL + FEELER_INSET;
+  const right = (x + 1) * CELL - FEELER_INSET;
+  const top = y * CELL + FEELER_INSET;
+  const bottom = (y + 1) * CELL - FEELER_INSET;
+  return {
+    N: { x1: left, y1: top, x2: right, y2: top },
+    E: { x1: right, y1: top, x2: right, y2: bottom },
+    S: { x1: left, y1: bottom, x2: right, y2: bottom },
+    W: { x1: left, y1: top, x2: left, y2: bottom },
+  }[dir];
+}
+
 /**
  * The board: grid, rocks, battery, gems and the robot, drawn as SVG so it stays
  * sharp at any size and the robot can glide and turn with CSS transitions.
@@ -76,7 +96,9 @@ export function createBoardView(level) {
     svg('path', { d: 'M -9 14 Q 0 21 9 14', class: 'robot__mouth' }),
     svg('polygon', { points: '0,-46 -13,-28 13,-28', class: 'robot__nose' }));
   const robot = svg('g', { class: 'robot' }, body);
-  root.append(robot);
+  // Under the robot, so its nose stays in front of the line.
+  const feeler = svg('line', { class: 'feeler', visibility: 'hidden' });
+  root.append(feeler, robot);
 
   // The angle accumulates (it never wraps back to 0) so CSS turns the short way round.
   let angle = BASE_ANGLE[level.start.dir];
@@ -97,6 +119,16 @@ export function createBoardView(level) {
     battery.classList.remove('is-charged');
     robot.classList.remove('is-dancing');
     body.classList.remove('is-bumping');
+    feeler.setAttribute('visibility', 'hidden');
+  };
+
+  /** Shows what the robot found: solid red for a wall or the edge, dashed green for open floor (so not colour alone). */
+  const feel = (frame) => {
+    feeler.setAttribute('visibility', frame.event === 'check' ? 'visible' : 'hidden');
+    if (frame.event !== 'check') return;
+    for (const [name, value] of Object.entries(sideFacing(frame.x, frame.y, frame.dir))) feeler.setAttribute(name, String(value));
+    feeler.classList.toggle('feeler--blocked', frame.blocked);
+    feeler.classList.toggle('feeler--clear', !frame.blocked);
   };
 
   reset();
@@ -106,6 +138,7 @@ export function createBoardView(level) {
     reset,
     showFrame(frame) {
       place(frame.x, frame.y, frame.dir, true);
+      feel(frame);
       if (frame.picked) gems.get(frame.picked.join(','))?.classList.add('is-picked');
       if (frame.event === 'bump' || frame.event === 'edge') {
         // Restart the bump animation even if it just played.

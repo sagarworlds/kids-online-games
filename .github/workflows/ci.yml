@@ -40,10 +40,16 @@ jobs:
           test ! -e dist/docs
 
   # Real-browser checks (see e2e/README.md). The site has no dependencies; only this job installs Playwright (and axe-core for the accessibility checks).
+  # The spec files run as two halves side by side: together they had grown to 27 of the 30 minutes one job was given.
   browser:
-    name: Browser tests
+    name: Browser tests (${{ matrix.shard }} of 2)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # Both halves report, so one failure does not hide another.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
 
@@ -76,12 +82,25 @@ jobs:
         working-directory: e2e
         env:
           E2E_RETRIES: 1
+          E2E_SHARD: ${{ matrix.shard }}/2
         run: npm test
 
       - name: Keep the screenshots and logs of failed checks
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-test-failures
+          name: browser-test-failures-${{ matrix.shard }}
           path: e2e/artifacts/
           if-no-files-found: ignore
+
+  # One result under one name: "Browser tests" is green only when every half is. It also runs when a half failed or ran out of
+  # time, so that a problem shows as a red check and not as a skipped one.
+  browser-result:
+    name: Browser tests
+    needs: browser
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both halves passed
+        run: test "${{ needs.browser.result }}" = "success"

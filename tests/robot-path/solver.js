@@ -1,6 +1,8 @@
-// Test-only solver: breadth-first search over (x, y, facing) using forward / left / right.
-// Used to prove a level can be reached at all, and to give the exact par for levels
-// without loops (World 1), where the shortest command list IS the smallest program.
+// Test-only solvers, never shipped with the game.
+// - `shortestCommands` / `shortestCollectingLength`: breadth-first search over (x, y, facing) using forward / left / right.
+//   Used to prove a level can be reached at all, and to give the exact par for levels without loops (World 1), where the
+//   shortest command list IS the smallest program.
+// - `smallestProgram`: the smallest program with Repeat and "If wall ahead" (World 4).
 import { turn, DIRS } from '../../src/games/robot-path/logic/interpreter.js';
 
 const DELTA = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
@@ -70,6 +72,95 @@ export function shortestCollectingLength(level) {
       seen.add(key);
       queue.push({ ...state, n: c.n + 1 });
     }
+  }
+  return null;
+}
+
+/**
+ * The squares and facings a robot can ever be in on this level: everything reachable from the start by driving and turning.
+ * Numbered from 0, so a program can be summarised as a short table.
+ */
+function reachableStates(level) {
+  const [cols, rows] = level.size;
+  const walls = new Set(level.walls.map(([x, y]) => `${x},${y}`));
+  const free = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && !walls.has(`${x},${y}`);
+  const states = [{ x: level.start.x, y: level.start.y, dir: level.start.dir }];
+  const index = new Map([[`${level.start.x},${level.start.y},${level.start.dir}`, 0]]);
+  const add = (s) => {
+    const key = `${s.x},${s.y},${s.dir}`;
+    if (!index.has(key)) {
+      index.set(key, states.length);
+      states.push(s);
+    }
+    return index.get(key);
+  };
+  const moves = [];
+  for (let i = 0; i < states.length; i++) {
+    const { x, y, dir } = states[i];
+    const [dx, dy] = DELTA[dir];
+    const ahead = free(x + dx, y + dy);
+    moves.push({
+      forward: ahead ? add({ x: x + dx, y: y + dy, dir }) : -1,
+      left: add({ x, y, dir: turn(dir, 'left') }),
+      right: add({ x, y, dir: turn(dir, 'right') }),
+      ahead,
+    });
+  }
+  return { states, moves };
+}
+
+/**
+ * The smallest program that finishes a level, using forward, turn left, turn right, Repeat and (optionally) "If wall
+ * ahead". Gems are not considered.
+ *
+ * Instead of trying every program, this keeps one entry per distinct *effect*: where each square-and-facing ends up (or that
+ * the robot bumps). Programs that do the same thing are the same entry, which keeps the search small. The 200-step limit is
+ * ignored, which can only find more solutions, so "nothing smaller than n" stays a safe proof.
+ *
+ * @param {import('../../src/games/robot-path/logic/levels.js').Level} level
+ * @param {{ ifWall?: boolean, maxBlocks: number }} options `ifWall` allows the condition block.
+ * @returns {{ size: number, program: object[] }|null} The smallest program (as main-strip commands) that ends on the
+ *   battery, or null if none exists up to `maxBlocks`.
+ */
+export function smallestProgram(level, { ifWall = false, maxBlocks }) {
+  const { states, moves } = reachableStates(level);
+  const crash = states.length;
+  const onGoal = states.map((s) => s.x === level.goal.x && s.y === level.goal.y);
+  const identity = Uint16Array.from({ length: crash }, (_, i) => i);
+  const leaf = (name) => Uint16Array.from({ length: crash }, (_, i) => (moves[i][name] < 0 ? crash : moves[i][name]));
+  const then = (a, b) => a.map((to) => (to === crash ? crash : b[to]));
+  const seen = new Set([String.fromCharCode(...identity)]);
+  /** `bySize[n]` holds the effects that first need exactly n blocks, each with one program that has that effect. */
+  const bySize = [[]];
+
+  for (let n = 1; n <= maxBlocks; n++) {
+    const found = [];
+    let solution = null;
+    const keep = (effect, commands) => {
+      const key = String.fromCharCode(...effect);
+      // An effect that bumps from every square can never be part of a solution.
+      if (seen.has(key) || effect.every((to) => to === crash)) return;
+      seen.add(key);
+      const entry = { effect, commands: commands() };
+      found.push(entry);
+      if (!solution && effect[0] !== crash && onGoal[effect[0]]) solution = entry.commands;
+    };
+    if (n === 1) for (const type of ['forward', 'left', 'right']) keep(leaf(type), () => [{ type }]);
+    // A container costs one block plus its body. An empty one does nothing, so it never helps.
+    for (const body of bySize[n - 1]) {
+      let effect = body.effect;
+      for (let times = 2; times <= 9; times++) {
+        effect = then(effect, body.effect);
+        keep(effect, () => [{ type: 'repeat', times, body: body.commands }]);
+      }
+      if (ifWall) keep(body.effect.map((to, i) => (moves[i].ahead ? i : to)), () => [{ type: 'ifWall', body: body.commands }]);
+    }
+    // Two programs one after the other cost the sum of their blocks.
+    for (let k = 1; k < n; k++) {
+      for (const a of bySize[k]) for (const b of bySize[n - k]) keep(then(a.effect, b.effect), () => [...a.commands, ...b.commands]);
+    }
+    if (solution) return { size: n, program: solution };
+    bySize.push(found);
   }
   return null;
 }

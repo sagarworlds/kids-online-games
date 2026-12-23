@@ -7,7 +7,7 @@ import { launchConfetti } from '../../../engine/ui/Confetti.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { findLevel, levelKey } from '../logic/levels.js';
 import { criteriaFor, starsFor } from '../logic/scoring.js';
-import { nextLevelId, worldForLock } from '../logic/progress.js';
+import { nextLevelId, worldsForLock } from '../logic/progress.js';
 
 /**
  * "Level complete": stars, which star each goal earned, and blocks used vs
@@ -35,8 +35,8 @@ export class CompleteScene extends RobotScene {
     });
 
     const name = services.profile.getProfile().name;
-    const lockedWorld = worldForLock(services.settings.difficultyLock);
-    const nextId = nextLevelId(data.levels, level.id, lockedWorld);
+    const allowedWorlds = worldsForLock(services.settings.difficultyLock);
+    const nextId = nextLevelId(data.levels, level.id, allowedWorlds);
     const nextLevel = nextId === null ? null : findLevel(data.levels, nextId);
     const finishedWorld = nextLevel && nextLevel.world !== level.world ? data.worlds.find((w) => w.id === level.world) : null;
 
@@ -66,7 +66,7 @@ export class CompleteScene extends RobotScene {
       checklist,
       el('p', { class: 'result__blocks', text: `You used ${result.blocks} blocks. Your best is ${bestBlocks}.` }),
       finishedWorld ? el('p', { class: 'result__world', text: `You finished the ${finishedWorld.name}! A new world is open.` }) : null,
-      nextId === null && lockedWorld === null ? el('p', { class: 'result__world', text: 'You finished every level. Amazing!' }) : null,
+      nextId === null && allowedWorlds === null ? el('p', { class: 'result__world', text: 'You finished every level. Amazing!' }) : null,
       el('div', { class: 'result__actions' },
         nextId !== null ? createButton({ label: 'Next level', icon: '▶', variant: 'primary', big: true, onClick: () => this.routes.puzzle({ levelId: nextId }) }) : null,
         createButton({ label: 'Play again', icon: '↻', onClick: () => this.routes.puzzle({ levelId: level.id }) }),

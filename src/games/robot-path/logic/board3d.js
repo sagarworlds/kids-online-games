@@ -27,7 +27,7 @@ export const TILE = 1;
 export const HEADING_YAW = Object.freeze({ N: 0, E: -Math.PI / 2, S: Math.PI, W: Math.PI / 2 });
 
 /** How long each kind of step takes to play, in seconds (a little under the 0.4 s between blocks, so each one finishes). */
-export const STEP_DURATION = Object.freeze({ move: 0.32, turn: 0.28, bump: 0.34, pick: 0.34, wobble: 0.3 });
+export const STEP_DURATION = Object.freeze({ move: 0.32, turn: 0.28, bump: 0.34, pick: 0.34, wobble: 0.3, look: 0.18 });
 
 /** How far a robot that is stopped by a rock or the edge leans into it before bouncing back. */
 export const LUNGE = 0.3 * TILE;
@@ -79,10 +79,10 @@ export function startPose(level) {
 
 /**
  * @typedef {{
- *   kind: 'none'|'move'|'turn'|'bump'|'pick'|'wobble',
+ *   kind: 'none'|'move'|'turn'|'bump'|'pick'|'wobble'|'look',
  *   from: Pose, to: Pose, seconds: number,
- *   gem: string|null
- * }} Motion What the robot does for one step. `gem` is "x,y" of the gem picked up, if any.
+ *   gem: string|null, blocked?: boolean
+ * }} Motion What the robot does for one step. `gem` is "x,y" of the gem picked up, if any; `blocked` says what a look found.
  */
 
 /**
@@ -112,6 +112,8 @@ export function planStep(from, frame, size) {
       return { kind: 'pick', from, to: { x: at.x, z: at.z, yaw }, seconds: STEP_DURATION.pick, gem: frame.picked ? frame.picked.join(',') : null };
     case 'pick-empty':
       return { kind: 'wobble', from, to: { x: at.x, z: at.z, yaw }, seconds: STEP_DURATION.wobble, gem: null };
+    case 'check':
+      return { kind: 'look', from, to: { x: at.x, z: at.z, yaw }, seconds: STEP_DURATION.look, gem: null, blocked: frame.blocked };
     default:
       return { kind: 'none', from, to: { x: at.x, z: at.z, yaw }, seconds: 0, gem: null };
   }
@@ -140,6 +142,8 @@ export function poseAt(motion, progress) {
     case 'bump': return { ...base, lean: LUNGE * arc, squash: arc };
     case 'pick': return { ...base, lift: 0.28 * arc };
     case 'wobble': return { ...base, roll: 0.14 * Math.sin(2 * Math.PI * u) };
+    // Peering at a wall it leans in a little (without the squash of a bump); with the way clear it gives a small nod up.
+    case 'look': return motion.blocked ? { ...base, lean: 0.35 * LUNGE * arc } : { ...base, lift: 0.05 * arc };
     default: return base;
   }
 }

@@ -15,7 +15,7 @@ import { invalidData } from '../../../engine/utils/errors.js';
  */
 
 const FILE = 'levels.json';
-const COMMANDS = new Set(['forward', 'left', 'right', 'repeat', 'pick', 'callF']);
+const COMMANDS = new Set(['forward', 'left', 'right', 'repeat', 'ifWall', 'pick', 'callF']);
 const START_DIR = Object.freeze({ '^': 'N', '>': 'E', v: 'S', '<': 'W' });
 export const MAX_BLOCK_LIMIT = 20;
 

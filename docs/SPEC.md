@@ -633,9 +633,9 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 
 ## Game 5 — Word Builder Bubbles (`word-builder-bubbles`)
 
-Letters float in bubbles around an underwater scene, and the child pops them in the right order to spell the word shown by a picture and clue.
+Letters float in bubbles around an underwater scene, and the child pops them in the right order to spell the word shown by a picture and clue. A Hindi pack builds words from akshars instead of letters.
 
-**Learning goal:** spelling, letter order, phonics and vocabulary (picture → word link).
+**Learning goal:** spelling, letter order, phonics and vocabulary (picture → word link), in English and in Hindi.
 
 **Core loop:** show a picture + clue ("It says meow") and empty letter slots → bubbles carrying the word's letters plus 2–4 decoy letters drift and bounce → the child pops the next correct letter → it flies into its slot → a wrong letter wobbles and floats away → the word completes with a celebration → next word. 10 words per round.
 
@@ -649,6 +649,7 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 - Speaker icon reads the word aloud with `speechSynthesis` (skip silently if unsupported).
 - Repeated letters (for example "apple") each get their own bubble.
 - Stars: 0–1 mistakes per word on average = 3, ≤ 2 = 2, otherwise 1.
+- **Hindi pack:** a word is built from akshars, one bubble each. A consonant with its vowel sign or other mark is one akshar (क, मा, बैं), and so is a joined consonant (त्ता). The clue says which English word is wanted ("In Hindi: Tomato") and read-aloud uses a Hindi voice. Decoys are akshars that look or sound like ones in the word: the same consonant with another vowel sign, or a twin consonant (ब/व, घ/ध, भ/म).
 
 **Difficulty levels**
 
@@ -657,6 +658,8 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 | Easy | 3–4 letters (cat, sun) | 2 | Slow (40 px/s) | Picture + first letter filled |
 | Medium | 5–6 letters (plant, rabbit) | 3 | 70 px/s | Picture only |
 | Hard | 7–9 letters (elephant) | 4, similar-looking (b/d, m/n) | 100 px/s | Text clue only |
+
+Hindi words are shorter in akshars than English words are in letters, so their lengths differ: Easy 2 akshars, Medium 3, Hard 4–6. Decoys, speed and help are as above.
 
 **Data model**
 
@@ -668,7 +671,8 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 
 **Modules**
 
-- `data/words.json` — packs: Animals, Food, Home, School, Nature, Sports, Transport (at least 25 words each).
+- `data/words.json` — packs: Animals, Food, Home, School, Nature, Sports, Transport (at least 25 words each), and Hindi (`"script": "devanagari"`, its words taken from the Hindi–English Match pairs).
+- `logic/scripts.js` — what differs between Latin and Devanagari: how a word splits into units, the lengths of each level, the look-alikes for decoys, the voice and language tag, and whether units can be typed.
 - `logic/bubbleFactory.js` — `createBubbles(word, decoyCount, bounds, rng)`; bubbles never spawn overlapping.
 - `logic/physics.js` — `step(bubbles, dt, bounds)`, `circleCircle` collision for Hard.
 - `logic/spellingState.js` — tracks filled slots, mistakes, `tryLetter(letter)` returns `'correct'|'wrong'|'complete'`.
@@ -679,7 +683,7 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 **Edge cases**
 
 - Words with repeated letters: popping any matching bubble counts.
-- Keyboard play: typing a letter pops the nearest matching bubble.
+- Keyboard play: typing a letter pops the nearest matching bubble. Akshars cannot be typed on most keyboards, so in the Hindi pack the arrow keys choose a bubble (it wears a ring) and Enter or Space pops it; this works in every pack.
 - Resize/rotate keeps bubbles inside the new bounds.
 
 **Acceptance criteria**
@@ -689,8 +693,9 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 - [ ] Keyboard and touch both work
 - [ ] Read-aloud works where supported and fails silently elsewhere
 - [ ] Results list "tricky words" (words with 2+ mistakes)
+- [ ] A Hindi word is built one akshar at a time (a consonant and its vowel sign stay together) and can be played with the arrow keys and Enter alone
 
-**Stretch ideas:** Hindi word pack (Devanagari letters); a "make any word" free mode using a dictionary list.
+**Stretch ideas:** a "make any word" free mode using a dictionary list.
 
 ## Game 6 — Hindi–English Match (`hindi-english-match`)
 
@@ -839,15 +844,16 @@ Word carriages arrive scrambled on a platform, and the child drags them behind t
 
 The child plans a robot's route with command blocks (forward, turn, repeat), presses Run, and watches the robot follow the plan to the battery: a first taste of programming.
 
-**Learning goal:** sequencing, debugging, directions (left/right relative to facing), loops and planning ahead.
+**Learning goal:** sequencing, debugging, directions (left/right relative to facing), loops, conditions and planning ahead.
 
 **Core loop:** a grid level appears with robot, goal (battery), walls and gems → the child adds command blocks to a program strip → taps Run → the robot executes one command every 400 ms, highlighting the active block → success if it ends on the battery → failure stops at the problem block with a message → the child edits and runs again.
 
-**Screens:** Level map (30 levels in 3 worlds, stars per level) → Puzzle (grid canvas, block palette, program strip, Run / Step / Reset buttons) → Level complete (stars, "blocks used vs best").
+**Screens:** Level map (40 levels in 4 worlds, stars per level) → Puzzle (grid canvas, block palette, program strip, Run / Step / Reset buttons) → Level complete (stars, "blocks used vs best").
 
 **Rules & mechanics**
 
-- Commands: `Forward`, `Turn Left`, `Turn Right` (World 1); adds `Repeat N { }` (World 2); adds `Pick gem` and a `Function` block called `F` (World 3).
+- Commands: `Forward`, `Turn Left`, `Turn Right` (World 1); adds `Repeat N { }` (World 2); adds `Pick gem` and a `Function` block called `F` (World 3); World 4 has the moves, `Repeat` and `If wall ahead { }`.
+- `If wall ahead` runs its blocks only when the robot could not drive forward: a wall, or the edge of the board. The robot looks first, and the board shows what it found (a solid red line for a wall, a dashed green one for a clear way; in 3D a red block or a flat green strip). Looking is a step of its own, played in half the time.
 - The robot has a facing direction (N/E/S/W). Left/right turn relative to facing, which is the key learning point.
 - Hitting a wall or leaving the grid stops the run: the robot bumps, the failing block turns red.
 - Gems are optional; collecting all gives the 3rd star.
@@ -862,11 +868,14 @@ The child plans a robot's route with command blocks (forward, turn, repeat), pre
 | 1 Garden | 1–10 | 5 × 5 | Sequence + turns |
 | 2 Factory | 11–20 | 6 × 6 | Repeat loops |
 | 3 Space | 21–30 | 7 × 7 | Functions + gems |
+| 4 Cave | 31–40 | 8 × 8 | Conditions (`If wall ahead`) |
+
+The grown-up difficulty lock plays Easy = World 1, Medium = World 2, Hard = Worlds 3 and 4.
 
 **Data model**
 
 ```js
-/** @typedef {{ type: 'forward'|'left'|'right'|'pick'|'repeat'|'callF',
+/** @typedef {{ type: 'forward'|'left'|'right'|'pick'|'repeat'|'ifWall'|'callF',
  *   times?: number, body?: Command[] }} Command */
 /** @typedef {{ id: number, size: [number, number], start: { x: number, y: number, dir: 'N'|'E'|'S'|'W' },
  *   goal: { x: number, y: number }, walls: [number, number][], gems: [number, number][],
@@ -875,9 +884,9 @@ The child plans a robot's route with command blocks (forward, turn, repeat), pre
 
 **Modules**
 
-- `data/levels.json` — 30 hand-made levels, each verified solvable by a test.
-- `logic/interpreter.js` — `compile(program)` flattens repeats/functions into steps (with a 200-step safety cap) and `run(level, steps)` yields a trace of `{ x, y, dir, event, blockPath }`. Pure, so the scene only animates the trace.
-- `logic/solver.js` (tests only) — BFS to confirm each level has a solution within `maxBlocks`.
+- `data/levels.json` — 40 hand-made levels, each verified solvable by a test.
+- `logic/interpreter.js` — `execute(level, program)` walks the program one step at a time (so `If wall ahead` is decided where the robot then is), with a 200-step safety cap, and yields a trace of `{ x, y, dir, event, blockPath }`; `compile(program)` flattens programs without conditions, and `run(level, steps)` plays such a list. Pure, so the scene only animates the trace.
+- `tests/robot-path/solver.js` (tests only) — BFS to confirm each level can be reached, and an exact smallest-program search that proves each World 4 level needs `If wall ahead` and that its par cannot be beaten.
 - `ui/ProgramEditor.js` — tap a palette block to append, drag to reorder, tap ✖ to remove; nested area for Repeat.
 - `scenes/PuzzleScene.js` — grid render, robot sprite rotation, trace playback.
 
@@ -885,7 +894,7 @@ The child plans a robot's route with command blocks (forward, turn, repeat), pre
 
 **Edge cases**
 
-- Infinite or huge programs (nested repeats) hit the 200-step cap with the message "Too many steps!".
+- Infinite or huge programs (nested repeats) hit the 200-step cap with the message "Too many steps!". Looks count as steps; Repeats that hold nothing are skipped, however deeply they are nested.
 - Running with an empty program shows "Add some blocks first".
 - Editing is locked while running; Reset stops playback.
 
@@ -893,11 +902,12 @@ The child plans a robot's route with command blocks (forward, turn, repeat), pre
 
 - [ ] Interpreter unit-tested: turns, walls, edges, nested repeats, functions, step cap
 - [ ] Every level in `levels.json` is solvable within `maxBlocks` (solver test)
+- [ ] No World 4 level can be finished without `If wall ahead`, and no program smaller than its par finishes it (solver test)
 - [ ] Active block highlights in sync with robot movement
 - [ ] Stars and unlocked levels persist across reloads
 - [ ] Program can be built with keyboard only
 
-**Stretch ideas:** level editor that saves to JSON; `If wall ahead` conditional block for World 4.
+**Stretch ideas:** level editor that saves to JSON.
 
 ## Game 9 — Pattern Detective (`pattern-detective`)
 
@@ -964,7 +974,15 @@ The child is a detective solving "cases": each case is a sequence of shapes, col
 - [ ] Results show rank badge by stars
 - [ ] Grid cases are laid out as rows and columns in 2D and 3D, and each place is named by its row and column
 
-**Stretch ideas:** "Make your own pattern" for a friend to solve. (Done: the 3 × 3 grid patterns, above.)
+**Make a pattern for a friend**
+
+- From the menu the child builds a pattern: a repeating part of two or three shapes that are not all alike, shown in six places, or five numbers that add, take away or double, all within 0 to 200.
+- The child chooses the place to hide. One whole repeating part, or the two numbers a doubling needs, stays in front of the gap.
+- A "pass it to your friend" screen comes between, which shows nothing of the pattern.
+- The friend solves it like any case (2D or 3D, four cards, the hint for that kind of pattern). Nothing is counted or saved; the ways on are "Make one back" and the menu.
+- Acceptance: whatever the child can build has exactly one right answer among the cards.
+
+**Stretch ideas:** none left. ("Make your own pattern" for a friend and the 3 × 3 grid patterns are built, above.)
 
 ## Game 10 — Lights Out (`lights-out`)
 

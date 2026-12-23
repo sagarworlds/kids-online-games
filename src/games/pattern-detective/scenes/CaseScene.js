@@ -1,11 +1,10 @@
 import { DetectiveScene } from './DetectiveScene.js';
 import { el } from '../../../engine/utils/dom.js';
 import { GameError } from '../../../engine/utils/errors.js';
-import { createButton } from '../../../engine/ui/Button.js';
 import { createHud } from '../../../engine/ui/Hud.js';
-import { CASES_PER_ROUND } from '../logic/levels.js';
 import { same } from '../logic/equality.js';
 import { createItemView, describeItem } from '../ui/ItemView.js';
+import { caseFrame } from './caseFrame.js';
 
 /** One case: look at the sequence, work out the rule, and pick what goes in the gap. */
 export class CaseScene extends DetectiveScene {
@@ -25,6 +24,7 @@ export class CaseScene extends DetectiveScene {
   #afterEl = null;
   #announcer = null;
   #view = null;
+  #frame = null;
   #offs = [];
 
   /** @param {import('./DetectiveScene.js').Round} round */
@@ -82,13 +82,13 @@ export class CaseScene extends DetectiveScene {
   #buildDom() {
     const { services, round } = this;
     const puzzle = this.#puzzle;
+    this.#frame = caseFrame(round, this.routes);
     this.#hud = createHud({
       homeHref: services.game.homeHref, title: services.game.title,
-      stats: [{ id: 'case', label: 'Case' }, { id: 'clean', label: 'First try' }],
+      stats: this.#frame.stats.map(({ id, label }) => ({ id, label })),
       onSettings: () => services.openSettings(),
     });
-    this.#hud.setStat('case', `${round.index + 1}/${CASES_PER_ROUND}`);
-    this.#hud.setStat('clean', round.results.filter((r) => r.firstTry).length);
+    for (const { id, value } of this.#frame.stats) this.#hud.setStat(id, value);
 
     // The pattern: each item in a cell. A row of items has a small gap between cells where a hint can write the jump (+4, ×2); a grid has none.
     const grid = puzzle.columns !== undefined;
@@ -116,8 +116,8 @@ export class CaseScene extends DetectiveScene {
     this.#stampEl.hidden = true;
     this.#ruleEl = el('p', { class: 'case__rule' });
     this.#ruleEl.hidden = true;
-    const file = el('section', { class: 'file', attrs: { 'aria-label': `Case ${round.index + 1}` } },
-      el('h2', { class: 'file__title', text: `Case file #${round.index + 1}` }), strip, this.#stampEl, this.#ruleEl);
+    const file = el('section', { class: 'file', attrs: { 'aria-label': this.#frame.heading } },
+      el('h2', { class: 'file__title', text: this.#frame.heading }), strip, this.#stampEl, this.#ruleEl);
 
     this.#magnifier = el('span', { class: 'magnifier', text: '🔍', attrs: { 'aria-hidden': 'true' } });
     this.#hintEl = el('p', { class: 'case__hint' });
@@ -192,7 +192,7 @@ export class CaseScene extends DetectiveScene {
   }
 
   #onSolved(index) {
-    const { services, round } = this;
+    const { services } = this;
     const puzzle = this.#puzzle;
     this.#solved = true;
     services.audio.play(this.#wrongPicks === 0 ? 'cheer' : 'ding');
@@ -211,17 +211,8 @@ export class CaseScene extends DetectiveScene {
     this.#view?.solve?.(puzzle.answer);
     this.#announce(`Solved! ${puzzle.ruleText}`);
 
-    const last = round.index + 1 >= round.puzzles.length;
-    const result = { type: puzzle.type, firstTry: this.#wrongPicks === 0, wrongPicks: this.#wrongPicks };
-    const next = createButton({
-      label: last ? 'See results' : 'Next case', icon: '▶', variant: 'primary', big: true,
-      onClick: () => {
-        const nextRound = { ...round, index: round.index + 1, results: [...round.results, result] };
-        if (last) this.routes.results(nextRound);
-        else this.routes.play(nextRound);
-      },
-    });
-    this.#afterEl.append(next);
-    next.focus();
+    const actions = this.#frame.actions({ type: puzzle.type, firstTry: this.#wrongPicks === 0, wrongPicks: this.#wrongPicks });
+    this.#afterEl.append(...actions);
+    actions[0].focus();
   }
 }

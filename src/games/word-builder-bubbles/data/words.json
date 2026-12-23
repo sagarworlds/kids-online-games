@@ -1268,6 +1268,539 @@
      "clue": "A person who travels in a vehicle but does not drive it."
     }
    ]
+  },
+  {
+   "id": "hindi",
+   "name": "Hindi",
+   "icon": "📖",
+   "script": "devanagari",
+   "words": [
+    {
+     "word": "सेब",
+     "emoji": "🍎",
+     "clue": "Apple"
+    },
+    {
+     "word": "केला",
+     "emoji": "🍌",
+     "clue": "Banana"
+    },
+    {
+     "word": "आम",
+     "emoji": "🥭",
+     "clue": "Mango"
+    },
+    {
+     "word": "अंगूर",
+     "emoji": "🍇",
+     "clue": "Grapes"
+    },
+    {
+     "word": "संतरा",
+     "emoji": "🍊",
+     "clue": "Orange"
+    },
+    {
+     "word": "नाशपाती",
+     "emoji": "🍐",
+     "clue": "Pear"
+    },
+    {
+     "word": "तरबूज़",
+     "emoji": "🍉",
+     "clue": "Watermelon"
+    },
+    {
+     "word": "नारियल",
+     "emoji": "🥥",
+     "clue": "Coconut"
+    },
+    {
+     "word": "अनानास",
+     "emoji": "🍍",
+     "clue": "Pineapple"
+    },
+    {
+     "word": "नींबू",
+     "emoji": "🍋",
+     "clue": "Lemon"
+    },
+    {
+     "word": "चेरी",
+     "emoji": "🍒",
+     "clue": "Cherry"
+    },
+    {
+     "word": "आड़ू",
+     "emoji": "🍑",
+     "clue": "Peach"
+    },
+    {
+     "word": "खरबूज़ा",
+     "emoji": "🍈",
+     "clue": "Melon"
+    },
+    {
+     "word": "कुत्ता",
+     "emoji": "🐶",
+     "clue": "Dog"
+    },
+    {
+     "word": "बिल्ली",
+     "emoji": "🐱",
+     "clue": "Cat"
+    },
+    {
+     "word": "गाय",
+     "emoji": "🐮",
+     "clue": "Cow"
+    },
+    {
+     "word": "घोड़ा",
+     "emoji": "🐴",
+     "clue": "Horse"
+    },
+    {
+     "word": "हाथी",
+     "emoji": "🐘",
+     "clue": "Elephant"
+    },
+    {
+     "word": "शेर",
+     "emoji": "🦁",
+     "clue": "Lion"
+    },
+    {
+     "word": "बंदर",
+     "emoji": "🐵",
+     "clue": "Monkey"
+    },
+    {
+     "word": "भालू",
+     "emoji": "🐻",
+     "clue": "Bear"
+    },
+    {
+     "word": "खरगोश",
+     "emoji": "🐰",
+     "clue": "Rabbit"
+    },
+    {
+     "word": "बकरी",
+     "emoji": "🐐",
+     "clue": "Goat"
+    },
+    {
+     "word": "मछली",
+     "emoji": "🐟",
+     "clue": "Fish"
+    },
+    {
+     "word": "चिड़िया",
+     "emoji": "🐦",
+     "clue": "Bird"
+    },
+    {
+     "word": "तोता",
+     "emoji": "🦜",
+     "clue": "Parrot"
+    },
+    {
+     "word": "मोर",
+     "emoji": "🦚",
+     "clue": "Peacock"
+    },
+    {
+     "word": "साँप",
+     "emoji": "🐍",
+     "clue": "Snake"
+    },
+    {
+     "word": "मेंढक",
+     "emoji": "🐸",
+     "clue": "Frog"
+    },
+    {
+     "word": "बाघ",
+     "emoji": "🐯",
+     "clue": "Tiger"
+    },
+    {
+     "word": "ऊँट",
+     "emoji": "🐫",
+     "clue": "Camel"
+    },
+    {
+     "word": "भेड़",
+     "emoji": "🐑",
+     "clue": "Sheep"
+    },
+    {
+     "word": "सूअर",
+     "emoji": "🐷",
+     "clue": "Pig"
+    },
+    {
+     "word": "लाल",
+     "emoji": "🔴",
+     "clue": "Red"
+    },
+    {
+     "word": "नीला",
+     "emoji": "🔵",
+     "clue": "Blue"
+    },
+    {
+     "word": "हरा",
+     "emoji": "🟢",
+     "clue": "Green"
+    },
+    {
+     "word": "पीला",
+     "emoji": "🟡",
+     "clue": "Yellow"
+    },
+    {
+     "word": "काला",
+     "emoji": "⚫",
+     "clue": "Black"
+    },
+    {
+     "word": "सफ़ेद",
+     "emoji": "⚪",
+     "clue": "White"
+    },
+    {
+     "word": "नारंगी",
+     "emoji": "🟠",
+     "clue": "Orange colour"
+    },
+    {
+     "word": "बैंगनी",
+     "emoji": "🟣",
+     "clue": "Purple"
+    },
+    {
+     "word": "गुलाबी",
+     "emoji": "🌸",
+     "clue": "Pink"
+    },
+    {
+     "word": "भूरा",
+     "emoji": "🟤",
+     "clue": "Brown"
+    },
+    {
+     "word": "सुनहरा",
+     "emoji": "⭐",
+     "clue": "Golden"
+    },
+    {
+     "word": "हाथ",
+     "emoji": "✋",
+     "clue": "Hand"
+    },
+    {
+     "word": "पैर",
+     "emoji": "🦶",
+     "clue": "Foot"
+    },
+    {
+     "word": "आँख",
+     "emoji": "👁️",
+     "clue": "Eye"
+    },
+    {
+     "word": "नाक",
+     "emoji": "👃",
+     "clue": "Nose"
+    },
+    {
+     "word": "कान",
+     "emoji": "👂",
+     "clue": "Ear"
+    },
+    {
+     "word": "मुँह",
+     "emoji": "👄",
+     "clue": "Mouth"
+    },
+    {
+     "word": "दाँत",
+     "emoji": "🦷",
+     "clue": "Tooth"
+    },
+    {
+     "word": "उँगली",
+     "emoji": "☝️",
+     "clue": "Finger"
+    },
+    {
+     "word": "जीभ",
+     "emoji": "👅",
+     "clue": "Tongue"
+    },
+    {
+     "word": "पिता",
+     "emoji": "👨",
+     "clue": "Father"
+    },
+    {
+     "word": "भाई",
+     "emoji": "👦",
+     "clue": "Brother"
+    },
+    {
+     "word": "बहन",
+     "emoji": "👧",
+     "clue": "Sister"
+    },
+    {
+     "word": "दादा",
+     "emoji": "👴",
+     "clue": "Grandfather"
+    },
+    {
+     "word": "दादी",
+     "emoji": "👵",
+     "clue": "Grandmother"
+    },
+    {
+     "word": "बच्चा",
+     "emoji": "👶",
+     "clue": "Baby"
+    },
+    {
+     "word": "दोस्त",
+     "emoji": "🤝",
+     "clue": "Friend"
+    },
+    {
+     "word": "एक",
+     "emoji": "1",
+     "clue": "One"
+    },
+    {
+     "word": "तीन",
+     "emoji": "3",
+     "clue": "Three"
+    },
+    {
+     "word": "चार",
+     "emoji": "4",
+     "clue": "Four"
+    },
+    {
+     "word": "पाँच",
+     "emoji": "5",
+     "clue": "Five"
+    },
+    {
+     "word": "छह",
+     "emoji": "6",
+     "clue": "Six"
+    },
+    {
+     "word": "सात",
+     "emoji": "7",
+     "clue": "Seven"
+    },
+    {
+     "word": "आठ",
+     "emoji": "8",
+     "clue": "Eight"
+    },
+    {
+     "word": "दस",
+     "emoji": "10",
+     "clue": "Ten"
+    },
+    {
+     "word": "ग्यारह",
+     "emoji": "11",
+     "clue": "Eleven"
+    },
+    {
+     "word": "बारह",
+     "emoji": "12",
+     "clue": "Twelve"
+    },
+    {
+     "word": "शून्य",
+     "emoji": "0",
+     "clue": "Zero"
+    },
+    {
+     "word": "आलू",
+     "emoji": "🥔",
+     "clue": "Potato"
+    },
+    {
+     "word": "टमाटर",
+     "emoji": "🍅",
+     "clue": "Tomato"
+    },
+    {
+     "word": "गाजर",
+     "emoji": "🥕",
+     "clue": "Carrot"
+    },
+    {
+     "word": "बैंगन",
+     "emoji": "🍆",
+     "clue": "Brinjal"
+    },
+    {
+     "word": "पालक",
+     "emoji": "🥬",
+     "clue": "Spinach"
+    },
+    {
+     "word": "खीरा",
+     "emoji": "🥒",
+     "clue": "Cucumber"
+    },
+    {
+     "word": "मक्का",
+     "emoji": "🌽",
+     "clue": "Corn"
+    },
+    {
+     "word": "मिर्च",
+     "emoji": "🌶️",
+     "clue": "Chilli"
+    },
+    {
+     "word": "सूरज",
+     "emoji": "☀️",
+     "clue": "Sun"
+    },
+    {
+     "word": "चाँद",
+     "emoji": "🌙",
+     "clue": "Moon"
+    },
+    {
+     "word": "तारा",
+     "emoji": "⭐",
+     "clue": "Star"
+    },
+    {
+     "word": "बादल",
+     "emoji": "☁️",
+     "clue": "Cloud"
+    },
+    {
+     "word": "बारिश",
+     "emoji": "🌧️",
+     "clue": "Rain"
+    },
+    {
+     "word": "हवा",
+     "emoji": "💨",
+     "clue": "Wind"
+    },
+    {
+     "word": "पहाड़",
+     "emoji": "⛰️",
+     "clue": "Mountain"
+    },
+    {
+     "word": "पेड़",
+     "emoji": "🌳",
+     "clue": "Tree"
+    },
+    {
+     "word": "फूल",
+     "emoji": "🌸",
+     "clue": "Flower"
+    },
+    {
+     "word": "समुद्र",
+     "emoji": "🌊",
+     "clue": "Sea"
+    },
+    {
+     "word": "आग",
+     "emoji": "🔥",
+     "clue": "Fire"
+    },
+    {
+     "word": "इंद्रधनुष",
+     "emoji": "🌈",
+     "clue": "Rainbow"
+    },
+    {
+     "word": "बिजली",
+     "emoji": "⚡",
+     "clue": "Lightning"
+    },
+    {
+     "word": "चावल",
+     "emoji": "🍚",
+     "clue": "Rice"
+    },
+    {
+     "word": "दूध",
+     "emoji": "🥛",
+     "clue": "Milk"
+    },
+    {
+     "word": "नमक",
+     "emoji": "🧂",
+     "clue": "Salt"
+    },
+    {
+     "word": "अंडा",
+     "emoji": "🥚",
+     "clue": "Egg"
+    },
+    {
+     "word": "चाय",
+     "emoji": "☕",
+     "clue": "Tea"
+    },
+    {
+     "word": "शहद",
+     "emoji": "🍯",
+     "clue": "Honey"
+    },
+    {
+     "word": "दरवाज़ा",
+     "emoji": "🚪",
+     "clue": "Door"
+    },
+    {
+     "word": "पलंग",
+     "emoji": "🛏️",
+     "clue": "Bed"
+    },
+    {
+     "word": "चाबी",
+     "emoji": "🔑",
+     "clue": "Key"
+    },
+    {
+     "word": "झाड़ू",
+     "emoji": "🧹",
+     "clue": "Broom"
+    },
+    {
+     "word": "घड़ी",
+     "emoji": "⏰",
+     "clue": "Clock"
+    },
+    {
+     "word": "चम्मच",
+     "emoji": "🥄",
+     "clue": "Spoon"
+    },
+    {
+     "word": "ताला",
+     "emoji": "🔒",
+     "clue": "Lock"
+    }
+   ]
   }
  ]
 }

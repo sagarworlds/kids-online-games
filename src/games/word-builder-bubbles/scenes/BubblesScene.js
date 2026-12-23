@@ -1,7 +1,7 @@
 import { Scene } from '../../../engine/Scene.js';
 
 /**
- * @typedef {{ word: string, emoji: string, mistakes: number }} WordResult
+ * @typedef {{ word: string, emoji: string, mistakes: number }} WordResult `word` as the pack writes it.
  * @typedef {{
  *   levelId: 'easy'|'medium'|'hard', packId: string,
  *   words: import('../logic/words.js').WordEntry[], index: number, results: WordResult[], hintsLeft: number
