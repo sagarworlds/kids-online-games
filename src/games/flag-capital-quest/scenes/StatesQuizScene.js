@@ -7,6 +7,7 @@ import { ICONS } from '../../../engine/ui/icons.js';
 import { buildStatesRound, questionText } from '../logic/india.js';
 import { TRIP_LENGTH } from '../logic/levels.js';
 import { recordCorrect } from '../logic/progress.js';
+import { fitAnswers } from '../ui/fitAnswers.js';
 
 /**
  * @typedef {{
@@ -23,6 +24,7 @@ export class StatesQuizScene extends QuestScene {
   #progress = null;
   #answered = false;
   #optionEls = [];
+  #optionsEl = null;
   #hud = null;
   #statusEl = null;
   #afterEl = null;
@@ -47,6 +49,11 @@ export class StatesQuizScene extends QuestScene {
     this.#offs = [];
   }
 
+  /** The buttons' width follows the screen, so how much of each name fits is worked out again. (Also called right after `enter`.) */
+  resize() {
+    if (this.#optionsEl) fitAnswers(this.#optionsEl);
+  }
+
   #start(levelId) {
     const questions = buildStatesRound({ states: this.data.states, levelId, progress: this.#progress, rng: this.services.rng });
     return { levelId, questions, index: 0, results: [], startProgress: this.#progress };
@@ -69,11 +76,12 @@ export class StatesQuizScene extends QuestScene {
     this.#statusEl = el('p', { class: 'trip__status', attrs: { role: 'status' } });
     this.#afterEl = el('div', { class: 'trip__after' });
     this.#announcer = el('div', { class: 'sr-only', attrs: { 'aria-live': 'polite' } });
+    this.#optionsEl = el('div', { class: 'trip__options', attrs: { role: 'group', 'aria-label': 'Answers. Keys 1 to 4' } }, ...this.#optionEls);
 
     this.ui.append(this.#hud.el, el('div', { class: 'trip trip--states' },
       el('section', { class: 'trip__ask' }, el('h2', { class: 'trip__prompt', text: questionText(this.#question, this.#state) })),
       el('section', { class: 'trip__answer' },
-        el('div', { class: 'trip__options', attrs: { role: 'group', 'aria-label': 'Answers. Keys 1 to 4' } }, ...this.#optionEls),
+        this.#optionsEl,
         this.#statusEl, this.#afterEl),
       this.#announcer));
   }
