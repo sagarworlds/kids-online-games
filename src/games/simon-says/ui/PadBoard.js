@@ -1,4 +1,4 @@
-import { el } from '../../../engine/utils/dom.js';
+import { el, spaced } from '../../../engine/utils/dom.js';
 
 const SHAPES = {
   circle: '<circle cx="32" cy="32" r="20"/>',
@@ -18,15 +18,17 @@ function lighten(hex, amount) {
 
 /**
  * The pads as big DOM buttons. Each shows its shape and number as well as its colour, and announces all three,
- * so colour-blind players and keyboard players (keys 1-6) can play without relying on colour.
+ * so colour-blind players and keyboard players (keys 1-6) can play without relying on colour. A pad with a `note`
+ * shows and announces it too.
  *
  * @param {{ pads: readonly import('../logic/pads.js').Pad[], onPress: (padId: number) => void }} options
  * @returns {{
  *   el: HTMLElement,
  *   light: (padId: number, on: boolean) => void,
  *   setEnabled: (enabled: boolean) => void,
+ *   hint: (padId: number|null) => void,
  *   button: (padId: number) => HTMLButtonElement|undefined
- * }} `button` gives the button of a pad (the 3D board lays these over its picture).
+ * }} `hint` puts a ring on one pad ("play this next"), or on none; `button` gives the button of a pad (the 3D board lays these over its picture).
  */
 export function createPadBoard({ pads, onPress }) {
   /** @type {Map<number, HTMLButtonElement>} */
@@ -36,13 +38,17 @@ export function createPadBoard({ pads, onPress }) {
   for (const pad of pads) {
     const button = el('button', {
       class: 'pad',
-      attrs: { type: 'button', 'data-pad': pad.id, 'aria-label': `${pad.name} pad, ${pad.shape}, key ${pad.key}` },
+      // The name ends with what is printed on the pad, in the same order, so that saying what one sees finds it (voice control).
+      attrs: { type: 'button', 'data-pad': pad.id, 'aria-label': `${pad.name} pad, ${pad.shape}, key ${pad.key}${pad.note ? `, ${pad.note}` : ''}` },
       style: { '--pad': pad.color, '--pad-soft': lighten(pad.color, 0.55) },
       on: { click: () => onPress(pad.id) },
     },
     // The shape is trusted static SVG markup from the table above, so it is safe to set as HTML.
-    el('span', { class: 'pad__shape', html: `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">${SHAPES[pad.shape]}</svg>` }),
-    el('span', { class: 'pad__key', text: pad.key, attrs: { 'aria-hidden': 'true' } }));
+    ...spaced(
+      el('span', { class: 'pad__shape', html: `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">${SHAPES[pad.shape]}</svg>` }),
+      el('span', { class: 'pad__key', text: pad.key, attrs: { 'aria-hidden': 'true' } }),
+      pad.note ? el('span', { class: 'pad__note', text: pad.note, attrs: { 'aria-hidden': 'true' } }) : null,
+    ));
     buttons.set(pad.id, button);
     root.append(button);
   }
@@ -51,6 +57,9 @@ export function createPadBoard({ pads, onPress }) {
     el: root,
     button: (padId) => buttons.get(padId),
     light: (padId, on) => buttons.get(padId)?.classList.toggle('is-lit', on),
+    hint(padId) {
+      for (const [id, b] of buttons) b.classList.toggle('is-next', id === padId);
+    },
     setEnabled(enabled) {
       root.classList.toggle('is-waiting', !enabled);
       for (const b of buttons.values()) b.setAttribute('aria-disabled', String(!enabled));

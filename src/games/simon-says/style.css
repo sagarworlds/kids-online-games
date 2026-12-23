@@ -24,13 +24,15 @@
 
 .pads { display: grid; gap: 14px; width: min(100%, 480px, 56vh); }
 .pads--4 { grid-template-columns: repeat(2, 1fr); }
-.pads--6 { grid-template-columns: repeat(3, 1fr); width: min(100%, 600px, 70vh); }
+.pads--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 600px, 70vh); }
 .pad {
   position: relative; display: grid; place-items: center; aspect-ratio: 1; min-height: 96px; padding: 0;
   color: var(--ink); background: var(--pad-soft); border: 4px solid var(--ink); border-radius: 24px; cursor: pointer;
   box-shadow: var(--shadow); transition: transform 0.06s ease, box-shadow 0.06s ease;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
+/* Three columns have to fit the narrowest phones, so these pads may be smaller than the four-pad ones (still well over 48px). */
+.pads--6 .pad { min-height: 0; }
 .pad__shape { width: 52%; }
 .pad__shape svg { width: 100%; height: 100%; display: block; fill: #ffffff; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
 .pad__key { position: absolute; left: 12px; top: 8px; font-size: 1.4rem; font-weight: 800; }
@@ -48,12 +50,50 @@
   /* Music Maker's slots only show what was played: they shrink to stay in eight columns beside the pads. */
   .simon .music__slots { gap: 4px; width: 100%; }
   .simon .music__slots .slot { min-width: 0; border-width: 2px; }
+  /* Learn a song has more to show beside the pads (words, cards and three buttons), so its pads take a little less of the width. */
+  .song.simon { column-gap: 12px; row-gap: 6px; }
+  .song.simon > .pads { grid-row: 1 / span 4; width: min(calc((100dvh - 100px) * 1.45), 48vw); }
+  .song .song__notes { gap: 3px; width: 100%; }
+  .song .song__note { min-height: 40px; }
+  .song .song__letter { font-size: 1.05rem; }
+  .song .simon__note { display: none; }
 }
 
 /* Music Maker slots */
 .music__slots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; width: min(100%, 520px); margin: 0; padding: 0; list-style: none; }
 .music__slots .slot { display: grid; place-items: center; aspect-ratio: 1; min-width: 28px; font-weight: 800; border: 3px dashed #b9b09a; border-radius: 10px; }
 .music__slots .slot.is-filled { background: var(--pad); border: 3px solid var(--ink); }
+
+/* ---------- Learn a song ---------- */
+.song__count { margin: 0; font-size: 1.4rem; font-weight: 800; line-height: 1.1; }
+.song__words { margin: 2px 0 0; font-size: 1.25rem; font-weight: 800; }
+.song__notes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; width: min(100%, 520px); margin: 0; padding: 0; list-style: none; }
+.song__note {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; line-height: 1.05;
+  background: var(--surface); border: 3px dashed var(--ink-soft); border-radius: 10px;
+}
+.song__note.is-played { background: var(--pad); border: 3px solid var(--ink); }
+.song__note.is-next { border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--ink); }
+.song__note.is-sounding { transform: scale(1.15); border: 3px solid var(--ink); box-shadow: 0 0 0 4px var(--pad, var(--ink)); }
+.song__letter { font-size: 1.35rem; font-weight: 800; }
+.song__num { font-size: 0.75rem; font-weight: 700; }
+.pad__note { position: absolute; right: 12px; bottom: 6px; font-size: 1.4rem; font-weight: 800; }
+/* "Play this one next": a dashed ring round the pad. */
+.pad.is-next::after { content: ''; position: absolute; inset: -9px; border: 5px dashed var(--ink); border-radius: 30px; pointer-events: none; }
+
+/* Small phones, either way up: the lesson is made compact, with its three buttons in one row, so that they stay on screen. */
+@media (max-width: 360px), (max-height: 500px) {
+  .song__count { font-size: 1.1rem; }
+  .song__words, .song .simon__status { font-size: 1rem; }
+  .song .song__controls { flex-wrap: nowrap; gap: 6px; }
+  .song .song__controls .btn { padding-inline: 8px; font-size: 0.85rem; white-space: nowrap; }
+  .song .song__controls .btn > [aria-hidden] { display: none; }
+  /* Six small pads: the number and the note letter make room for the shape. */
+  .pads--6 .pad__key, .pads--6 .pad__note { font-size: 0.9rem; }
+  .pads--6 .pad__key { left: 8px; top: 4px; }
+  .pads--6 .pad__note { right: 8px; bottom: 4px; }
+  .pads--6 .pad__shape { width: 42%; }
+}
 
 /* ---------- Results ---------- */
 
@@ -80,7 +120,8 @@
   position: absolute; transform: translate(-50%, -50%); aspect-ratio: auto; min-width: 0; min-height: 0;
   background: transparent; border-color: transparent; border-radius: 22px; box-shadow: none; opacity: 1;
 }
-.pads--overlay .pad__shape, .pads--overlay .pad__key { display: none; }
+.pads--overlay .pad__shape, .pads--overlay .pad__key, .pads--overlay .pad__note { display: none; }
+.pads--overlay .pad.is-next::after { border-color: #ffffff; }
 .pads--overlay .pad.is-lit { background: transparent; transform: translate(-50%, -50%); box-shadow: none; }
 .pads--overlay.is-waiting .pad:not(.is-lit) { opacity: 1; }
 .pads--overlay .pad:active { transform: translate(-50%, -50%); }

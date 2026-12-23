@@ -1352,6 +1352,7 @@ Four coloured pads light up and play notes in a growing sequence; the child repe
 | Classic | Sequence grows by one each round |
 | Reverse (Hard) | Repeat the sequence backwards |
 | Music Maker | Free play: tap pads to compose, record up to 16 notes, play back (no score) |
+| Learn a song | "Twinkle, Twinkle" a line at a time on the pads as a scale (C D E F G A); no score (below) |
 
 **Difficulty levels**
 
@@ -1393,7 +1394,9 @@ Four coloured pads light up and play notes in a growing sequence; the child repe
 - [ ] Personal best persists
 - [ ] Playback stops cleanly when leaving the game
 
-**Stretch ideas:** "Twinkle Twinkle" song-learning mode that teaches a melody phrase by phrase; animal sounds pack.
+**Learn a song (built):** "Twinkle, Twinkle, Little Star" on six pads tuned C D E F G A. Each of the six lines is played to the child, who plays it back; a wrong note costs nothing. The level sets the speed and the help: Easy rings the next pad, Medium shows the note cards, Hard is from memory (the ring appears after a wrong note). After the last line the whole song plays.
+
+**Stretch ideas:** an animal sounds pack. (Done: the song-learning mode, above.)
 
 ## Game 16 — Spot the Difference (`spot-the-difference`)
 

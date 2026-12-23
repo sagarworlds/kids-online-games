@@ -184,7 +184,7 @@ test('level table matches the spec', () => {
   assert.deepEqual(LEVEL_IDS.map((id) => [LEVELS[id].startLength, LEVELS[id].pads, LEVELS[id].noteMs]), [[3, 4, 500], [4, 4, 400], [4, 6, 350]]);
   assert.deepEqual(LEVEL_IDS.map((id) => LEVELS[id].timeoutSeconds), [5, 5, 3]);
   assert.deepEqual(LEVEL_IDS.map((id) => LEVELS[id].reverse), [false, false, true], 'Reverse is a Hard mode');
-  assert.deepEqual(MODES.map((m) => m.id), ['classic', 'reverse', 'music']);
+  assert.deepEqual(MODES.map((m) => m.id), ['classic', 'reverse', 'music', 'song']);
   assert.throws(() => getLevel('nope'), { code: 'UNKNOWN_LEVEL' });
   assert.equal(saveKey('hard', 'reverse'), 'hard-reverse');
   assert.equal(saveKey('hard', 'classic'), 'hard');
