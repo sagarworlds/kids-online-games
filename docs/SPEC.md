@@ -974,7 +974,15 @@ The child is a detective solving "cases": each case is a sequence of shapes, col
 - [ ] Results show rank badge by stars
 - [ ] Grid cases are laid out as rows and columns in 2D and 3D, and each place is named by its row and column
 
-**Stretch ideas:** "Make your own pattern" for a friend to solve. (Done: the 3 × 3 grid patterns, above.)
+**Make a pattern for a friend**
+
+- From the menu the child builds a pattern: a repeating part of two or three shapes that are not all alike, shown in six places, or five numbers that add, take away or double, all within 0 to 200.
+- The child chooses the place to hide. One whole repeating part, or the two numbers a doubling needs, stays in front of the gap.
+- A "pass it to your friend" screen comes between, which shows nothing of the pattern.
+- The friend solves it like any case (2D or 3D, four cards, the hint for that kind of pattern). Nothing is counted or saved; the ways on are "Make one back" and the menu.
+- Acceptance: whatever the child can build has exactly one right answer among the cards.
+
+**Stretch ideas:** none left. ("Make your own pattern" for a friend and the 3 × 3 grid patterns are built, above.)
 
 ## Game 10 — Lights Out (`lights-out`)
 

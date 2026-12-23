@@ -16,6 +16,17 @@ comes next from four answer cards.
 Stars: cases solved with the first pick — 9 or more = 3, 6 or more = 2, otherwise 1. The detective **rank** on the results
 screen follows the stars: 1 = **Rookie**, 2 = **Sleuth**, 3 = **Master**.
 
+## Make a pattern for a friend
+
+**Make a pattern for a friend** on the menu lets one child set a case for another.
+
+1. Choose **Shapes** or **Numbers**. Shapes: pick a colour and tap shapes to make a part of two or three that repeats (not all alike). Numbers: **Add**, **Take away** or
+   **Double**, with the first number and the size of the jump.
+2. Press a place to hide it. It is the last one to start with. One whole part (for doubling, two numbers) always stays in front of the gap.
+3. **Give it to a friend**, pass the device over, and the friend presses **I am the friend**. They solve it like any other case, in 2D or 3D. **Make one back** starts again.
+
+A friend's case is not counted: no case number, no stars, nothing saved. The buttons stop at the numbers that keep every item within 0 to 200.
+
 ## The cases
 
 Every case is made by a generator in `logic/generators/`, each one a small file that exports `{ id, levels, generate }`.
@@ -46,7 +57,8 @@ any list of generators.
 - **Fair puzzles.** A test checks that for every number case, the right answer is the *only* number that makes the whole
   sequence follow a simple rule (same jump, jumps taking turns, same ratio), so no case has two defensible answers.
   Repeating patterns always show one full unit before the gap, and each attribute of a two-attribute case can be worked
-  out from items before it.
+  out from items before it. The same is checked for every pattern a child can make for a friend (every part, rule, first
+  number, jump and hidden place).
 - **Plausible wrong cards.** Each case offers one of each kind of natural mistake: a whole step too many or too few, being
   one out, adding the last jump instead of multiplying, the wrong next item in the cycle, the right shape in the wrong
   colour, and so on. The four cards are always different, include the answer once, and stay between 0 and 200.
@@ -61,13 +73,16 @@ any list of generators.
 
 ```
 index.html, main.js, style.css    Page, composition root (routes), styles
-scenes/                           MenuScene, CaseScene, ResultScene (+ DetectiveScene base with routes)
-ui/                               TokenView (SVG shapes with patterns), ItemView, typeNames
+scenes/                           MenuScene, CaseScene, ResultScene, MakerScene, HandoverScene (+ DetectiveScene base with routes);
+                                  caseFrame (what surrounds a case: the case files' or a friend's)
+ui/                               TokenView (SVG shapes with patterns), ItemView, typeNames; for the maker: ShapePanel, NumberPanel,
+                                  Stepper, PatternRow
 logic/                            Pure rules, no DOM (all unit-tested):
   generators/                     One file per kind of case, plus helpers (palette, option builders)
   generatorRegistry.js            Which types each level allows, picking, rounds
   equality.js, puzzle.js          Comparing items, the Puzzle and Hint shapes
   levels.js, scoring.js           Levels, stars, ranks
+  custom.js                       A pattern a child makes: what may be built, why it is not ready, and the case built from it
 ```
 
 ## 3D view

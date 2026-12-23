@@ -6,6 +6,8 @@ import { openScreen } from '../../engine/three/openView.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { CaseScene } from './scenes/CaseScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
+import { MakerScene } from './scenes/MakerScene.js';
+import { HandoverScene } from './scenes/HandoverScene.js';
 
 /** Composition root for Pattern Detective: creates the services and wires the scenes through a `routes` object. */
 function boot() {
@@ -31,6 +33,8 @@ function boot() {
       menu: () => scenes.replace(new MenuScene(services, routes)),
       play,
       results: (round) => scenes.replace(new ResultScene(services, routes), round),
+      make: (draft) => scenes.replace(new MakerScene(services, routes), { draft }),
+      handover: (draft) => scenes.replace(new HandoverScene(services, routes), { draft }),
       view: { supported: view.supported, mode: view.mode, choose: view.choose, fallBack: view.fallBack },
     };
     routes.menu();

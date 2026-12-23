@@ -7,6 +7,7 @@ import { COLORS, COLOR_IDS, SHAPES, numberOptions, tokenOptions, describeToken, 
 import { GENERATORS, generatorsFor, generatePuzzle, generateRound } from '../../src/games/pattern-detective/logic/generatorRegistry.js';
 import { roundStars, rankFor, roundScore, RANKS } from '../../src/games/pattern-detective/logic/scoring.js';
 import { createRng } from '../../src/engine/utils/random.js';
+import { followsSimpleRule } from './rules.js';
 
 const SEEDS = 300;
 const isToken = (x) => typeof x === 'object' && x !== null;
@@ -350,13 +351,6 @@ test('rotation: the arrow turns by the same amount each time, and the four choic
 });
 
 // ---- no ambiguity ------------------------------------------------------------------------------
-
-/** Does a whole sequence follow one of the simple rule families: same jump, jumps that take turns, or same ratio? */
-function followsSimpleRule(seq) {
-  const d = seq.slice(1).map((x, i) => x - seq[i]);
-  if (d.every((x, i) => x === d[i % 2])) return true; // same jump (both parities equal) or jumps taking turns
-  return seq[0] > 0 && seq.every((x, i) => i === 0 || i === seq.length - 1 || seq[i + 1] * seq[i - 1] === x * x);
-}
 
 test('number puzzles are fair: the answer is the only number that makes the sequence follow a simple rule', () => {
   for (const id of ['add', 'subtract', 'multiply', 'alternating', 'missing-middle']) {

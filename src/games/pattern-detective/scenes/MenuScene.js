@@ -47,6 +47,10 @@ export class MenuScene extends DetectiveScene {
         services.audio.play('click');
         this.routes.play({ levelId, puzzles: generateRound(levelId, CASES_PER_ROUND, services.rng), index: 0, results: [] });
       } }),
+      createButton({ label: 'Make a pattern for a friend', icon: '✏️', onClick: () => {
+        services.audio.play('click');
+        this.routes.make();
+      } }),
       el('section', { class: 'menu__best', attrs: { 'aria-label': 'Your best stars' } }, el('h2', { text: 'Your best' }), best)));
   }
 }
