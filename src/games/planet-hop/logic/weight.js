@@ -1,4 +1,5 @@
 import { GameError } from '../../../engine/utils/errors.js';
+import { spokenName } from './spokenName.js';
 
 export const MIN_KG = 10;
 export const MAX_KG = 150;
@@ -51,9 +52,10 @@ export const pullOf = (gravity) => (gravity < 1 ? 'less' : gravity > 1 ? 'more' 
  * @returns {string}
  */
 export function explainWeight(body) {
+  const name = spokenName(body, { startOfSentence: true });
   switch (pullOf(body.gravity)) {
-    case 'less': return `${body.name} pulls on you less than Earth does, so you feel lighter. Your body is exactly the same!`;
-    case 'more': return `${body.name} pulls on you more than Earth does, so you feel heavier. Your body is exactly the same!`;
+    case 'less': return `${name} pulls on you less than Earth does, so you feel lighter. Your body is exactly the same!`;
+    case 'more': return `${name} pulls on you more than Earth does, so you feel heavier. Your body is exactly the same!`;
     default: return 'Here your weight is your normal weight, the one you know from home. Your body is exactly the same everywhere!';
   }
 }
