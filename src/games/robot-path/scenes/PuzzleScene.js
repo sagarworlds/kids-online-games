@@ -12,6 +12,8 @@ import { createProgramEditor } from '../ui/ProgramEditor.js';
 
 /** The robot runs one block every 400 ms, as in the spec. */
 const STEP_SECONDS = 0.4;
+/** A look ahead ("If wall ahead") moves nothing, so it takes half as long. */
+const CHECK_SECONDS = 0.2;
 /**
  * A run that will hit the 200-step cap would take 80 s at normal pace. The first few blocks play at normal
  * speed so the child sees what is happening, then the rest fast-forwards to the "Too many steps!" message.
@@ -176,6 +178,7 @@ export class PuzzleScene extends RobotScene {
     if (this.#celebrating > 0 || this.#playback?.auto) return;
     if (this.#playback) {
       // Already stepping by hand: carry on automatically from here.
+      this.#clearStatus();
       this.#playback.auto = true;
       this.#playback.timer = STEP_SECONDS;
       this.#syncButtons();
@@ -225,6 +228,12 @@ export class PuzzleScene extends RobotScene {
     else if (frame.event === 'pick') audio.play('ding');
     else if (frame.event === 'bump' || frame.event === 'edge') audio.play('thud');
 
+    // Stepping by hand, the answer to "wall ahead?" is worth saying; during Run it would only chatter.
+    if (!pb.auto) {
+      if (frame.event === 'check') this.#setStatus(`Wall ahead: ${frame.blocked ? 'yes' : 'no'}`, 'info');
+      else this.#clearStatus();
+    }
+
     if (pb.index >= pb.frames.length - 1) this.#finish();
   }
 
@@ -271,11 +280,11 @@ export class PuzzleScene extends RobotScene {
     setDisabled(this.#buttons.clear, busy || Boolean(this.#playback));
   }
 
-  /** Seconds between blocks: normal pace, except a doomed runaway program fast-forwards after a few steps. */
+  /** Seconds before the next block: a quicker beat after a look, and a doomed runaway program fast-forwards after a few steps. */
   #stepInterval() {
     const pb = this.#playback;
-    const runaway = pb?.outcome.status === 'too-many-steps' && pb.index >= RUNAWAY_NORMAL_STEPS;
-    return runaway ? RUNAWAY_STEP_SECONDS : STEP_SECONDS;
+    if (pb?.outcome.status === 'too-many-steps' && pb.index >= RUNAWAY_NORMAL_STEPS) return RUNAWAY_STEP_SECONDS;
+    return pb?.frames[pb.index].event === 'check' ? CHECK_SECONDS : STEP_SECONDS;
   }
 
   // -------------------------------------------------------------- loop

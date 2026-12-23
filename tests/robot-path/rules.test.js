@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { starsFor, criteriaFor } from '../../src/games/robot-path/logic/scoring.js';
-import { levelStatus, nextLevelId, worldForLock, summarise } from '../../src/games/robot-path/logic/progress.js';
+import { levelStatus, nextLevelId, worldsForLock, summarise } from '../../src/games/robot-path/logic/progress.js';
 import { describeOutcome, hintAfterFailures } from '../../src/games/robot-path/logic/messages.js';
 import { levelKey } from '../../src/games/robot-path/logic/levels.js';
 
@@ -50,20 +50,31 @@ test('world 2 starts after the last level of world 1', () => {
   assert.equal(levelStatus(levels, 11, { [levelKey(10)]: 2 }), 'open');
 });
 
-test('a difficulty lock plays one world only, and its first level is always open', () => {
-  assert.deepEqual(['easy', 'medium', 'hard', null].map(worldForLock), [1, 2, 3, null]);
-  assert.equal(levelStatus(levels, 11, {}, 2), 'open', 'first level of the locked world');
-  assert.equal(levelStatus(levels, 12, {}, 2), 'locked');
-  assert.equal(levelStatus(levels, 12, { [levelKey(11)]: 1 }, 2), 'open');
-  assert.equal(levelStatus(levels, 3, { [levelKey(2)]: 3 }, 2), 'grown-up-locked');
+test('a difficulty lock plays its own worlds only, and the first level of them is always open', () => {
+  assert.deepEqual(['easy', 'medium', 'hard', null].map(worldsForLock), [[1], [2], [3, 4], null]);
+  assert.equal(levelStatus(levels, 11, {}, [2]), 'open', 'first level of the locked world');
+  assert.equal(levelStatus(levels, 12, {}, [2]), 'locked');
+  assert.equal(levelStatus(levels, 12, { [levelKey(11)]: 1 }, [2]), 'open');
+  assert.equal(levelStatus(levels, 3, { [levelKey(2)]: 3 }, [2]), 'grown-up-locked');
+});
+
+test('"hard" plays Space and Cave: level 21 is open, and level 31 opens after level 30', () => {
+  const all = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, world: Math.floor(i / 10) + 1 }));
+  const hard = worldsForLock('hard');
+  assert.equal(levelStatus(all, 21, {}, hard), 'open');
+  assert.equal(levelStatus(all, 31, {}, hard), 'locked');
+  assert.equal(levelStatus(all, 31, { [levelKey(30)]: 1 }, hard), 'open');
+  assert.equal(levelStatus(all, 11, { [levelKey(10)]: 3 }, hard), 'grown-up-locked');
+  assert.equal(nextLevelId(all, 30, hard), 31);
+  assert.equal(nextLevelId(all, 20, worldsForLock('medium')), null);
 });
 
 test('nextLevelId follows the order, stops at the end and at a locked world\'s edge', () => {
   assert.equal(nextLevelId(levels, 4), 5);
   assert.equal(nextLevelId(levels, 30), null);
   assert.equal(nextLevelId(levels, 10), 11);
-  assert.equal(nextLevelId(levels, 10, 1), null, 'world 1 is locked in, so no level 11');
-  assert.equal(nextLevelId(levels, 11, 2), 12);
+  assert.equal(nextLevelId(levels, 10, [1]), null, 'world 1 is locked in, so no level 11');
+  assert.equal(nextLevelId(levels, 11, [2]), 12);
 });
 
 test('summarise totals stars and completed levels', () => {

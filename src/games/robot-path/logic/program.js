@@ -9,14 +9,21 @@ import { GameError } from '../../../engine/utils/errors.js';
  * keep a simple "current program" value and the logic stays easy to test.
  *
  * Addressing uses ids made of a section and indices:
- * - a *block* id is "main.2" or "main.1.0" (block 0 inside the repeat at index 1) or "f.0";
- * - a *list* id is either a section ("main", "f") or a repeat block's id ("main.1"),
- *   meaning "the blocks inside that repeat".
+ * - a *block* id is "main.2" or "main.1.0" (block 0 inside the container at index 1) or "f.0";
+ * - a *list* id is either a section ("main", "f") or a container block's id ("main.1"),
+ *   meaning "the blocks inside that Repeat or If".
  */
 
 export const MIN_REPEAT = 2;
 export const MAX_REPEAT = 9;
 const SECTIONS = new Set(['main', 'f']);
+/** Blocks that hold other blocks. */
+const CONTAINERS = new Set(['repeat', 'ifWall']);
+
+/** @param {string} type @returns {boolean} Whether a block of this type holds other blocks. */
+export function isContainer(type) {
+  return CONTAINERS.has(type);
+}
 
 /** @returns {Program} */
 export function emptyProgram() {
@@ -29,7 +36,8 @@ export function emptyProgram() {
  * @returns {Command}
  */
 export function makeBlock(type, times = MIN_REPEAT) {
-  return type === 'repeat' ? { type, times, body: [] } : { type };
+  if (type === 'repeat') return { type, times, body: [] };
+  return isContainer(type) ? { type, body: [] } : { type };
 }
 
 const clone = (program) => JSON.parse(JSON.stringify(program));
@@ -84,7 +92,7 @@ function listAt(program, listId) {
   let list = program[section];
   for (const index of indices) {
     const block = list[index];
-    if (!block || block.type !== 'repeat') {
+    if (!block || !isContainer(block.type)) {
       throw new GameError('BAD_ID', `"${listId}" is not a list`, { id: listId });
     }
     list = block.body;
@@ -107,7 +115,7 @@ function assertAllowedHere(block, listId, allowed) {
 /**
  * Adds a block to a list.
  * @param {Program} program
- * @param {string} listId Where to add ("main", "f", or a repeat block's id).
+ * @param {string} listId Where to add ("main", "f", or a container block's id).
  * @param {Command} block
  * @param {{ index?: number, maxBlocks?: number, allowed?: readonly string[] }} [options]
  *   `index` defaults to the end of the list.
@@ -150,7 +158,7 @@ export function removeBlock(program, blockId) {
  * @param {string} targetListId
  * @param {number} index
  * @returns {Program}
- * @throws {GameError} 'BAD_MOVE' when dropping a repeat inside itself, 'NO_RECURSION', or 'BAD_ID'.
+ * @throws {GameError} 'BAD_MOVE' when dropping a block inside itself, 'NO_RECURSION', or 'BAD_ID'.
  */
 export function moveBlock(program, blockId, targetListId, index) {
   if (targetListId === blockId || targetListId.startsWith(`${blockId}.`)) {
@@ -197,9 +205,9 @@ export function getBlock(program, blockId) {
 }
 
 /**
- * Reads a list (a section or a repeat block's body) without copying, for rendering.
+ * Reads a list (a section or a container's body) without copying, for rendering.
  * @param {Program} program
- * @param {string} listId "main", "f", or a repeat block's id.
+ * @param {string} listId "main", "f", or a container block's id.
  * @returns {Command[]}
  */
 export function getList(program, listId) {

@@ -2,9 +2,9 @@ import { AmbientLight, DirectionalLight, Group } from '../../../engine/three/thr
 import { OrbitStage } from '../../../engine/three/OrbitStage.js';
 import { easeInOut } from '../../../engine/three/motionMath.js';
 import { el } from '../../../engine/utils/dom.js';
-import { cellCenter, planStep, poseAt, startPose, chaseCamera, boardDistance, MAP_POLAR } from '../logic/board3d.js';
+import { cellCenter, planStep, poseAt, startPose, yawFor, chaseCamera, boardDistance, MAP_POLAR } from '../logic/board3d.js';
 import { themeFor } from './boardTheme.js';
-import { createFloor, createRock, createBattery, createGem, createRobot } from './boardModels.js';
+import { createFloor, createRock, createBattery, createGem, createRobot, createFeeler } from './boardModels.js';
 
 /**
  * The 3D board for Robot Path: the same grid, rocks, battery, gems and robot as the 2D `BoardView`, seen at an angle the
@@ -89,7 +89,8 @@ export function createBoardView3D({ level, onContextLost }) {
   });
 
   const robot = createRobot(theme, quality);
-  world.add(robot.root);
+  const feeler = createFeeler();
+  world.add(robot.root, feeler);
 
   // ---------------------------------------------------------------------------------- the robot's state
   /** Where the robot stands after the last step it was shown (the end of any motion in progress). */
@@ -141,6 +142,7 @@ export function createBoardView3D({ level, onContextLost }) {
     }
     battery.userData.discharge();
     battery.scale.setScalar(1);
+    feeler.visible = false;
   }
   reset();
 
@@ -180,6 +182,14 @@ export function createBoardView3D({ level, onContextLost }) {
 
     showFrame(frame) {
       finishMotion();
+      // Shown even with less motion turned on: it is what the robot found, not decoration.
+      feeler.visible = false;
+      if (frame.event === 'check') {
+        const at = cellCenter(frame.x, frame.y, level.size);
+        feeler.position.set(at.x, 0, at.z);
+        feeler.rotation.y = yawFor(frame.dir);
+        feeler.userData.show(frame.blocked);
+      }
       const motion = planStep(pose, frame, level.size);
       pose = motion.to;
       if (view.reducedMotion || motion.seconds === 0) {
