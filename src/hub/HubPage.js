@@ -195,7 +195,9 @@ export class HubPage {
     createButton({ label: 'Cancel', onClick: stopEditing }));
 
     input.addEventListener('keydown', (event) => { if (event.key === 'Escape') stopEditing(); });
-    return el('div', { class: 'hub__me hub__me--editing' }, avatar, form, message);
+    // The form takes the greeting's place, and the greeting is the page's only <h1>: without this a screen reader loses the top heading.
+    const heading = el('h1', { class: 'sr-only', text: 'Change your name' });
+    return el('div', { class: 'hub__me hub__me--editing' }, heading, avatar, form, message);
   }
 
   // --------------------------------------------------------------- filters
