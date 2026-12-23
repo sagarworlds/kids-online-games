@@ -116,7 +116,9 @@
 .slot__number { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; width: 24px; height: 24px; font-size: 0.85rem; font-weight: 800; color: var(--ink); background: #fff; border-radius: 50%; }
 .slot__orbit { display: grid; place-items: center; width: 56px; height: 56px; margin-top: 8px; border: 2px dotted rgba(255, 255, 255, 0.5); border-radius: 50%; overflow: visible; }
 @media (min-width: 900px) { .slot { min-height: 112px; } .slot__orbit { width: 72px; height: 72px; margin-top: 14px; } }
-.slot__name { font-size: 0.8rem; font-weight: 800; }
+.slot__name { font-size: clamp(0.6rem, 4.4cqi, 0.8rem); font-weight: 800; }
+/* A planet's name is sized from the block it is in (`cqi`), not from the screen, which in 3D can be much wider than that block. */
+.pool, .orbits, .orbits3d { container-type: inline-size; }
 /* A planet that is in its orbit slowly circles in it (switched off when motion is turned down). */
 .orbiter { display: inline-flex; animation: revolve 9s linear infinite; }
 @keyframes revolve { from { transform: rotate(0deg) translateX(5px) rotate(0deg); } to { transform: rotate(360deg) translateX(5px) rotate(-360deg); } }
@@ -124,10 +126,20 @@
 
 .pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; min-height: 100px; padding: 4px; }
 .tile {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; flex: 0 0 calc(25% - 6px); min-width: 0; min-height: 90px; padding: 4px 2px; font: inherit; font-weight: 800; font-size: 0.9rem; color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; flex: 0 0 calc(25% - 6px); min-width: 0; min-height: 90px; padding: 4px 2px; font: inherit; font-weight: 800; font-size: clamp(0.7rem, 4.4cqi, 0.9rem); color: var(--ink);
   background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow); cursor: grab; -webkit-tap-highlight-color: transparent;
 }
 .tile__art { display: grid; place-items: center; width: 72px; height: 72px; overflow: hidden; }
+/* Phones: less room between and inside the tiles and orbits, so that a planet's picture and name fit a quarter of the screen. */
+@media (max-width: 639px) {
+  .orbits { padding: 6px; }
+  .slots { gap: 3px; }
+  .slot { padding: 4px 0; }
+  .pool { gap: 4px; padding: 4px 0; }
+  .tile { flex-basis: calc(25% - 3px); padding: 4px 0; }
+}
+/* Where a quarter is still too little for "Neptune" (the narrowest phones), three tiles fit in a row. */
+@container (max-width: 320px) { .tile { flex-basis: calc(33.333% - 3px); font-size: 0.8rem; } }
 @media (min-width: 640px) { .tile { flex: none; min-width: 104px; min-height: 104px; } .tile__art { width: 92px; height: 92px; overflow: visible; } }
 .tile:focus-visible { outline: 4px solid var(--primary); outline-offset: 3px; }
 .tile.is-selected { background: #efeaff; outline: 4px solid var(--primary); }
@@ -278,10 +290,10 @@
 .orbits3d { width: 100%; padding: 6px; color: #fff; background: #111a45; border: 3px solid var(--ink); border-radius: 16px; }
 .orbits3d__sun { margin: 0 0 4px; font-size: 0.85rem; font-weight: 800; }
 .orbits3d .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.orbits3d .slot { min-height: 56px; padding: 2px; border-width: 2px; border-radius: 12px; }
+.orbits3d .slot { min-height: 56px; padding: 2px 0; border-width: 2px; border-radius: 12px; }
 .orbits3d .slot__orbit { width: 36px; height: 36px; margin-top: 2px; border-width: 1px; overflow: hidden; }
 .orbits3d .slot__number { top: 2px; left: 2px; width: 20px; height: 20px; font-size: 0.75rem; }
-.orbits3d .slot__name { font-size: 0.7rem; }
+.orbits3d .slot__name { font-size: clamp(0.6rem, 4.6cqi, 0.7rem); }
 
 /* Weigh-in, 3D: a compact card, a scale bar and a grid of places. */
 .weigh3d .weigh__who p { font-size: 1rem; }
