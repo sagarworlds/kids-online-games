@@ -97,6 +97,21 @@ describe('the cards on the board', () => {
     }));
   }
 
+  it('every habitat name fits its card on the menu', TIMEOUT, () => scenario(env, 'food chain place names', { screen: 'phone' }, async ({ page, site }) => {
+    // A habitat card is at least 170px wide; these screens lay the cards out in columns that are barely wider than that.
+    for (const [width, height] of [[390, 844], [568, 320], [768, 1024]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${site.url}${GAME}`);
+      await page.locator('.places .place').first().waitFor();
+      const spilling = await page.locator('.places .place').evaluateAll((places) => places.filter((place) => {
+        const style = getComputedStyle(place);
+        const room = place.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return place.querySelector('.place__name').getBoundingClientRect().width > room + 0.5;
+      }).map((place) => place.querySelector('.place__name').textContent));
+      assert.deepEqual(spilling, [], `at ${width}×${height}`);
+    }
+  }));
+
   it('a long name is shrunk to fit, and fitted again when the board changes shape or size', TIMEOUT, () => scenario(env, 'food chain refit', { screen: 'desktop' }, async ({ page, site }) => {
     await openHabitat(page, site, HABITATS.find((habitat) => habitat.id === 'grassland-easy'));
     const sizeOf = (index) => page.locator('.board .card__name').nth(index).evaluate((name) => parseFloat(getComputedStyle(name).fontSize));

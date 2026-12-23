@@ -15,11 +15,13 @@
 .place {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 10px; font: inherit; color: var(--ink);
   border: 4px solid var(--ink); border-radius: 20px; box-shadow: var(--shadow); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  container-type: inline-size;
 }
 .place:active { transform: translateY(2px); box-shadow: none; }
 .place:focus-visible { outline: 4px solid var(--primary); outline-offset: 3px; }
 .place__icon { font-size: 2.6rem; line-height: 1.1; }
-.place__name { font-size: 1.3rem; font-weight: 800; }
+/* A card can be as narrow as 170px, too little for "Sundarbans" at full size, so the name follows the card's width (`cqi`). */
+.place__name { font-size: clamp(1rem, 14cqi, 1.3rem); font-weight: 800; }
 .place__count { color: var(--ink-soft); font-size: 0.95rem; font-weight: 700; }
 
 /* Each habitat has its own colours, on the menu card and on the board. */
