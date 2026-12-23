@@ -75,7 +75,7 @@ function attemptMutation(mutation, state) {
     const context = { ...base, others: right.filter((o) => o !== target) };
     if (!mutation.canApply(target, context)) continue;
     const result = mutation.apply(target, context);
-    if (!result || !clearOfOthers(result.box, differences)) continue;
+    if (!result || !keptApart(result.box, differences)) continue;
     const objectId = target ? target.id : result.add.id;
     const next = result.add
       ? [...right, result.add]
@@ -89,8 +89,14 @@ function attemptMutation(mutation, state) {
   return null;
 }
 
-/** Is the tap area of a new difference apart from all the ones already made? */
-function clearOfOthers(box, differences) {
+/**
+ * Is the tap area of a new difference apart from all the ones already made? Shared with the puzzle a child makes by hand,
+ * so both kinds of puzzle keep every difference its own clear target.
+ * @param {import('./geometry.js').Box} box
+ * @param {readonly { box: import('./geometry.js').Box }[]} differences
+ * @returns {boolean}
+ */
+export function keptApart(box, differences) {
   const area = hitArea(box, MIN_TAP_PX);
   return differences.every((d) => !boxesOverlap(area, hitArea(d.box, MIN_TAP_PX)));
 }

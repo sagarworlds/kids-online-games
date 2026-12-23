@@ -6,6 +6,9 @@ import { validateTemplates, validateTheme } from './logic/templates.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { PlayScene } from './scenes/PlayScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
+import { MakerScene } from './scenes/MakerScene.js';
+import { HandoverScene } from './scenes/HandoverScene.js';
+import { FriendResultScene } from './scenes/FriendResultScene.js';
 
 /** The themes, in the order the menu shows them. Each is a file in data/themes/. */
 const THEMES = ['park', 'kitchen', 'beach', 'classroom', 'space'];
@@ -27,6 +30,9 @@ async function boot() {
       menu: () => scenes.replace(new MenuScene(services, routes, data)),
       play: (choice) => scenes.replace(new PlayScene(services, routes, data), choice),
       results: (result) => scenes.replace(new ResultScene(services, routes, data), result),
+      make: (draft) => scenes.replace(new MakerScene(services, routes, data), { draft }),
+      handover: (draft) => scenes.replace(new HandoverScene(services, routes, data), { draft }),
+      friendResults: (result) => scenes.replace(new FriendResultScene(services, routes, data), result),
     };
     routes.menu();
     game.start();

@@ -40,6 +40,8 @@ function focusVisible(node) {
 export class PlayScene extends SpotBase {
   #level = null;
   #themeChoice = MIX;
+  /** The puzzle a friend made, if this round is one (then it is the only picture, and nothing about it is saved). */
+  #made = null;
   #themeIds = [];
   #mixStart = 0;
   #round = null;
@@ -69,16 +71,17 @@ export class PlayScene extends SpotBase {
   #noteEl = null;
   #nextButton = null;
 
-  /** @param {import('./SpotBase.js').Choice} choice */
-  enter({ themeId, levelId }) {
+  /** @param {import('./SpotBase.js').Choice & { made?: import('../logic/puzzle.js').Puzzle }} choice */
+  enter({ themeId, levelId, made }) {
     const { services, data } = this;
     this.#level = LEVELS[levelId];
     if (!this.#level) throw new GameError('UNKNOWN_LEVEL', `There is no level "${levelId}"`, { levelId });
     if (themeId !== MIX && !data.themes.has(themeId)) throw new GameError('UNKNOWN_THEME', `There is no theme "${themeId}"`, { themeId });
     this.#themeChoice = themeId;
+    this.#made = made ?? null;
     this.#themeIds = [...data.themes.keys()];
     const seed = Math.floor(services.rng() * 2 ** 32);
-    this.#round = createRound(levelId, seed);
+    this.#round = createRound(levelId, seed, this.#made ? 1 : SCENES_PER_ROUND);
     this.#mixStart = seed % this.#themeIds.length;
 
     this.#buildDom();
@@ -180,10 +183,10 @@ export class PlayScene extends SpotBase {
   #startPicture() {
     const { data } = this;
     const index = this.#round.results.length;
-    const themeId = this.#themeFor(index);
+    const themeId = this.#made?.themeId ?? this.#themeFor(index);
     const theme = data.themes.get(themeId);
     // A failure here (GameError PUZZLE_FAILED after three tries) is not caught: it reaches the error screen with its context logged.
-    this.#puzzle = generatePuzzle({ themeId, levelId: this.#level.id, seed: puzzleSeed(this.#round.seed, index), themes: data.themes, templates: data.templates });
+    this.#puzzle = this.#made ?? generatePuzzle({ themeId, levelId: this.#level.id, seed: puzzleSeed(this.#round.seed, index), themes: data.themes, templates: data.templates });
     this.#play = createPlay(this.#puzzle.differences.length);
     this.#elapsed = 0;
     this.#shownSecond = -1;
@@ -196,8 +199,9 @@ export class PlayScene extends SpotBase {
     this.#progress = createProgressBar({ label: 'Differences found', max: this.#puzzle.differences.length });
     this.#barEl.replaceChildren(this.#progress.el);
     // On a phone the name is hidden to keep the bar on one row (see style.css), so the label says it all.
-    this.#placeEl.replaceChildren(`${theme.icon} `, el('span', { class: 'spot__place-name', text: `${theme.name} · ` }), `${index + 1}/${SCENES_PER_ROUND}`);
-    this.#placeEl.setAttribute('aria-label', `${theme.name}, picture ${index + 1} of ${SCENES_PER_ROUND}`);
+    const place = this.#made ? 'Friend’s puzzle' : `${index + 1}/${this.#round.size}`;
+    this.#placeEl.replaceChildren(`${theme.icon} `, el('span', { class: 'spot__place-name', text: `${theme.name} · ` }), place);
+    this.#placeEl.setAttribute('aria-label', this.#made ? `${theme.name}, a puzzle from your friend` : `${theme.name}, picture ${index + 1} of ${this.#round.size}`);
     this.#nextButton.hidden = true;
     this.#syncFound();
     this.#syncHint();
@@ -209,7 +213,8 @@ export class PlayScene extends SpotBase {
     if (!this.#flow.is('done')) return;
     if (isRoundOver(this.#round)) {
       this.#flow.must('LEAVE'); // a second press of the last Next must not ask for the results twice
-      this.routes.results({ themeId: this.#themeChoice, levelId: this.#level.id, results: this.#round.results });
+      if (this.#made) this.routes.friendResults({ made: this.#made, result: this.#round.results[0] });
+      else this.routes.results({ themeId: this.#themeChoice, levelId: this.#level.id, results: this.#round.results });
       return;
     }
     this.#flow.must('NEXT_PICTURE');

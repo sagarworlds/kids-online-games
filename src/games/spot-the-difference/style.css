@@ -122,3 +122,55 @@
   .mark--miss { animation: none; }
   .spot__pictures { transition: none; }
 }
+
+/* ---------- Make a puzzle ---------- */
+
+.maker { width: min(100%, 820px); margin: 0 auto; padding: 6px 16px 32px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.maker h1 { margin: 4px 0 0; font-size: 2rem; }
+.maker__intro { max-width: 34rem; margin: 0; font-weight: 700; }
+.maker__board, .maker__side { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.maker__places { justify-content: center; }
+.maker__places .chip { position: relative; }
+/* One picture, sized so that the change buttons stay on the screen below it. */
+.maker__picture { width: min(100%, calc((100dvh - 390px) * 1.6)); min-width: min(100%, 360px); }
+.maker__tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.maker__tools .btn { min-width: 0; padding-inline: 8px; font-size: .95rem; }
+.maker__changes { width: min(100%, 560px); margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.maker__changes:empty { display: none; }
+.maker__changes li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 4px 4px 14px; font-weight: 700; background: #fff; border: 3px solid var(--ink); border-radius: 14px; }
+.maker__changes .btn { flex: none; white-space: nowrap; padding-inline: 12px; font-size: .9rem; }
+.maker__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.handover { gap: 14px; }
+
+/* Where something was changed, and (dashed) which thing is chosen. */
+.mark--changed { fill: none; stroke: var(--good); stroke-width: 6; }
+.mark--chosen-halo { fill: none; stroke: #fff; stroke-width: 12; }
+.mark--chosen { fill: none; stroke: var(--primary); stroke-width: 6; stroke-dasharray: 14 10; }
+
+@media (max-width: 479px) {
+  .maker { padding-inline: 12px; }
+  .maker h1 { font-size: 1.6rem; }
+  .maker__tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .maker__tools .btn { padding-inline: 4px; gap: 4px; font-size: .85rem; }
+}
+/* A phone on its side: the places and the picture on the left, the controls beside them. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .maker:not(.handover) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: start; width: 100%; padding-inline: 12px; }
+  /* The top bar already names the game, so the heading and the introduction make way for the buttons (the heading stays for screen readers). */
+  .maker:not(.handover) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .maker:not(.handover) .maker__intro { display: none; }
+  .maker__board { width: min(48vw, calc((100dvh - 130px) * 1.6)); gap: 6px; }
+  .maker__picture { width: 100%; min-width: 0; }
+  /* One row of pictures for the places; their names stay for screen readers. */
+  .maker__places { flex-wrap: nowrap; gap: 6px; }
+  .maker__places .chip { min-width: var(--tap); padding-inline: 0; }
+  .maker__place-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .maker__side { gap: 4px; }
+  /* Three columns: with the longest message above them, two would push the last buttons off a 320 px high screen. */
+  .maker__tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .maker__tools .btn { font-size: .85rem; padding: 2px 4px; line-height: 1.15; }
+  .maker__tools .btn span[aria-hidden] { display: none; }
+  .maker .spot__note { min-height: 0; font-size: .9rem; line-height: 1.2; }
+}

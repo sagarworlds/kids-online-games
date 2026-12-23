@@ -7,7 +7,8 @@ import { launchConfetti } from '../../../engine/ui/Confetti.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { LEVELS, roundKey } from '../logic/levels.js';
 import { roundStars } from '../logic/round.js';
-import { countTypes, formatClock } from '../logic/labels.js';
+import { formatClock } from '../logic/labels.js';
+import { createKindsList } from '../ui/KindsList.js';
 
 /** Results: stars for the round, the time, and which kinds of difference you found. */
 export class ResultScene extends SpotBase {
@@ -21,7 +22,6 @@ export class ResultScene extends SpotBase {
     const praise = praiseFor(stars, services.rng);
     const totalTime = results.reduce((sum, r) => sum + r.elapsed, 0);
     const totalMisses = results.reduce((sum, r) => sum + r.misses, 0);
-    const kinds = countTypes(results.flatMap((r) => r.types));
 
     const rows = results.map((r, i) => el('li', { class: 'pic' },
       el('span', { class: 'pic__name', text: `Picture ${i + 1}` }),
@@ -41,12 +41,7 @@ export class ResultScene extends SpotBase {
         createButton({ label: 'Play again', icon: '🔍', variant: 'primary', big: true, onClick: () => this.routes.play({ themeId, levelId }) }),
         createButton({ label: 'Menu', onClick: () => this.routes.menu() }),
         createButton({ label: 'Home', icon: '🏠', href: services.game.homeHref })),
-      el('section', { class: 'found', attrs: { 'aria-label': 'Kinds of difference you found' } },
-        el('h2', { text: 'What you spotted' }),
-        el('ul', { class: 'found__list' }, ...kinds.map((k) => el('li', { class: 'kind' },
-          el('span', { class: 'kind__icon', text: k.icon, attrs: { 'aria-hidden': 'true' } }),
-          el('span', { class: 'kind__name', text: k.name }),
-          el('span', { class: 'kind__count', text: `× ${k.count}` }))))),
+      createKindsList(results.flatMap((r) => r.types)),
       el('section', { class: 'pics', attrs: { 'aria-label': 'Your pictures' } },
         el('h2', { text: 'Your pictures' }),
         el('ol', { class: 'pics__list' }, ...rows))));

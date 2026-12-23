@@ -8,7 +8,7 @@ import { ICONS } from '../../../engine/ui/icons.js';
 import { createViewSwitch } from '../../../engine/three/ViewToggle.js';
 import { LEVELS, LEVEL_IDS, MODES, starsAtLevel } from '../logic/levels.js';
 
-/** Menu: pick a level and a mode (Classic, Reverse on Hard, or Music Maker). */
+/** Menu: pick a level and a mode (Classic, Reverse on Hard, Music Maker or Learn a song). */
 export class MenuScene extends SimonScene {
   enter() {
     const { services } = this;
@@ -63,6 +63,7 @@ export class MenuScene extends SimonScene {
         services.audio.unlock(); // browsers only start audio after a tap
         services.audio.play('click');
         if (mode === 'music') this.routes.music({ levelId });
+        else if (mode === 'song') this.routes.song({ levelId });
         else this.routes.play({ levelId, mode });
       } }),
       el('section', { class: 'menu__best', attrs: { 'aria-label': 'Your best' } }, el('h2', { text: 'Your best' }), best)));

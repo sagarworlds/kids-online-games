@@ -1354,6 +1354,7 @@ Four coloured pads light up and play notes in a growing sequence; the child repe
 | Classic | Sequence grows by one each round |
 | Reverse (Hard) | Repeat the sequence backwards |
 | Music Maker | Free play: tap pads to compose, record up to 16 notes, play back (no score) |
+| Learn a song | "Twinkle, Twinkle" a line at a time on the pads as a scale (C D E F G A); no score (below) |
 
 **Difficulty levels**
 
@@ -1395,7 +1396,9 @@ Four coloured pads light up and play notes in a growing sequence; the child repe
 - [ ] Personal best persists
 - [ ] Playback stops cleanly when leaving the game
 
-**Stretch ideas:** "Twinkle Twinkle" song-learning mode that teaches a melody phrase by phrase; animal sounds pack.
+**Learn a song (built):** "Twinkle, Twinkle, Little Star" on six pads tuned C D E F G A. Each of the six lines is played to the child, who plays it back; a wrong note costs nothing. The level sets the speed and the help: Easy rings the next pad, Medium shows the note cards, Hard is from memory (the ring appears after a wrong note). After the last line the whole song plays.
+
+**Stretch ideas:** an animal sounds pack. (Done: the song-learning mode, above.)
 
 ## Game 16 — Spot the Difference (`spot-the-difference`)
 
@@ -1465,7 +1468,9 @@ Two scenes sit side by side and the child taps the differences. Scenes are built
 - [ ] Same seed produces the same puzzle (daily puzzle support)
 - [ ] Keyboard: a movable crosshair (arrow keys) and Enter to tap
 
-**Stretch ideas:** "Daily puzzle" with a date-based seed; let the child make a puzzle for a friend by changing objects themselves.
+**Make one for a friend (built):** the child changes things in a picture of a place (tap a thing, or move between things with the arrow keys, then choose new colour, take away, change size, flip, move, turn, or add a thing), 1 to 7 changes that stay as far apart as in a generated puzzle. A handover screen keeps how it was made out of sight, the friend plays that one pair like any picture, and the result shows their time and misses with a "Make one back" button. Nothing about it is saved.
+
+**Stretch ideas:** "Daily puzzle" with a date-based seed. (Done: making a puzzle for a friend, above.)
 
 ## Games added after the original 16
 

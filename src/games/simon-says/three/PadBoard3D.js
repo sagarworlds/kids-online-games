@@ -23,6 +23,7 @@ import { PAD_SIZE, padLayout, boardWidth, gridOf, shapeOutline, lighten, padPose
  *   el: HTMLElement,
  *   light: (padId: number, on: boolean) => void,
  *   setEnabled: (enabled: boolean) => void,
+ *   hint: (padId: number|null) => void,
  *   tick: (dt: number) => void,
  *   draw: () => void,
  *   dispose: () => void
@@ -193,6 +194,8 @@ export function createPadBoard3D({ pads, controls, onPress, onFallBack }) {
       enabled = next;
       controls.setEnabled(next);
     },
+    // The ring is drawn on the pad's button, which lies over the pad in the picture.
+    hint: (padId) => controls.hint(padId),
     tick(dt) {
       if (!view) return;
       view.update(dt);

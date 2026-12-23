@@ -6,6 +6,7 @@ import { openScreen } from '../../engine/three/openView.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { PlayScene } from './scenes/PlayScene.js';
 import { MusicScene } from './scenes/MusicScene.js';
+import { SongScene } from './scenes/SongScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
 
 /** Composition root for Simon Says: creates the services, adds this game's sounds, and wires scenes via `routes`. */
@@ -34,6 +35,7 @@ function boot() {
       menu: () => scenes.replace(new MenuScene(services, routes)),
       play: (params) => open(() => import('./three/Play3DScene.js'), (m) => new m.Play3DScene(services, routes), params, () => scenes.replace(new PlayScene(services, routes), params)),
       music: (params) => open(() => import('./three/Music3DScene.js'), (m) => new m.Music3DScene(services, routes), params, () => scenes.replace(new MusicScene(services, routes), params)),
+      song: (params) => open(() => import('./three/Song3DScene.js'), (m) => new m.Song3DScene(services, routes), params, () => scenes.replace(new SongScene(services, routes), params)),
       results: (params) => scenes.replace(new ResultScene(services, routes), params),
       view: { supported: view.supported, mode: view.mode, choose: view.choose, fallBack: view.fallBack },
     };
