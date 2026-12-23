@@ -137,6 +137,12 @@ describe('Planet Hop: build your own solar system', () => {
     }));
   }
 
+  it('on the smallest sideways phone every planet\'s name is inside its button', TIMEOUT, () => scenario(env, 'builder smallest sideways', { screen: 'landscapePhone', contextOptions: { viewport: { width: 568, height: 320 } } }, async ({ page, site }) => {
+    await openBuilder(page, site);
+    assert.deepEqual(await spilling(page), []);
+    assert.ok(await fitsWidth(page), 'no sideways scrolling');
+  }));
+
   it('on a sideways phone the picture stays in view while the buttons are used', TIMEOUT, () => scenario(env, 'builder sideways', { screen: 'landscapePhone' }, async ({ page, site }) => {
     await openBuilder(page, site);
     await page.getByRole('button', { name: /Real solar system/ }).scrollIntoViewIfNeeded();

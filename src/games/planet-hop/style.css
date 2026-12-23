@@ -77,8 +77,9 @@
   .system { width: 100%; }
   .sandbox__status { font-size: 0.7rem; }
   .sandbox__controls { flex: 1 1 0; min-width: 0; }
-  .sandbox__tools { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .sandbox__tool { flex-direction: column; justify-content: center; min-height: 56px; }
+  .sandbox__tools { grid-template-columns: repeat(5, minmax(0, 1fr)); container-type: inline-size; }
+  /* Five to a row beside the picture: the name follows the panel's width (`cqi`), so "Neptune" stays inside on the smallest sideways phone. */
+  .sandbox__tool { flex-direction: column; justify-content: center; min-height: 56px; padding: 4px 0; font-size: clamp(0.55rem, 3.6cqi, 0.65rem); }
   .sandbox__orbits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
