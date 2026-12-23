@@ -8,6 +8,9 @@ import { parseLevels } from './logic/levels.js';
 import { MapScene } from './scenes/MapScene.js';
 import { PuzzleScene } from './scenes/PuzzleScene.js';
 import { CompleteScene } from './scenes/CompleteScene.js';
+import { EditorScene } from './scenes/EditorScene.js';
+import { HandoverScene } from './scenes/HandoverScene.js';
+import { FriendDoneScene } from './scenes/FriendDoneScene.js';
 
 /**
  * Composition root for Robot Path: creates the services, loads and validates
@@ -40,6 +43,9 @@ async function boot() {
       map: () => scenes.replace(new MapScene(services, routes, data)),
       puzzle,
       complete: (params) => scenes.replace(new CompleteScene(services, routes, data), params),
+      make: (params) => scenes.replace(new EditorScene(services, routes, data), params),
+      handover: (params) => scenes.replace(new HandoverScene(services, routes, data), params),
+      friendDone: (params) => scenes.replace(new FriendDoneScene(services, routes, data), params),
       view: { supported: view.supported, mode: view.mode, choose: view.choose },
       fallBack: (params) => { view.fallBack(); puzzle2d(params); },
     };

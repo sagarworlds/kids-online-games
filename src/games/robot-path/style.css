@@ -182,3 +182,56 @@
 .criteria__mark { font-weight: 800; }
 
 .hud__value svg { width: 1.3em; height: 1.3em; }
+
+/* ---------- Make a level ---------- */
+
+.map__make { display: flex; justify-content: center; margin-top: 8px; }
+.maker-scene { overflow: auto; }
+.maker { width: min(100%, 1000px); margin: 0 auto; padding: 8px 16px 32px; text-align: center; }
+.maker h1 { margin: 4px 0 0; font-size: 2rem; }
+.maker__intro { max-width: 40rem; margin: 0 auto 8px; font-weight: 700; }
+@media (max-width: 420px) { .maker h1 { font-size: 1.6rem; } .maker__intro { font-size: 0.85rem; line-height: 1.3; } }
+.maker__layout { display: grid; gap: 16px; justify-items: center; align-items: start; }
+@media (min-width: 800px) { .maker__layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.maker__column, .maker__panel { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.maker__panel .chips { justify-content: center; }
+.maker__panel .chip { padding-inline: 14px; }
+.maker__column .board__status { width: min(100%, 440px); }
+
+/* The things to put on the board: a toolbar of icons with their words underneath. */
+.maker__tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; width: min(100%, 440px); }
+.maker__tools .chip { flex-direction: column; gap: 0; min-width: 0; padding: 2px; font-size: 0.7rem; line-height: 1.2; border-radius: 12px; }
+@media (max-width: 420px) { .maker__tools { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* The real game board with a button over each square. A square is never under 48px, so the board may need to scroll. */
+.maker__board { position: relative; width: min(100%, 440px); min-width: calc(var(--cells) * 48px + 8px); }
+.maker__cells { position: absolute; inset: 4px; display: flex; flex-direction: column; }
+.maker__row { display: flex; flex: 1; min-height: 0; }
+.maker__cell { display: flex; flex: 1; min-width: 0; }
+.maker__square { flex: 1; min-width: 0; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.maker__square:hover { background: rgba(255, 255, 255, 0.25); }
+/* The ring is drawn inside the square, with white under it so it shows on the dark Space tiles too. */
+.maker__square:focus-visible { outline-offset: -4px; box-shadow: inset 0 0 0 7px #fff; }
+
+.maker__chip-icon { font-size: 1.2rem; }
+.maker__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* A long heading, smaller on a narrow phone so it does not take three lines. */
+.handover h1 { font-size: clamp(1.6rem, 8vw, 2.2rem); }
+
+/* Six squares of 48px need 296px, so a 320px phone gives up some of the margin. */
+@media (max-width: 360px) { .maker { padding-inline: 8px; } }
+
+/* A phone held sideways: the toolbar, the board and the rest side by side, the board no bigger than the screen is tall. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .maker { padding: 4px 8px 16px; }
+  .maker h1, .maker__intro { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .maker__layout { grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+  .maker__column { display: grid; grid-template-columns: auto auto; grid-template-areas: 'tools board' 'status status'; gap: 6px; width: auto; }
+  .maker__tools { grid-area: tools; align-content: start; grid-template-columns: 104px; grid-auto-rows: 48px; gap: 2px; width: auto; }
+  .maker__tools .chip { flex-direction: row; gap: 4px; }
+  .maker__board { grid-area: board; width: min(42vw, calc(100dvh - 130px)); }
+  /* `width: 0` keeps a long message from widening the columns; `min-width` then stretches it across them. */
+  .maker__column .board__status { grid-area: status; width: 0; min-width: 100%; min-height: 0; padding: 2px 8px; font-size: 0.7rem; line-height: 1.2; }
+  .maker__panel { gap: 6px; }
+}

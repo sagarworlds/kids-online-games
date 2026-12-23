@@ -1,4 +1,5 @@
 import { el } from '../engine/utils/dom.js';
+import { createFileChooser, saveTextFile } from '../engine/utils/files.js';
 import { GameError, logError } from '../engine/utils/errors.js';
 import { createButton } from '../engine/ui/Button.js';
 import { confirmDialog } from '../engine/ui/Modal.js';
@@ -10,21 +11,6 @@ import {
 import { SUBJECTS } from './gamesRegistry.js';
 import { summarizeProgress } from './progressSummary.js';
 import { describeTotals } from './progressText.js';
-
-/**
- * Hands a text file to the browser to save, as if it had been downloaded. Nothing is sent anywhere.
- * @param {string} filename
- * @param {string} text
- */
-export function saveTextFile(filename, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const link = el('a', { attrs: { href: url, download: filename, hidden: true } });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // The browser starts the download at once; the address is let go a little later, not while it is still being used.
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 /**
  * What a grown-up is shown before a copy replaces the progress on this device: who it is for, when it was saved and what it holds.
@@ -56,7 +42,6 @@ function describeCopy(backup, games) {
 export function buildBackupSection({ storage, games, onRestored, saveFile = saveTextFile, confirm = confirmDialog, notify = showToast }) {
   const status = el('p', { class: 'backup__status', attrs: { role: 'status' } });
   const problem = el('p', { class: 'message message--bad', attrs: { role: 'alert' } });
-  const chooser = el('input', { attrs: { type: 'file', accept: '.json,application/json', hidden: true, tabindex: -1 } });
   const clearMessages = () => { status.textContent = ''; problem.textContent = ''; };
 
   const save = () => {
@@ -107,18 +92,13 @@ export function buildBackupSection({ storage, games, onRestored, saveFile = save
     }
   };
 
-  chooser.addEventListener('change', () => {
-    const file = chooser.files?.[0];
-    // Cleared so that choosing the same file again (after fixing something) still counts as a choice.
-    chooser.value = '';
-    if (file) restore(file);
-  });
+  const chooser = createFileChooser({ accept: '.json,application/json', onFile: restore });
 
   return el('section', { class: 'field backup' },
     el('h3', { text: 'Back up progress' }),
     el('p', { class: 'backup__about', text: 'Keep the stars and badges in a file, to put them on another tablet or to get them back after the browser is cleared. The file stays with you: nothing is sent anywhere.' }),
     el('div', { class: 'backup__actions' },
       createButton({ label: 'Save a copy', icon: '💾', onClick: save }),
-      createButton({ label: 'Restore from a copy', icon: '📂', onClick: () => chooser.click() })),
-    status, problem, chooser);
+      createButton({ label: 'Restore from a copy', icon: '📂', onClick: chooser.open })),
+    status, problem, chooser.el);
 }

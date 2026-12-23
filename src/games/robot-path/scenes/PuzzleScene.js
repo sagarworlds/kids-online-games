@@ -33,6 +33,8 @@ const TONE_ICON = { good: '✔', bad: '✖', info: 'ℹ' };
  */
 export class PuzzleScene extends RobotScene {
   #level = null;
+  /** Set when this is a made level (see `MadeLevel`), which is not one of the numbered ones and is never saved. */
+  #made = null;
   #board = null;
   #editor = null;
   #hud = null;
@@ -48,18 +50,20 @@ export class PuzzleScene extends RobotScene {
   #completed = false;
   #result = null;
 
-  /** @param {{ levelId: number, resume?: { program: import('../logic/interpreter.js').Program } }} params `resume` brings back the blocks the child had built (used when they switch between the 3D and 2D views). */
-  enter({ levelId, resume }) {
+  /** @param {import('./RobotScene.js').PuzzleParams} params */
+  enter({ levelId, made, resume }) {
     const { services, data } = this;
-    const level = findLevel(data.levels, levelId);
+    const level = made?.level ?? findLevel(data.levels, levelId);
     if (!level) throw new GameError('UNKNOWN_LEVEL', `There is no level ${levelId}`, { levelId });
     this.#level = level;
+    this.#made = made ?? null;
     const { bestStars } = services.rewards.getSave(services.game.slug);
-    const firstTime = (bestStars[levelKey(level.id)] ?? 0) === 0;
+    const firstTime = !made && (bestStars[levelKey(level.id)] ?? 0) === 0;
+    const back = made?.back ? el('div', { class: 'puzzle__back' }, createButton({ label: made.back.label, icon: '✏️', onClick: made.back.onClick })) : null;
 
     this.#hud = createHud({
       homeHref: services.game.homeHref,
-      title: `Level ${level.id}: ${level.title}`,
+      title: made ? made.title : `Level ${level.id}: ${level.title}`,
       stats: [{ id: 'blocks', label: 'Blocks' }, { id: 'par', label: 'Par' }],
       onSettings: () => services.openSettings(),
     });
@@ -88,7 +92,7 @@ export class PuzzleScene extends RobotScene {
     this.ui.classList.add('puzzle-scene');
     this.ui.append(this.#hud.el, this.layout({
       boardEl: this.#board.el, controls, status: this.#statusEl, editorEl: this.#editor.el,
-      tip: firstTime && level.tip ? el('p', { class: 'puzzle__tip' }, el('strong', { text: 'Tip: ' }), level.tip) : null,
+      tip: back ?? (firstTime && level.tip ? el('p', { class: 'puzzle__tip' }, el('strong', { text: 'Tip: ' }), level.tip) : null),
       hint: this.#hintEl,
     }));
     this.#syncCounts();
@@ -296,7 +300,8 @@ export class PuzzleScene extends RobotScene {
       this.#celebrating -= dt;
       if (this.#celebrating <= 0) {
         this.#completed = true;
-        this.routes.complete({ levelId: this.#level.id, result: this.#result });
+        if (this.#made) this.#made.onSolved(this.#result);
+        else this.routes.complete({ levelId: this.#level.id, result: this.#result });
       }
       return;
     }
