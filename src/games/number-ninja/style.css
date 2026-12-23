@@ -114,6 +114,25 @@
   .answer__text { font-size: 1.6rem; }
 }
 
+/* A phone held sideways is too short for the keys under the sky: the sky had no room left and, on the smallest, the bottom row was off the screen.
+   The keys go beside the sky, three rows of digits with Backspace, 0 and Enter in a column of their own. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .play { display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto minmax(0, 1fr); }
+  .play > .hud { grid-column: 1 / -1; }
+  .play__field { grid-area: 2 / 1; }
+  .play__panel { grid-area: 2 / 2; justify-content: safe center; overflow-y: auto; gap: 8px; padding: 8px 12px; border-top: 0; border-left: 4px solid var(--ink); }
+  .pad { grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+  .pad__key:nth-child(n + 10) { grid-column: 4; }
+  .pad__key:nth-child(10) { grid-row: 1; }
+  .pad__key:nth-child(11) { grid-row: 2; }
+  .pad__key:nth-child(12) { grid-row: 3; }
+  .answer { gap: 6px; }
+  .answer__text { min-width: 4.5rem; }
+  .answer__feedback { font-size: 0.85rem; line-height: 1.15; }
+  /* The hint would push the keys down, so it lies over the top of the sky, just under the top bar, for the few seconds it shows. */
+  .play__hint { position: absolute; top: 76px; left: 8px; right: 262px; width: auto; padding: 4px 10px; font-size: 0.85rem; line-height: 1.2; }
+}
+
 .hud__value svg { width: 1.3em; height: 1.3em; }
 /* Five shields would take most of the width of a phone's top bar, pushing the other stats onto more lines. */
 @media (max-width: 479px) { .hud__value svg { width: 1.05em; height: 1.05em; } }

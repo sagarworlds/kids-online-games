@@ -75,6 +75,7 @@ Tests live in `tests/number-ninja/`.
 - Colour is never the only signal: urgent stars carry a "!" badge, the boss star is bigger and says
   "BOSS", wrong answers show ✖ text, right answers show ✔, and cracked shields have a different shape.
 - With `prefers-reduced-motion`, slicing, sparks, shakes and twinkling are turned off.
+- On a phone held sideways the keys go beside the sky, not under it, so the sky keeps the full height (Backspace, 0 and Enter get a column of their own).
 
 ## 3D view
 
@@ -87,7 +88,7 @@ falling and landing, the typing and the number pad, the hints, the scores, the s
   from the star's own outline, fly apart, tip and fade, in a burst of sparks, with "✔ +10" floating up. A star that lands cracks a shield and its
   answer shows on a plate for a moment ("✖ 7 + 9 = 16"), with a small red burst.
 - **The camera is fixed.** A falling game must not be turned away from the child, so there is no turning or zooming here (unlike the other 3D versions);
-  the 3D is in the stars. The sky fills the same box the flat sky does (between the header and the answer panel) and takes no taps: the game is
+  the 3D is in the stars. The sky fills the same box the flat sky does (above the answer panel, or beside it on a sideways phone) and takes no taps: the game is
   played with the keys and the number pad, as before.
 - **Everything the picture shows is in the page too**: the list of stars for screen readers, the live announcements ("Correct! Plus 10 points", "A star
   landed. 7 + 9 = 16"), the answer box and the hints. "Ready…" and "Go!" are drawn in the sky.

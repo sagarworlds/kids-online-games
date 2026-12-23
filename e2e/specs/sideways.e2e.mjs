@@ -1,10 +1,12 @@
 // The games whose play area needs the whole height at once, on a phone turned on its side (667x375 and the smaller 568x320). That every control of
 // every game can be reached is checked in phones.e2e.mjs; this looks at what that cannot see: pictures shrunk to thumbnails, bubbles that drift off
-// the screen, pads that light up out of sight, carriages hidden under buttons, words sticking out of a button squeezed too narrow.
+// the screen, pads that light up out of sight, carriages hidden under buttons, words sticking out of a button squeezed too narrow, a sky squeezed to
+// nothing, and 3D controls left a strip too short to hold them.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { launchBrowser } from '../support/browser.mjs';
 import { switchView } from '../support/flow.mjs';
+import { GAMES } from '../support/games.mjs';
 import { placesOnScreen, unreachableControls } from '../support/reach.mjs';
 import { scenario } from '../support/scenario.mjs';
 import { startSite } from '../support/site.mjs';
@@ -188,6 +190,41 @@ const CHECKS = [
       assert.equal(hidden, 0, 'the picture hint covers no slot of the track');
     },
   },
+  {
+    title: 'Number Ninja keeps a tall sky beside its keys, and every key is on screen, flat and in 3D',
+    async run(page, site) {
+      for (const view of ['2d', '3d']) {
+        await open(page, site, 'number-ninja');
+        await switchView(page, view);
+        await button(page, /Start/).click();
+        await page.locator('.pad__key').first().waitFor();
+        await assertAllOnScreen(page, '.pad__key', 12, 48);
+        assert.deepEqual(await unreachableControls(page), []);
+        const sky = await page.locator('.play__field').boundingBox();
+        const keys = await page.locator('.play__panel').boundingBox();
+        assert.ok(sky.height >= 200, `${view}: the sky is ${Math.round(sky.height)}px tall`);
+        assert.ok(sky.x + sky.width <= keys.x + 1, `${view}: the keys are beside the sky`);
+      }
+    },
+  },
+  // Every game that uses the shared 3D screen layout (src/engine/ui/ui.css); Sentence Train's own case is above.
+  ...['lights-out', 'robot-path', 'plant-grower', 'pizza-fractions', 'planet-hop', 'pattern-detective', 'simon-says'].map((slug) => ({
+    title: `${slug} in 3D has its controls beside the picture, in a panel tall enough to use`,
+    async run(page, site) {
+      const game = GAMES.find((entry) => entry.slug === slug);
+      await page.goto(`${site.url}/src/games/${slug}/index.html`);
+      await page.locator(game.menu).first().waitFor();
+      await switchView(page, '3d');
+      await game.start(page, { mode: '3d', touch: true });
+      await page.locator('.scene3d__panel').waitFor();
+      const stage = await page.locator('.scene3d__stage').boundingBox();
+      const panel = await page.locator('.scene3d__panel').boundingBox();
+      assert.ok(stage.x + stage.width <= panel.x + 1, 'the panel is beside the picture');
+      assert.ok(panel.height >= 200, `the panel is ${Math.round(panel.height)}px tall`);
+      // Lights Out has only three controls, so all of them can be in sight at once.
+      if (slug === 'lights-out') await assertAllOnScreen(page, '.scene3d__panel .btn', 3, 48);
+    },
+  })),
 ];
 
 describe('a phone on its side', () => {

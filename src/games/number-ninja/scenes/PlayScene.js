@@ -65,6 +65,8 @@ export class PlayScene extends NinjaScene {
   // geometry (CSS px)
   #width = 0;
   #height = 0;
+  #skyLeft = 0;
+  #skyWidth = 0;
   #fieldTop = 0;
   #groundY = 0;
   #sinceMeasure = 0;
@@ -90,6 +92,7 @@ export class PlayScene extends NinjaScene {
 
   // DOM
   #hud = null;
+  #field = null;
   #panel = null;
   #answerRow = null;
   #answerEl = null;
@@ -188,6 +191,7 @@ export class PlayScene extends NinjaScene {
     this.#pauseEl.hidden = true;
 
     const field = el('div', { class: 'play__field' }, this.#bannerEl, this.#pauseEl);
+    this.#field = field;
     // The 3D sky, if there is one, lies under the banner and the pause card, over the game canvas that the flat sky is drawn on.
     this.#view = this.createView({ lanes: this.#lanes });
     if (this.#view) field.prepend(this.#view.el);
@@ -435,18 +439,21 @@ export class PlayScene extends NinjaScene {
     if (this.#hintTtl > 0 && (this.#hintTtl -= dt) <= 0) this.#hintEl.hidden = true;
   }
 
-  /** Reads the layout: stars fall between the bottom of the HUD and the top of the answer panel. */
+  /** Reads the layout: stars fall inside the sky's box, which is above the answer panel, or beside it on a phone held sideways. */
   #measure() {
     this.#sinceMeasure = 0;
-    if (!this.#hud) return;
-    this.#fieldTop = this.#hud.el.offsetHeight;
-    this.#groundY = this.#panel.offsetTop || this.#height * 0.6;
+    if (!this.#field) return;
+    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = this.#field;
+    this.#skyLeft = offsetLeft;
+    this.#skyWidth = offsetWidth || this.#width;
+    this.#fieldTop = offsetTop;
+    this.#groundY = offsetHeight ? offsetTop + offsetHeight : this.#height * 0.6;
   }
 
   // ------------------------------------------------------------- drawing
 
   #starRadius(problem) {
-    const r = clamp(this.#width * 0.04, 22, 32);
+    const r = clamp(this.#skyWidth * 0.04, 22, 32);
     if (!problem?.boss) return r;
     // The boss is bigger, as far as a short screen leaves room for it above its sum.
     return clamp((this.#groundY - this.#fieldTop - PLATE_HEIGHT) / 2, r, r * BOSS_SCALE);
@@ -462,7 +469,7 @@ export class PlayScene extends NinjaScene {
     const r = this.#starRadius(problem);
     const top = this.#fieldTop + r + 8;
     const landed = this.#groundY - 8 - PLATE_HEIGHT - 8 - r;
-    return { x: problem.x * this.#width, y: top + problem.y * Math.max(0, landed - top) };
+    return { x: this.#skyLeft + problem.x * this.#skyWidth, y: top + problem.y * Math.max(0, landed - top) };
   }
 
   #addHitEffects(pos, points) {
@@ -518,15 +525,15 @@ export class PlayScene extends NinjaScene {
     ctx.globalAlpha = 0.3;
     ctx.fillStyle = '#fff3c4';
     ctx.beginPath();
-    ctx.arc(w - 70, this.#fieldTop + 56, 26, 0, Math.PI * 2);
+    ctx.arc(this.#skyLeft + this.#skyWidth - 70, this.#fieldTop + 56, 26, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
 
     // Dojo floor
     ctx.fillStyle = '#2c6e49';
-    ctx.fillRect(0, this.#groundY - 14, w, 14);
+    ctx.fillRect(this.#skyLeft, this.#groundY - 14, this.#skyWidth, 14);
     ctx.fillStyle = INK;
-    ctx.fillRect(0, this.#groundY - 14, w, 3);
+    ctx.fillRect(this.#skyLeft, this.#groundY - 14, this.#skyWidth, 3);
   }
 
   #drawFalling(ctx, problem) {
@@ -559,7 +566,7 @@ export class PlayScene extends NinjaScene {
 
   /** The label under a star: white plate, dark text, 32 px (smaller only if the lane is narrow). `wide`: the boss is alone, so it has the whole sky. */
   #drawPlate(ctx, cx, cy, text, { urgent = false, bad = false, wide = false } = {}) {
-    const maxWidth = wide ? this.#width - 8 : this.#width / this.#lanes - 8;
+    const maxWidth = wide ? this.#skyWidth - 8 : this.#skyWidth / this.#lanes - 8;
     let size = 32;
     ctx.font = `700 ${size}px ${FONT}`;
     while (size > 20 && ctx.measureText(text).width + 28 > Math.max(maxWidth, 120)) {
@@ -567,7 +574,7 @@ export class PlayScene extends NinjaScene {
       ctx.font = `700 ${size}px ${FONT}`;
     }
     const w = ctx.measureText(text).width + 28;
-    const x = clamp(cx, w / 2 + 4, this.#width - w / 2 - 4);
+    const x = clamp(cx, this.#skyLeft + w / 2 + 4, this.#skyLeft + this.#skyWidth - w / 2 - 4);
 
     ctx.beginPath();
     ctx.roundRect(x - w / 2, cy - PLATE_HEIGHT / 2, w, PLATE_HEIGHT, 14);
@@ -648,8 +655,8 @@ export class PlayScene extends NinjaScene {
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'round';
     const y = this.#fieldTop + (this.#groundY - this.#fieldTop) / 2;
-    ctx.strokeText(text, this.#width / 2, y);
+    ctx.strokeText(text, this.#skyLeft + this.#skyWidth / 2, y);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(text, this.#width / 2, y);
+    ctx.fillText(text, this.#skyLeft + this.#skyWidth / 2, y);
   }
 }
