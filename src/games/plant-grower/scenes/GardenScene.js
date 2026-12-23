@@ -8,13 +8,13 @@ import { createProgressBar } from '../../../engine/ui/ProgressBar.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { LEVELS } from '../logic/levels.js';
 import { createWeather, WEATHER } from '../logic/weather.js';
-import { createPlant, nextDay, effectiveInputs, isFinished, DAYS, GROW_AT } from '../logic/simulation.js';
-import { diagnose, worstNeed, problemFor, NEED_LABELS } from '../logic/messages.js';
-import { createPlantArt } from '../ui/PlantArt.js';
+import { createPlant, nextDay, isFinished, DAYS } from '../logic/simulation.js';
+import { diagnose, worstNeed, problemFor, NEED_LABELS, NEED_ICONS } from '../logic/messages.js';
+import { NEEDS } from '../logic/plants.js';
+import { createPlantArt, plantLook, healthFace } from '../ui/PlantArt.js';
 import { createNeedSlider } from '../ui/NeedSlider.js';
+import { fillWeatherBanner, weatherEffect } from '../ui/WeatherNote.js';
 
-const NEED_ICONS = Object.freeze({ water: '💧', sun: '☀️', food: '🌱' });
-const NEEDS = Object.freeze(['water', 'sun', 'food']);
 /** What a score looks like on the day card: a tick, a half circle and a cross, so it is not only a colour. */
 const SCORE_MARKS = Object.freeze({ 1: { icon: ICONS.check, text: 'just right' }, 0.5: { icon: '◐', text: 'close' }, 0: { icon: ICONS.cross, text: 'off' } });
 
@@ -144,16 +144,13 @@ export class GardenScene extends PlantScene {
   }
 
   /** The state of the plant as the picture should show it: how it feels, and (if the level allows) what bothers it. */
-  #look(log, showProblem) {
-    const mood = log ? (log.wilting ? 'wilting' : log.health >= GROW_AT ? 'happy' : 'ok') : 'happy';
-    const problem = log && showProblem ? problemFor(worstNeed(diagnose(log.effective, this.#plant, log.scores))) : null;
-    return { stage: this.#state.stage, mood, problem: problem && problem.id !== 'happy' ? problem.id : null };
+  #look(log) {
+    return plantLook(this.#plant, this.#state.stage, log, this.#config.hints !== 'none');
   }
 
   #showHealth() {
     this.#meter.set(this.#state.health);
-    const face = this.#state.health >= GROW_AT ? '😀' : this.#state.health >= 30 ? '😐' : '😟';
-    this.#healthEl.textContent = `${face} Health ${this.#state.health} out of 100`;
+    this.#healthEl.textContent = `${healthFace(this.#state.health)} Health ${this.#state.health} out of 100`;
   }
 
   // ------------------------------------------------------------------ morning
@@ -162,11 +159,7 @@ export class GardenScene extends PlantScene {
     const day = this.#state.day + 1;
     const weather = WEATHER[this.#weather[day - 1]];
     this.#hud.setStat('day', `${day}/${DAYS}`);
-    // The weather comes first, before the sliders are touched, so the child can plan for it.
-    this.#bannerEl.className = `weatherbar weatherbar--${this.#weather[day - 1]}`;
-    this.#bannerEl.replaceChildren(
-      el('span', { class: 'weatherbar__icon', text: weather.icon, attrs: { 'aria-hidden': 'true' } }),
-      el('span', {}, el('strong', { text: `Day ${day} of ${DAYS}: ${weather.label}.` }), ` ${weather.effect}`));
+    fillWeatherBanner(this.#bannerEl, day, this.#weather[day - 1]);
     // A flat picture sits in a box that takes the sky's colour; a 3D picture draws its own sky and is told the weather instead.
     if (this.#stageEl) this.#stageEl.className = `garden__stage weather--${this.#weather[day - 1]}`;
     this.#art.setWeather?.(this.#weather[day - 1]);
@@ -174,7 +167,7 @@ export class GardenScene extends PlantScene {
     this.#controlsEl.hidden = false;
     for (const need of NEEDS) { this.#sliders[need].setValue(this.#inputs[need]); this.#sliders[need].setDisabled(false); }
     this.#bubbleEl.hidden = true;
-    this.#art.update(this.#look(this.#state.history.at(-1) ?? null, this.#config.hints !== 'none'));
+    this.#art.update(this.#look(this.#state.history.at(-1) ?? null));
     this.#showHealth();
     this.#syncEffect();
     this.#nextButton.replaceWith(this.#nextButton = createButton({ label: 'Next day', icon: '🌙', variant: 'primary', big: true, onClick: () => this.#liveDay() }));
@@ -184,9 +177,7 @@ export class GardenScene extends PlantScene {
   /** Under the sliders: what the plant will really get once the weather has had its say. */
   #syncEffect() {
     const kind = this.#weather[this.#state.day];
-    if (kind === undefined || kind === 'sunny') { this.#effectEl.textContent = ''; return; }
-    const e = effectiveInputs(this.#inputs, kind);
-    this.#effectEl.textContent = `Because ${WEATHER[kind].because}, your plant will get: water ${e.water}, sunlight ${e.sun}, fertiliser ${e.food}.`;
+    this.#effectEl.textContent = kind === undefined ? '' : weatherEffect(this.#inputs, kind);
   }
 
   // ---------------------------------------------------------------- the day
@@ -197,9 +188,8 @@ export class GardenScene extends PlantScene {
     this.#state = state;
     for (const need of NEEDS) this.#sliders[need].setDisabled(true);
 
-    const showProblem = this.#config.hints !== 'none';
     const problem = problemFor(worstNeed(diagnose(log.effective, this.#plant, log.scores)));
-    this.#art.update(this.#look(log, showProblem));
+    this.#art.update(this.#look(log));
     this.#art.playDay?.();
     this.#showHealth();
     if (this.#config.hints !== 'none') {

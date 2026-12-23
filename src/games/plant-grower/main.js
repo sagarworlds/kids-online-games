@@ -8,6 +8,8 @@ import { validatePlants } from './logic/plants.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { GardenScene } from './scenes/GardenScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
+import { TrioScene } from './scenes/TrioScene.js';
+import { TrioResultScene } from './scenes/TrioResultScene.js';
 
 /** Composition root for Plant Grower: services, validated data, and the scenes wired through a `routes` object. */
 async function boot() {
@@ -36,6 +38,8 @@ async function boot() {
       menu: () => scenes.replace(new MenuScene(services, routes, data)),
       play,
       results: (result) => scenes.replace(new ResultScene(services, routes, data), result),
+      trio: (choice) => scenes.replace(new TrioScene(services, routes, data), choice),
+      trioResults: (result) => scenes.replace(new TrioResultScene(services, routes, data), result),
       view: { supported: view.supported, mode: view.mode, choose: view.choose, fallBack: view.fallBack },
     };
     routes.menu();

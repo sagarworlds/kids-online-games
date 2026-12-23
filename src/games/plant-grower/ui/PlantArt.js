@@ -1,4 +1,6 @@
 import { svgEl } from '../../../engine/utils/dom.js';
+import { GROW_AT, WILT_BELOW } from '../logic/simulation.js';
+import { diagnose, worstNeed, problemFor } from '../logic/messages.js';
 
 /** The soil is at y = 200 in a 200 x 260 picture; every plant grows up from the middle of it. */
 const SOIL_Y = 200;
@@ -75,6 +77,29 @@ const ARTISTS = {
 const FALLBACK = () => ({ stem: svgEl('rect', { x: 95, y: 70, width: 10, height: 130, rx: 4, fill: '#4c9a2a', class: 'stem' }), parts: [] });
 
 const MOUTHS = Object.freeze({ happy: 'M 82 232 Q 100 248 118 232', ok: 'M 86 238 L 114 238', wilting: 'M 84 242 Q 100 228 116 242' });
+
+/**
+ * How a plant feels after a day (`null` before the first one): wilting, happy, or just all right.
+ * @param {{ health: number }|null|undefined} log
+ * @returns {'happy'|'ok'|'wilting'}
+ */
+export const moodFor = (log) => (!log ? 'happy' : log.health < WILT_BELOW ? 'wilting' : log.health >= GROW_AT ? 'happy' : 'ok');
+
+/**
+ * The look of a plant in the morning or evening after a day: its stage, mood and, when the level shows hints, what bothers it.
+ *
+ * @param {import('../logic/plants.js').PlantType} plant
+ * @param {number} stage
+ * @param {import('../logic/simulation.js').DayLog|null} log The latest day.
+ * @param {boolean} showProblem
+ */
+export function plantLook(plant, stage, log, showProblem) {
+  const problem = log && showProblem ? problemFor(worstNeed(diagnose(log.effective, plant, log.scores))) : null;
+  return { stage, mood: moodFor(log), problem: problem && problem.id !== 'happy' ? problem.id : null };
+}
+
+/** The face beside a plant's health: smiling from the health at which it grows, worried when it wilts. @param {number} health */
+export const healthFace = (health) => (health >= GROW_AT ? '😀' : health >= WILT_BELOW ? '😐' : '😟');
 
 /**
  * The plant in its pot, as SVG. `update` sets the growth stage, how the plant feels, and what is bothering it; the change

@@ -6,10 +6,9 @@ import { createHud } from '../../../engine/ui/Hud.js';
 import { launchConfetti } from '../../../engine/ui/Confetti.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { LEVELS, roundKey } from '../logic/levels.js';
-import { starsForHealth, roundScore, GROW_AT } from '../logic/simulation.js';
-import { WEATHER } from '../logic/weather.js';
-import { explainDay, NEED_LABELS } from '../logic/messages.js';
-import { createPlantArt } from '../ui/PlantArt.js';
+import { starsForHealth, roundScore } from '../logic/simulation.js';
+import { createPlantArt, moodFor } from '../ui/PlantArt.js';
+import { createJournalList } from '../ui/Journal.js';
 
 /** Results: stars, the grown plant, and the plant journal: one entry for each day, with a drawing and the reason. */
 export class ResultScene extends PlantScene {
@@ -23,21 +22,7 @@ export class ResultScene extends PlantScene {
 
     const art = createPlantArt(plant, { size: 180, label: `Your ${plant.name.toLowerCase()} at the end: ${plant.stages[state.stage].toLowerCase()}` });
     const last = state.history.at(-1);
-    art.update({ stage: state.stage, mood: state.health < 30 ? 'wilting' : state.health >= GROW_AT ? 'happy' : 'ok' });
-
-    const journal = state.history.map((log) => {
-      const picture = createPlantArt(plant, { size: 80 });
-      picture.update({ stage: log.stage, mood: log.wilting ? 'wilting' : log.health >= GROW_AT ? 'happy' : 'ok' }, { animate: false });
-      const change = log.healthChange;
-      const sign = change > 0 ? `▲ +${change}` : change < 0 ? `▼ ${change}` : '＝ 0';
-      return el('li', { class: 'entry' },
-        el('div', { class: 'entry__art' }, picture.el),
-        el('div', { class: 'entry__text' },
-          el('h3', { class: 'entry__title', text: `Day ${log.day} · ${WEATHER[log.weather].icon} ${WEATHER[log.weather].label}` }),
-          el('p', { class: 'entry__inputs', text: `You set: ${['water', 'sun', 'food'].map((n) => `${NEED_LABELS[n].toLowerCase()} ${log.inputs[n]}`).join(', ')}` }),
-          el('p', { class: 'entry__change', text: `Health ${sign} to ${log.health}. ${plant.stages[log.stage]}${log.advanced ? ' (it grew)' : ''}.` }),
-          el('ul', { class: 'entry__why' }, ...explainDay(log, plant).map((line) => el('li', { text: line })))));
-    });
+    art.update({ stage: state.stage, mood: moodFor({ health: state.health }) });
 
     const hud = createHud({ homeHref: services.game.homeHref, title: services.game.title, onSettings: () => services.openSettings() });
     this.ui.append(hud.el, el('div', { class: 'result' },
@@ -54,7 +39,7 @@ export class ResultScene extends PlantScene {
         createButton({ label: 'Home', icon: '🏠', href: services.game.homeHref })),
       el('section', { class: 'journal', attrs: { 'aria-label': 'Plant journal' } },
         el('h2', { text: 'Plant journal' }),
-        el('ol', { class: 'journal__list' }, ...journal))));
+        createJournalList(plant, state.history))));
     if (stars === 3) launchConfetti({ rng: services.rng });
     services.audio.play(stars === 3 ? 'cheer' : 'chime');
   }
