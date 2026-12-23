@@ -67,6 +67,18 @@ export function dayMessage(log, plant) {
 }
 
 /**
+ * How health changed over a day, for the journal. A day with no change says so in words: "＝ 0 to 70" read as if health
+ * had become zero.
+ *
+ * @param {Pick<import('./simulation.js').DayLog, 'health'|'healthChange'>} log
+ * @returns {string}
+ */
+export function healthLine({ health, healthChange }) {
+  if (healthChange === 0) return `Health stayed the same at ${health}.`;
+  return `Health ${healthChange > 0 ? `▲ +${healthChange}` : `▼ ${healthChange}`} to ${health}.`;
+}
+
+/**
  * The full reason for a day, for the journal: one sentence for each need, with the numbers and what the plant likes, and
  * a note for weather that changed what the plant received.
  *
