@@ -1,12 +1,13 @@
 import { SpotBase, MIX } from './SpotBase.js';
 import { el } from '../../../engine/utils/dom.js';
+import { createButton } from '../../../engine/ui/Button.js';
 import { createHud } from '../../../engine/ui/Hud.js';
 import { createLevelPicker } from '../../../engine/ui/LevelPicker.js';
 import { startingLevel } from '../../../engine/utils/recommendLevel.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { LEVELS, LEVEL_IDS, SCENES_PER_ROUND, roundKey, starsAtLevel } from '../logic/levels.js';
 
-/** Menu: pick a level, then a theme to play. Each card shows your best stars for that theme at that level. */
+/** Menu: pick a level, then a theme to play (each card shows your best stars there), or make a puzzle for a friend. */
 export class MenuScene extends SpotBase {
   enter() {
     const { services, data } = this;
@@ -46,6 +47,7 @@ export class MenuScene extends SpotBase {
       el('p', { class: 'menu__intro', text: `Two pictures look the same, but they are not! Tap the differences. Find them all in ${SCENES_PER_ROUND} pictures to win stars.` }),
       picker.el,
       el('h2', { class: 'menu__heading', text: 'Choose a place' }),
-      cardsEl));
+      cardsEl,
+      createButton({ label: 'Make one for a friend', icon: '✏️', onClick: () => { services.audio.play('click'); this.routes.make(); } })));
   }
 }

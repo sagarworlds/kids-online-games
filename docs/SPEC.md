@@ -1463,7 +1463,9 @@ Two scenes sit side by side and the child taps the differences. Scenes are built
 - [ ] Same seed produces the same puzzle (daily puzzle support)
 - [ ] Keyboard: a movable crosshair (arrow keys) and Enter to tap
 
-**Stretch ideas:** "Daily puzzle" with a date-based seed; let the child make a puzzle for a friend by changing objects themselves.
+**Make one for a friend (built):** the child changes things in a picture of a place (tap a thing, or move between things with the arrow keys, then choose new colour, take away, change size, flip, move, turn, or add a thing), 1 to 7 changes that stay as far apart as in a generated puzzle. A handover screen keeps how it was made out of sight, the friend plays that one pair like any picture, and the result shows their time and misses with a "Make one back" button. Nothing about it is saved.
+
+**Stretch ideas:** "Daily puzzle" with a date-based seed. (Done: making a puzzle for a friend, above.)
 
 ## Games added after the original 16
 

@@ -8,8 +8,11 @@ import { Scene } from '../../../engine/Scene.js';
  * }} RoundResult
  * @typedef {{
  *   menu: () => void,
- *   play: (choice: Choice) => void,
- *   results: (result: RoundResult) => void
+ *   play: (choice: Choice & { made?: import('../logic/puzzle.js').Puzzle }) => void,
+ *   results: (result: RoundResult) => void,
+ *   make: (draft?: import('../logic/maker.js').Draft) => void,
+ *   handover: (draft: import('../logic/maker.js').Draft) => void,
+ *   friendResults: (result: { made: import('../logic/puzzle.js').Puzzle, result: RoundResult['results'][number] }) => void
  * }} Routes
  * Navigation between this game's scenes, built in `main.js` so scenes never import each other.
  *
