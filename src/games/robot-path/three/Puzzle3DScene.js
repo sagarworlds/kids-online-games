@@ -14,13 +14,14 @@ import { createBoardView3D } from './BoardView3D.js';
  * instead. If the graphics are lost mid-puzzle, the blocks built so far go with the child to the 2D puzzle.
  */
 export class Puzzle3DScene extends PuzzleScene {
-  #levelId = 0;
+  /** How this puzzle was opened, to open the same one again in the other view. */
+  #params = null;
   #board3d = null;
   #robotViewButton = null;
 
-  /** @param {{ levelId: number, resume?: { program: import('../logic/interpreter.js').Program } }} params */
+  /** @param {import('../scenes/RobotScene.js').PuzzleParams} params */
   enter(params) {
-    this.#levelId = params.levelId;
+    this.#params = params;
     super.enter(params);
   }
 
@@ -62,11 +63,11 @@ export class Puzzle3DScene extends PuzzleScene {
 
   #switchView(next) {
     this.routes.view.choose(next);
-    this.routes.puzzle({ levelId: this.#levelId, resume: this.#resume() });
+    this.routes.puzzle({ ...this.#params, resume: this.#resume() });
   }
 
   /** The graphics were lost (a phone reclaimed the GPU): carry on in 2D, with no error screen. */
   #lost() {
-    this.routes.fallBack({ levelId: this.#levelId, resume: this.#resume() });
+    this.routes.fallBack({ ...this.#params, resume: this.#resume() });
   }
 }

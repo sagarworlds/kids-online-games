@@ -1,13 +1,25 @@
 import { Scene } from '../../../engine/Scene.js';
 
 /**
- * @typedef {{ levelId: number, resume?: { program: import('../logic/interpreter.js').Program } }} PuzzleParams
- * `resume` carries the blocks a child had built when they switch between the 3D and 2D views.
+ * @typedef {{ levelId?: number, made?: MadeLevel, resume?: { program: import('../logic/interpreter.js').Program } }} PuzzleParams
+ * Either a numbered level (`levelId`) or a made one. `resume` carries the blocks a child had built when they switch between
+ * the 3D and 2D views.
+ *
+ * @typedef {{
+ *   level: import('../logic/levels.js').Level,
+ *   title: string,
+ *   onSolved: (result: { blocks: number, collected: number, totalGems: number }) => void,
+ *   back?: { label: string, onClick: () => void }
+ * }} MadeLevel
+ * A level a child made: what the puzzle screen shows and where it goes when it is solved. Nothing about it is saved.
  *
  * @typedef {{
  *   map: () => void,
  *   puzzle: (params: PuzzleParams) => void | Promise<void>,
  *   complete: (params: { levelId: number, result: { blocks: number, collected: number, totalGems: number } }) => void,
+ *   make: (params?: { draft?: import('../logic/draft.js').Draft, solved?: number }) => void,
+ *   handover: (params: { draft: import('../logic/draft.js').Draft }) => void,
+ *   friendDone: (params: { level: import('../logic/levels.js').Level, result: { blocks: number, collected: number, totalGems: number }, replay: () => void }) => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void },
  *   fallBack: (params: PuzzleParams) => void
  * }} Routes

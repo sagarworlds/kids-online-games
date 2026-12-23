@@ -16,11 +16,50 @@ import { invalidData } from '../../../engine/utils/errors.js';
 
 const FILE = 'levels.json';
 const COMMANDS = new Set(['forward', 'left', 'right', 'repeat', 'ifWall', 'pick', 'callF']);
-const START_DIR = Object.freeze({ '^': 'N', '>': 'E', v: 'S', '<': 'W' });
+/** The start square's character in a map, which also says which way the robot faces. */
+export const START_DIR = Object.freeze({ '^': 'N', '>': 'E', v: 'S', '<': 'W' });
 export const MAX_BLOCK_LIMIT = 20;
 
 /** Key under which a level's stars are saved. */
 export const levelKey = (id) => `level-${id}`;
+
+/**
+ * Reads a board from its rows of characters (see the legend on {@link parseLevels}). Shipped levels and the levels a child
+ * makes are both read by this, so there is one rule for what a map may hold.
+ *
+ * @param {unknown} map Rows, top to bottom.
+ * @param {[number, number]} size [columns, rows] the map must have.
+ * @param {(field: string, problem: string) => never} fail Reports a bad map; `field` is 'map' or 'map[y]'. Must throw.
+ * @returns {{ start: Level['start'], goal: Level['goal'], walls: [number, number][], gems: [number, number][] }}
+ */
+export function parseMap(map, [cols, rows], fail) {
+  if (!Array.isArray(map)) fail('map', 'must be an array of row strings');
+  if (map.length !== rows) fail('map', `must have ${rows} rows (has ${map.length})`);
+
+  let start = null;
+  let goal = null;
+  const walls = [];
+  const gems = [];
+  map.forEach((row, y) => {
+    if (typeof row !== 'string' || row.length !== cols) fail(`map[${y}]`, `must be ${cols} characters`);
+    [...row].forEach((ch, x) => {
+      if (ch === '#') walls.push([x, y]);
+      else if (ch === '*') gems.push([x, y]);
+      else if (ch === 'G') {
+        if (goal) fail(`map[${y}]`, 'has a second goal (G)');
+        goal = { x, y };
+      } else if (Object.hasOwn(START_DIR, ch)) {
+        if (start) fail(`map[${y}]`, 'has a second start square');
+        start = { x, y, dir: START_DIR[ch] };
+      } else if (ch !== '.') {
+        fail(`map[${y}]`, `has unknown character "${ch}" at column ${x}`);
+      }
+    });
+  });
+  if (!start) fail('map', 'needs a start square (^ > v <)');
+  if (!goal) fail('map', 'needs a goal (G)');
+  return { start, goal, walls, gems };
+}
 
 /**
  * Validates `levels.json` and turns its readable ASCII maps into {@link Level} objects.
@@ -61,33 +100,7 @@ export function parseLevels(raw) {
     const world = worlds.find((w) => w.id === l.world);
     if (!world) invalidData(FILE, `${at}.world`, `refers to unknown world ${l.world}`);
     if (typeof l.title !== 'string' || !l.title) invalidData(FILE, `${at}.title`, 'must be a non-empty string');
-    if (!Array.isArray(l.map)) invalidData(FILE, `${at}.map`, 'must be an array of row strings');
-
-    const [cols, rows] = world.size;
-    if (l.map.length !== rows) invalidData(FILE, `${at}.map`, `must have ${rows} rows (has ${l.map.length})`);
-
-    let start = null;
-    let goal = null;
-    const walls = [];
-    const gems = [];
-    l.map.forEach((row, y) => {
-      if (typeof row !== 'string' || row.length !== cols) invalidData(FILE, `${at}.map[${y}]`, `must be ${cols} characters`);
-      [...row].forEach((ch, x) => {
-        if (ch === '#') walls.push([x, y]);
-        else if (ch === '*') gems.push([x, y]);
-        else if (ch === 'G') {
-          if (goal) invalidData(FILE, `${at}.map[${y}]`, 'has a second goal (G)');
-          goal = { x, y };
-        } else if (START_DIR[ch]) {
-          if (start) invalidData(FILE, `${at}.map[${y}]`, 'has a second start square');
-          start = { x, y, dir: START_DIR[ch] };
-        } else if (ch !== '.') {
-          invalidData(FILE, `${at}.map[${y}]`, `has unknown character "${ch}" at column ${x}`);
-        }
-      });
-    });
-    if (!start) invalidData(FILE, `${at}.map`, 'needs a start square (^ > v <)');
-    if (!goal) invalidData(FILE, `${at}.map`, 'needs a goal (G)');
+    const { start, goal, walls, gems } = parseMap(l.map, world.size, (field, problem) => invalidData(FILE, `${at}.${field}`, problem));
     if (gems.length > 0 && !world.allowed.includes('pick')) {
       invalidData(FILE, `${at}.map`, `has gems but world ${world.id} has no "pick" block`);
     }
@@ -99,7 +112,7 @@ export function parseLevels(raw) {
 
     return {
       id: l.id, world: world.id, title: l.title, tip: String(l.tip ?? ''),
-      size: [cols, rows], start, goal, walls, gems, par: l.par, maxBlocks: l.maxBlocks, allowed: [...world.allowed],
+      size: [...world.size], start, goal, walls, gems, par: l.par, maxBlocks: l.maxBlocks, allowed: [...world.allowed],
     };
   });
 

@@ -32,7 +32,9 @@ test('the look-alike groups from the spec exist (आम / आँख) and every g
   const groups = new Map();
   for (const p of pairs) if (p.similar) groups.set(p.similar, [...(groups.get(p.similar) ?? []), p.hi]);
   assert.deepEqual(groups.get('aam-aankh')?.sort(), ['आँख', 'आम'].sort());
-  assert.ok(groups.size >= 3);
+  assert.deepEqual(groups.get('tara-taala')?.sort(), ['तारा', 'ताला'].sort());
+  // More groups than a Hard round can hold (five), so rounds differ.
+  assert.ok(groups.size > 5);
   for (const [tag, members] of groups) assert.ok(members.length >= 2, tag);
 });
 

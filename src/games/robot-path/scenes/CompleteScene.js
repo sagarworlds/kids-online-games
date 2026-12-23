@@ -4,10 +4,10 @@ import { praiseFor } from '../../../engine/utils/stars.js';
 import { createButton } from '../../../engine/ui/Button.js';
 import { createHud } from '../../../engine/ui/Hud.js';
 import { launchConfetti } from '../../../engine/ui/Confetti.js';
-import { ICONS } from '../../../engine/ui/icons.js';
 import { findLevel, levelKey } from '../logic/levels.js';
-import { criteriaFor, starsFor } from '../logic/scoring.js';
+import { starsFor } from '../logic/scoring.js';
 import { nextLevelId, worldsForLock } from '../logic/progress.js';
+import { createChecklist, createStarRow } from '../ui/ResultParts.js';
 
 /**
  * "Level complete": stars, which star each goal earned, and blocks used vs
@@ -23,7 +23,6 @@ export class CompleteScene extends RobotScene {
 
     const run = { reachedGoal: true, blocks: result.blocks, par: level.par, collected: result.collected, totalGems: result.totalGems };
     const stars = starsFor(run);
-    const criteria = criteriaFor(run);
 
     const { improvedStars } = services.rewards.recordRound(slug, key, { stars });
     let bestBlocks = result.blocks;
@@ -41,29 +40,13 @@ export class CompleteScene extends RobotScene {
     const finishedWorld = nextLevel && nextLevel.world !== level.world ? data.worlds.find((w) => w.id === level.world) : null;
 
     const hud = createHud({ homeHref: services.game.homeHref, title: services.game.title, onSettings: () => services.openSettings() });
-    const starRow = el('div', { class: 'result__stars', attrs: { role: 'img', 'aria-label': `${stars} out of 3 stars` } },
-      ...[1, 2, 3].map((n) => el('span', {
-        class: n <= stars ? 'pop-in' : '',
-        style: { 'animation-delay': `${n * 0.18}s` },
-        html: n <= stars ? ICONS.star : ICONS.starEmpty,
-      })));
-
-    const describe = {
-      goal: () => 'Reached the battery',
-      par: () => `Used ${level.par} blocks or fewer (you used ${result.blocks})`,
-      gems: () => `Collected every gem (${result.collected} of ${result.totalGems})`,
-    };
-    const checklist = el('ul', { class: 'criteria' }, ...criteria.filter((c) => c.applicable).map((c) =>
-      el('li', { class: c.met ? 'is-met' : 'is-missed' },
-        el('span', { class: 'criteria__mark', text: c.met ? '✔' : '✖', attrs: { 'aria-hidden': 'true' } }),
-        el('span', { text: `${c.met ? '' : 'Not yet: '}${describe[c.id]()}` }))));
 
     const main = el('div', { class: 'result' },
       el('h1', { text: stars >= 2 ? `Great job, ${name}!` : `Nice work, ${name}!` }),
       el('p', { class: 'result__level', text: `Level ${level.id}: ${level.title}` }),
-      starRow,
+      createStarRow(stars),
       el('p', { class: 'result__praise', text: improvedStars ? `${praiseFor(stars, services.rng)} New best!` : praiseFor(stars, services.rng) }),
-      checklist,
+      createChecklist(run),
       el('p', { class: 'result__blocks', text: `You used ${result.blocks} blocks. Your best is ${bestBlocks}.` }),
       finishedWorld ? el('p', { class: 'result__world', text: `You finished the ${finishedWorld.name}! A new world is open.` }) : null,
       nextId === null && allowedWorlds === null ? el('p', { class: 'result__world', text: 'You finished every level. Amazing!' }) : null,

@@ -117,7 +117,15 @@ test('Hard in Marathi prefers complete groups of Marathi look-alikes', () => {
     const chosen = [...new Set(deck.map((c) => c.pairId))].map((id) => pairs.find((p) => p.pairId === id));
     const tags = chosen.map((p) => p.similarMr).filter(Boolean);
     for (const tag of new Set(tags)) assert.equal(tags.filter((t) => t === tag).length, 2, `seed ${seed}: ${tag} comes whole`);
-    assert.equal(new Set(tags).size, 3, `seed ${seed}: all three Marathi groups are in a deck of ten`);
+    assert.equal(new Set(tags).size, 5, `seed ${seed}: a deck of ten is five whole look-alike groups`);
+  }
+});
+
+test('Hard from every topic is not the same ten words each round, in either language', () => {
+  for (const partner of ['hi', 'mr']) {
+    const rounds = Array.from({ length: 12 }, (_, i) => buildDeck(pairs, 10, createRng(i + 1), { partner, preferSimilar: true }));
+    const seen = new Set(rounds.flatMap((deck) => deck.map((card) => card.pairId)));
+    assert.ok(seen.size >= 20, `${partner}: only ${seen.size} different words in twelve rounds`);
   }
 });
 
