@@ -1255,7 +1255,9 @@ The child draws arrows between living things in a habitat (grass → rabbit → 
 - [ ] The Sundarbans and the Western Ghats have an Easy, Medium and Hard habitat each, and every habitat of every place can be solved in the browser
 - [ ] No step of a food chain has more living things than fit across a phone (data validation test)
 
-**Stretch ideas:** decomposers bonus (mushrooms, worms) closing the loop. (Done: the Indian habitats pack, Sundarbans and Western Ghats, 6 more puzzles and 14 more living things.)
+**Clean-up crew bonus (built):** after a habitat, "Close the loop": the child taps, in order, the steps of one of its food chains and what follows (the top animal dies, decomposers break it down, the goodness returns to the ground, plants grow). Each place names two decomposers in `data/cleanup.json`. No stars.
+
+(Done: the Indian habitats pack, Sundarbans and Western Ghats, 6 more puzzles and 14 more living things.)
 
 ## Game 14 — Plant Grower (`plant-grower`)
 
