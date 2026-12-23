@@ -20,6 +20,29 @@
 .theme__icon { font-size: 2.8rem; line-height: 1.1; }
 .theme__name { font-size: 1.2rem; font-weight: 800; }
 
+/* Today's puzzle: one wide card above the places. */
+.daily { width: 100%; }
+.daily__play {
+  display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "icon text stars"; align-items: center; column-gap: 12px; width: 100%;
+  padding: 12px 16px; font: inherit; text-align: left; color: var(--ink); background: #fff3c4; border: 4px solid var(--ink); border-radius: 20px;
+  box-shadow: var(--shadow); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.daily__play:active { transform: translateY(2px); box-shadow: none; }
+.daily__play:focus-visible { outline: 4px solid var(--primary); outline-offset: 3px; }
+.daily__icon { grid-area: icon; font-size: 2.4rem; line-height: 1; }
+.daily__text { grid-area: text; display: flex; flex-direction: column; min-width: 0; }
+.daily__title { font-size: 1.2rem; }
+.daily__play .menu__stars { grid-area: stars; }
+/* A narrow phone has no room for the stars beside the words, so they go underneath. */
+@media (max-width: 479px) {
+  .daily__play { grid-template-columns: auto 1fr; grid-template-areas: "icon text" "icon stars"; }
+  .daily__play .menu__stars { justify-self: start; }
+}
+@media (max-width: 360px) {
+  .daily__play { column-gap: 8px; padding: 10px; }
+  .daily__icon { font-size: 2rem; }
+}
+
 /* ---------- Playing ---------- */
 
 .spot__main { padding-top: 6px; padding-bottom: 20px; gap: 8px; }

@@ -18,8 +18,8 @@ live site.
 
 ## 2. State right now
 
-`main` was `f22ad46` (the merge of PR #113) when this was written. Every pull request is merged, none is open, and CI on that commit is green.
-There are 1473 unit tests. CI runs them and the build ("Test and build"), then the browser suite in two halves side by side (10 and 15 minutes
+`main` was `7339ad3` (the merge of PR #114) plus the pull request that added Today's puzzle when this was written. Every pull request is
+merged and none is open. There are 1490 unit tests. CI runs them and the build ("Test and build"), then the browser suite in two halves side by side (10 and 15 minutes
 on the last run); "Browser tests" reports both halves as one result.
 
 Built since the last note (#65 to #113): Shop Keeper Sale day and shopper; Pizza Fractions "cut it yourself" and sharing problems; Number Ninja
@@ -27,20 +27,18 @@ boss star, daily challenge and practice of missed sums; India's states and capit
 grids and "Make your own pattern"; Lights Out "Lights On" and "Criss-cross"; racing car colours and two players; Hindi–English Match topics,
 English ↔ pictures and look-alike groups; a Hindi word pack in Word Builder; Robot Path "If wall ahead", World 4 and a level editor; Planet Hop
 jump heights and a solar system builder; the Food Chain clean-up crew; Plant Grower's garden of three and "How plants make food"; Simon Says
-"Learn a song"; Spot the Difference "Make one for a friend"; and many layout fixes for sideways phones and 320px screens.
+"Learn a song"; Spot the Difference "Make one for a friend" and "Today's puzzle"; and many layout fixes for sideways phones and 320px screens.
 
 ## 3. What to do next
 
 Nothing is half-done on GitHub. What is left needs the owner's decision first.
 
-1. **Spot the Difference "Today's puzzle"** (a puzzle seeded by the date). A start on it was lost before it was committed, when the cloud
-   container was replaced. Ask the owner before building it again.
-2. **The other stretch ideas in `docs/SPEC.md` that are not built:** a "make any word" mode in Word Builder (needs a dictionary list), a Tamil
+1. **The other stretch ideas in `docs/SPEC.md` that are not built:** a "make any word" mode in Word Builder (needs a dictionary list), a Tamil
    option in Hindi–English Match, a Hindi sentence pack in Sentence Train, "guess the country from its outline" in Flag Quest and an animal
    sounds pack in Simon Says.
-3. **Hindi UI strings were deliberately not started.** The interface is English (the games teach Hindi and Marathi words). Translating it is a
+2. **Hindi UI strings were deliberately not started.** The interface is English (the games teach Hindi and Marathi words). Translating it is a
    scope decision for the owner (every string, 19 games and the hub) and needs a native speaker's review: do not start it without asking.
-4. **Deliberately not built:** the wrap-round cube for Lights Out and the cylinder for Pattern Detective. Their READMEs say why.
+3. **Deliberately not built:** the wrap-round cube for Lights Out and the cylinder for Pattern Detective. Their READMEs say why.
 
 ## 4. Content a person must check before children rely on it
 

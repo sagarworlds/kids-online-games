@@ -1,9 +1,10 @@
 import { Scene } from '../../../engine/Scene.js';
 
 /**
- * @typedef {{ themeId: string, levelId: 'easy'|'medium'|'hard' }} Choice
+ * @typedef {{ themeId: string, levelId: 'easy'|'medium'|'hard', daily?: string }} Choice
+ * `daily` is the day ("YYYY-MM-DD") of today's puzzle: a round whose pictures are made from that day (see `logic/daily.js`).
  * @typedef {{
- *   themeId: string, levelId: 'easy'|'medium'|'hard',
+ *   themeId: string, levelId: 'easy'|'medium'|'hard', daily?: string,
  *   results: { stars: 1|2|3, score: number, misses: number, elapsed: number, themeId: string, types: string[] }[]
  * }} RoundResult
  * @typedef {{

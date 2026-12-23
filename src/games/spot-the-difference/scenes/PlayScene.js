@@ -9,6 +9,7 @@ import { createProgressBar } from '../../../engine/ui/ProgressBar.js';
 import { launchConfetti } from '../../../engine/ui/Confetti.js';
 import { LEVELS, SCENES_PER_ROUND, SCENE_WIDTH, SCENE_HEIGHT } from '../logic/levels.js';
 import { generatePuzzle } from '../logic/puzzle.js';
+import { dailyRoundSeed } from '../logic/daily.js';
 import { MIN_TAP_PX } from '../logic/hitTest.js';
 import { formatClock } from '../logic/labels.js';
 import { createRound, createPlay, puzzleSeed, tap, foundCount, isComplete, useHint, sceneStars, sceneScore, isRoundOver } from '../logic/round.js';
@@ -42,6 +43,8 @@ export class PlayScene extends SpotBase {
   #themeChoice = MIX;
   /** The puzzle a friend made, if this round is one (then it is the only picture, and nothing about it is saved). */
   #made = null;
+  /** The day of today's puzzle, if this round is it (the pictures are then made from that day, not at random). */
+  #daily = null;
   #themeIds = [];
   #mixStart = 0;
   #round = null;
@@ -72,15 +75,16 @@ export class PlayScene extends SpotBase {
   #nextButton = null;
 
   /** @param {import('./SpotBase.js').Choice & { made?: import('../logic/puzzle.js').Puzzle }} choice */
-  enter({ themeId, levelId, made }) {
+  enter({ themeId, levelId, made, daily = null }) {
     const { services, data } = this;
     this.#level = LEVELS[levelId];
     if (!this.#level) throw new GameError('UNKNOWN_LEVEL', `There is no level "${levelId}"`, { levelId });
     if (themeId !== MIX && !data.themes.has(themeId)) throw new GameError('UNKNOWN_THEME', `There is no theme "${themeId}"`, { themeId });
     this.#themeChoice = themeId;
     this.#made = made ?? null;
+    this.#daily = daily;
     this.#themeIds = [...data.themes.keys()];
-    const seed = Math.floor(services.rng() * 2 ** 32);
+    const seed = daily ? dailyRoundSeed(daily, levelId) : Math.floor(services.rng() * 2 ** 32);
     this.#round = createRound(levelId, seed, this.#made ? 1 : SCENES_PER_ROUND);
     this.#mixStart = seed % this.#themeIds.length;
 
@@ -214,7 +218,7 @@ export class PlayScene extends SpotBase {
     if (isRoundOver(this.#round)) {
       this.#flow.must('LEAVE'); // a second press of the last Next must not ask for the results twice
       if (this.#made) this.routes.friendResults({ made: this.#made, result: this.#round.results[0] });
-      else this.routes.results({ themeId: this.#themeChoice, levelId: this.#level.id, results: this.#round.results });
+      else this.routes.results({ themeId: this.#themeChoice, levelId: this.#level.id, results: this.#round.results, ...(this.#daily ? { daily: this.#daily } : {}) });
       return;
     }
     this.#flow.must('NEXT_PICTURE');
