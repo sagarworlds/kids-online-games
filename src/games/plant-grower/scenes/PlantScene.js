@@ -11,10 +11,12 @@ import { Scene } from '../../../engine/Scene.js';
  *   results: (result: RoundResult) => void,
  *   trio: (choice: { levelId: 'medium'|'hard' }) => void,
  *   trioResults: (result: { levelId: 'medium'|'hard', pots: import('../logic/trio.js').Pot[], seed: number }) => void,
+ *   explain: () => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void, fallBack: () => void }
  * }} Routes
  * Navigation between this game's scenes, built in `main.js` so scenes never import each other. `view` is the child's choice of 3D or 2D
- * (see `engine/three/view.js`). `trio` is the garden of three plants, which is flat only.
+ * (see `engine/three/view.js`). `trio` is the garden of three plants, which is flat only,
+ * and `explain` shows how plants make their food.
  *
  * @typedef {{ plants: import('../logic/plants.js').PlantType[] }} PlantData
  */
