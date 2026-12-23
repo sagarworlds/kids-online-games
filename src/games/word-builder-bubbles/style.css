@@ -105,6 +105,9 @@
 .word-row__emoji { font-size: 1.6rem; }
 .word-row__word { flex: 1; font-weight: 800; }
 .word-row__meaning { display: block; font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); }
+/* A word over its meaning ("Grandfather") is wider than an English word, so these cards need more room, or the note on the right sticks out. */
+.words--meanings { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.words--meanings .word-row { gap: 8px; padding: 6px 8px; }
 .word-row__note { font-size: 0.8rem; font-weight: 700; color: var(--good); }
 .word-row.is-tricky .word-row__note { color: var(--bad); }
 .word-row__note svg { vertical-align: -0.1em; }

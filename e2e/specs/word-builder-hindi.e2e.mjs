@@ -132,6 +132,18 @@ describe('Word Builder Bubbles in Hindi', () => {
     })));
     assert.deepEqual(rows, spelled.map((entry) => ({ word: entry.word, meaning: entry.clue })));
     assert.deepEqual(await problemsOnScreen(page), []);
+
+    // Which words come up is chance, so every row is given the meaning with the longest word, which cannot wrap: it must stay inside its card.
+    const widest = (clue) => Math.max(...clue.split(/[ -]/).map((part) => part.length));
+    const longest = HINDI.words.map((entry) => entry.clue).sort((a, b) => widest(b) - widest(a))[0];
+    for (const width of [1280, 640, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      const spilling = await page.evaluate((meaning) => {
+        for (const node of document.querySelectorAll('.word-row__meaning')) node.textContent = meaning;
+        return [...document.querySelectorAll('.word-row')].filter((row) => row.scrollWidth > row.clientWidth + 1).length;
+      }, longest);
+      assert.equal(spilling, 0, `rows with words sticking out at ${width}px`);
+    }
   }));
 
   for (const viewport of [{ width: 360, height: 640 }, { width: 568, height: 320 }]) {

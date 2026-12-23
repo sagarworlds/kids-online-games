@@ -50,7 +50,7 @@ export class ResultScene extends BubblesScene {
       el('div', { class: 'result__stars', attrs: { role: 'img', 'aria-label': `${stars} out of 3 stars` }, html: ICONS.star.repeat(stars) + ICONS.starEmpty.repeat(3 - stars) }),
       el('p', { class: 'result__praise', text: improvedStars || improvedScore ? `${praise} New best!` : praise }),
       el('p', { class: 'result__learned', text: `You spelled ${round.results.length} words. ${learned} with fewer than ${TRICKY_FROM} mistakes.` }),
-      el('ul', { class: 'words' }, ...rows),
+      el('ul', { class: lang === null ? 'words' : 'words words--meanings' }, ...rows),
       tricky.length
         ? el('section', { class: 'tricky', attrs: { 'aria-label': 'Tricky words' } },
           el('h2', { text: 'Tricky words to practise' }),
