@@ -48,6 +48,7 @@ export class ResultScene extends FoodScene {
             el('span', {}, el('strong', { text: organism.name }), ` · ${ROLE_LABELS[organism.role]}`));
         }))),
       el('div', { class: 'result__actions' },
+        createButton({ label: 'Bonus: the clean-up crew', icon: '🍄', variant: 'good', onClick: () => this.routes.cleanup({ habitatId: habitat.id }) }),
         createButton({ label: `Next: ${data.places[nextIndex].name}`, icon: '➡️', variant: 'primary', big: true, onClick: () => this.routes.build({ habitatId: nextHabitat.id }) }),
         createButton({ label: 'Play again', icon: '↻', onClick: () => this.routes.build({ habitatId: habitat.id }) }),
         createButton({ label: 'Menu', onClick: () => this.routes.menu() }),

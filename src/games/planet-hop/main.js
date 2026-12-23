@@ -12,6 +12,7 @@ import { LineupScene } from './scenes/LineupScene.js';
 import { WeighScene } from './scenes/WeighScene.js';
 import { QuizScene } from './scenes/QuizScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
+import { SandboxScene } from './scenes/SandboxScene.js';
 
 /** One scene for each way to play, so adding a mode means adding a scene and a line here. */
 const MODE_SCENES = { lineup: LineupScene, weigh: WeighScene, quiz: QuizScene };
@@ -61,6 +62,7 @@ async function boot() {
     const routes = {
       menu: () => scenes.replace(new MenuScene(services, routes, data)),
       play,
+      build: () => scenes.replace(new SandboxScene(services, routes, data)),
       results: (result) => scenes.replace(new ResultScene(services, routes, data), result),
       view: { supported: view.supported, mode: view.mode, choose: view.choose },
       fallBack: (choice) => { view.fallBack(); play2d(choice); },

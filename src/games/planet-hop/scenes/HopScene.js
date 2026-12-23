@@ -11,12 +11,13 @@ import { Scene } from '../../../engine/Scene.js';
  * @typedef {{
  *   menu: () => void,
  *   play: (choice: PlayChoice) => void | Promise<void>,
+ *   build: () => void,
  *   results: (result: RoundResult) => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void },
  *   fallBack: (choice: PlayChoice) => void
  * }} Routes
  * Navigation between this game's scenes, built in `main.js` so scenes never import each other. `play` opens a mode in
- * the child's chosen view (3D or 2D); `view` is what the menu and the 3D scenes use to show and change that choice;
+ * the child's chosen view (3D or 2D); `build` opens the solar system builder, which is flat only; `view` is what the menu and the 3D scenes use to show and change that choice;
  * `fallBack` is for a 3D scene that cannot go on: it opens the same mode in 2D for the rest of the visit, without
  * changing what the child chose.
  *
