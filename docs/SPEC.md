@@ -1172,7 +1172,7 @@ Verify these values against the NASA Planetary Fact Sheet before release, and ke
 
 **Jump height (built):** after each hop in the weigh-in an astronaut jumps with the same push everywhere, so the height and the time go as 1 / gravity. Marks show how high it goes on Earth (30 cm) and here, and a sentence says it in words ("... about 1.8 m"). "Jump again" repeats it; with less motion asked for the astronaut is held at the top.
 
-**Stretch ideas:** build-your-own solar system sandbox.
+**Build your own solar system (built):** a free play screen from the menu. The child picks a planet (or "Take away") and taps one of eight orbits; any planet may go in any orbit, more than once. Planets go round at the speed of their orbit (`yearDays` in `planets.json`), and a status line says how long the year is there and how warm it would be. No levels, stars or saving; flat only.
 
 ## Game 13 — Food Chain Builder (`food-chain-builder`)
 
