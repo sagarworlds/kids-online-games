@@ -11,7 +11,7 @@ Pick a level, then one of three ways to play. Every way ends on a results screen
 | Mode | What you do | Stars |
 |------|-------------|-------|
 | **Line them up** | Eight planets float in a mixed-up order. Drag each into its orbit, starting next to the Sun. A wrong orbit slides the planet back with a hint ("Mars is the 4th planet, the red one."). A right one locks in and circles slowly. | 0–1 wrong drops = 3, 2–3 = 2, more = 1 |
-| **Weigh-in** | Say how much you weigh (or pick "a 20 kg dog"), hop a rocket from planet to planet and watch a cartoon scale show your felt weight. After 3 hops, a mission check asks 5 "you would weigh X kg on a mystery place, which one is it?" questions. | The shared rule on the 5 questions: 5 right = 3 stars, 4 = 2 |
+| **Weigh-in** | Say how much you weigh (or pick "a 20 kg dog"), hop a rocket from planet to planet and watch a cartoon scale show your felt weight, and an astronaut jump as high as that place lets them. After 3 hops, a mission check asks 5 "you would weigh X kg on a mystery place, which one is it?" questions. | The shared rule on the 5 questions: 5 right = 3 stars, 4 = 2 |
 | **Planet quiz** | 10 questions with pictures to choose from. | 9–10 right = 3 stars, 7–8 = 2 |
 
 | Level | Line them up | Weigh-in | Quiz |
@@ -19,6 +19,10 @@ Pick a level, then one of three ways to play. Every way ends on a results screen
 | Easy | names and orbit numbers | pick a toy weight; 3 places to choose from | 3 answers, easiest questions |
 | Medium | names, no numbers | type your own weight; 4 choices | 4 answers |
 | Hard | pictures only, no names | type your own weight; 5 choices | 4 answers, trickiest questions |
+
+**Jump height.** After each hop an astronaut jumps with the same push everywhere: about 1.8 m on the Moon where a jump on Earth is 30 cm, 79 cm on
+Mars, 12 cm on Jupiter. Two marks show Earth's height and this place's, the jump takes as long as it really would, and **Jump again** repeats it. With
+"less motion" turned on the astronaut is held at the top. The 3D view shows the same sentence.
 
 Keys **1–5** pick an answer. In the line-up, press Enter on a planet and then on an orbit (or tap, tap) instead of dragging.
 "Show real size" draws the planets in their true proportions (Mercury becomes tiny); normally they are drawn on a
@@ -35,7 +39,7 @@ the same play earns the same stars; only the picture and how a planet is picked 
 |---|---|---|
 | What you see | The Sun with eight empty orbit rings. A planet you pick floats above the Sun, then slides into the orbit you choose. | All the planets and the Moon. A rocket flies in an arc to the place you pick and lands on top of it. |
 | How you play | Tap a planet, then tap its orbit on the picture **or** on the numbered orbit buttons below. | Tap a place on the picture **or** its button. Your felt weight shows on the card and the bar. |
-| Gravity | – | After landing, an astronaut steps out and jumps with the same push everywhere: about 5.9 times as high on the Moon as on Earth, 2.6 times on Mars, 40% as high on Jupiter. The sentence under the card says so (and "Jump again" repeats it). The jumps are real physics: height and time both go as 1 / gravity. |
+| Gravity | – | After landing, an astronaut steps out and jumps with the same push everywhere: about 5.9 times as high on the Moon as on Earth, 2.6 times on Mars, 40% as high on Jupiter. The sentence under the card says so, with the height for a 30 cm jump (and "Jump again" repeats it). The jumps are real physics: height and time both go as 1 / gravity. |
 | "Show real size" | Planets grow or shrink to true proportions (Mercury becomes a speck, Jupiter about 29 times as wide). | Same; the rocket and astronaut shrink with the body they stand on, and the camera follows. |
 
 **Controls.** One finger or the mouse turns the picture, two fingers or the wheel zoom, and the arrow keys and + / − do
@@ -50,7 +54,7 @@ height with the controls below (beside it in landscape), every button is at leas
 nothing spins, the camera cuts instead of gliding, the rocket is simply there, and the astronaut holds the top of the jump.
 
 Files: `logic/space3d.js` (where things go and how the camera frames them), `logic/motion3d.js` (easing, camera glide, the
-rocket's arc), `logic/gravityJump.js` (the jump and its sentence), `logic/rocketTrip.machine.js` (what the rocket is
+rocket's arc), `logic/gravityJump.js` (the jump, its height and its sentence; also used by the 2D view's `ui/JumpView.js`), `logic/rocketTrip.machine.js` (what the rocket is
 doing), and `three/` (`SpaceStage` builds the stage, camera and scenery from `SolarSystem`, `planetTextures` draws the
 planet surfaces on a canvas, `figures` builds the rocket and astronaut, and the two scenes). `ui/WeightSetup.js` and
 `ui/MissionCheck.js` are the screens the 2D and 3D weigh-ins share. three.js is loaded with `import()` only when a 3D
@@ -85,5 +89,7 @@ scene opens, so the 2D game and the home page never download it. Tests: `tests/p
 - The planet facts, the 65 quiz questions (21 Easy, 22 Medium and 22 Hard, so a round of ten is not the same ten each time) and their
   explanations were written for this game. Please read them through
   before classroom use. The quiz explains Pluto as a dwarf planet.
+- The "30 cm on Earth" jump is a round figure for a child's standing jump, chosen for this game, and the gas giants have no ground to stand on:
+  the jumps there are pretend ones.
 - Mercury and Mars have the same gravity (0.38), as do, within a hundredth, Venus and Uranus. The mystery questions never
   offer such look-alikes together, so every question has exactly one right answer.

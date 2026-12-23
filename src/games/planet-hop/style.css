@@ -134,6 +134,28 @@
 .weigh__why { font-weight: 700; }
 .weigh__fact { color: var(--ink-soft); }
 
+/* The jump, beside the card where there is room (the places to hop to stay on screen) and under it on a narrow one. */
+.weigh__jump { flex: 0 1 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; background: #fff; border: 4px solid var(--ink); border-radius: 20px; box-shadow: var(--shadow); }
+@media (max-width: 720px) { .weigh__jump { flex: 1 1 100%; max-width: 460px; } }
+.weigh__jumpnote { margin: 0; font-size: 0.9rem; font-weight: 700; }
+.jumpstage { position: relative; width: 100%; min-width: 130px; height: 156px; }
+.jumpstage__ground { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: #8b6f47; border-radius: 4px; }
+.jumper { position: absolute; bottom: 8px; left: 50%; margin-left: -12px; height: 36px; }
+.jumper svg { display: block; }
+/* Where the feet get to: Earth's mark labelled on the left, this place's on the right, so close marks do not overlap. */
+.jumpmark { position: absolute; left: 0; right: 0; bottom: calc(8px + var(--earth-lift)); border-top: 2px dashed var(--ink-soft); }
+.jumpmark--here { bottom: calc(8px + var(--lift)); border-top-color: var(--primary); }
+.jumpmark span { position: absolute; bottom: 2px; left: 0; font-size: 0.8rem; font-weight: 800; color: var(--ink-soft); }
+.jumpmark--here span { left: auto; right: 0; color: var(--primary); }
+/* The two halves of a thrown thing's path: slowing as it rises, speeding up as it falls. */
+.jumper.is-jumping { animation: planet-jump var(--seconds) var(--jumps); }
+@keyframes planet-jump {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
+  50% { transform: translateY(calc(-1 * var(--lift))); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }
+  100% { transform: translateY(0); }
+}
+.jumper.is-held { transform: translateY(calc(-1 * var(--lift))); }
+
 .stops { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 10px; width: 100%; padding-top: 16px; }
 .stop {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 84px; min-height: 84px; padding: 6px 8px; font: inherit; font-weight: 700; color: var(--ink);
