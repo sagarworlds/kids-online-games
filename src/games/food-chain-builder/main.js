@@ -4,10 +4,12 @@ import { renderErrorScreen } from '../../engine/ui/ErrorScreen.js';
 import { logError } from '../../engine/utils/errors.js';
 import { validateOrganisms, byId } from './logic/organisms.js';
 import { validateHabitats } from './logic/habitats.js';
+import { validateCleanup } from './logic/cleanup.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { BuilderScene } from './scenes/BuilderScene.js';
 import { WhatIfScene } from './scenes/WhatIfScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
+import { CleanupScene } from './scenes/CleanupScene.js';
 
 /** A short sound for each habitat, played when its food web comes alive (made from tones, so no sound files). */
 const AMBIENT = Object.freeze({
@@ -29,13 +31,16 @@ async function boot() {
     const { places, habitats } = await loadJson(new URL('./data/habitats.json', import.meta.url), 'habitats.json', (raw) => validateHabitats(raw, organisms));
     for (const place of places) audio.registerSound(`ambient-${place.ambient}`, AMBIENT[place.ambient] ?? AMBIENT.forest);
 
-    const data = { organisms, lookup: byId(organisms), places, habitats };
+    const cleanup = await loadJson(new URL('./data/cleanup.json', import.meta.url), 'cleanup.json', (raw) => validateCleanup(raw, places));
+
+    const data = { organisms, lookup: byId(organisms), places, habitats, cleanup };
     /** @type {import('./scenes/FoodScene.js').Routes} */
     const routes = {
       menu: () => scenes.replace(new MenuScene(services, routes, data)),
       build: (choice) => scenes.replace(new BuilderScene(services, routes, data), choice),
       whatIf: (round) => scenes.replace(new WhatIfScene(services, routes, data), round),
       results: (result) => scenes.replace(new ResultScene(services, routes, data), result),
+      cleanup: (choice) => scenes.replace(new CleanupScene(services, routes, data), choice),
     };
     routes.menu();
     game.start();

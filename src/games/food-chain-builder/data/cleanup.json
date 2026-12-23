@@ -1,0 +1,20 @@
+{
+  "cleaners": [
+    { "id": "mushroom", "plural": "mushrooms", "icon": "🍄", "fact": "A mushroom is the part of a fungus that you can see. Hidden under the ground, the fungus spreads fine threads that break down dead leaves and wood." },
+    { "id": "fungi", "plural": "fungi", "icon": "🍄", "fact": "Fungi such as moulds send fine threads into fallen leaves and break them down from the inside." },
+    { "id": "earthworm", "plural": "earthworms", "icon": "🪱", "fact": "An earthworm swallows dead leaves along with soil, and what it leaves behind makes the soil rich." },
+    { "id": "dungbeetle", "plural": "dung beetles", "icon": "🪲", "fact": "A dung beetle rolls animal droppings into balls and buries them, which feeds the soil." },
+    { "id": "beetle", "plural": "beetles", "icon": "🪲", "fact": "Many desert beetles eat dry, dead plants that almost nothing else wants." },
+    { "id": "mudworm", "plural": "mud worms", "icon": "🪱", "fact": "Mud worms live at the bottom of ponds and seas and eat the bits of dead things that sink down to them." },
+    { "id": "bacteria", "plural": "bacteria", "icon": "🦠", "fact": "Bacteria are living things too small to see without a microscope. Huge numbers of them work in soil and water, breaking down what is left." }
+  ],
+  "places": {
+    "forest": { "ground": "soil", "icon": "🟫", "crew": ["mushroom", "earthworm"] },
+    "grassland": { "ground": "soil", "icon": "🟫", "crew": ["dungbeetle", "earthworm"] },
+    "desert": { "ground": "sandy soil", "icon": "🟫", "crew": ["beetle", "bacteria"] },
+    "pond": { "ground": "water and mud", "icon": "💧", "crew": ["mudworm", "bacteria"] },
+    "ocean": { "ground": "sea water", "icon": "💧", "crew": ["mudworm", "bacteria"] },
+    "sundarbans": { "ground": "mud", "icon": "🟫", "crew": ["fungi", "bacteria"] },
+    "ghats": { "ground": "soil", "icon": "🟫", "crew": ["mushroom", "earthworm"] }
+  }
+}
