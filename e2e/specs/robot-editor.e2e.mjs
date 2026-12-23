@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { problemsOnScreen } from '../support/a11y.mjs';
+import { MIN_TARGET, problemsOnScreen } from '../support/a11y.mjs';
 import { launchBrowser } from '../support/browser.mjs';
 import { expectPicture, openGame, switchView } from '../support/flow.mjs';
 import { GAMES } from '../support/games.mjs';
@@ -218,6 +218,13 @@ describe('Robot Path: make a level', () => {
       for (const part of ['.maker__tools .chip', '.maker__board']) {
         assert.ok((await placesOnScreen(page, part)).every((p) => p.onScreen), `${part} is on screen`);
       }
+      // Measured here, in the sideways window: the accessibility check below makes the window tall, which ends the sideways layout.
+      for (const size of ['5 × 5', '6 × 6']) {
+        await activate(button(page, size));
+        const small = (await placesOnScreen(page, '.maker__square')).filter((p) => p.width < MIN_TARGET || p.height < MIN_TARGET);
+        assert.deepEqual(small, [], `${size}: every square is at least ${MIN_TARGET}px`);
+      }
+      await activate(button(page, '5 × 5'));
       assert.equal(await fitsWidth(page), true, 'no sideways scrolling');
       assert.deepEqual(await unreachableControls(page), []);
       assert.deepEqual(await problemsOnScreen(page), []);
