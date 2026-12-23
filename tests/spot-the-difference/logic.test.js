@@ -460,8 +460,8 @@ function assertGoodPuzzle(p, level, label) {
 }
 
 for (const levelId of LEVEL_IDS) {
-  test(`puzzles (${levelId}): 300 seeds all have exactly ${LEVELS[levelId].differences} clear, separate differences`, () => {
-    for (let seed = 1; seed <= 300; seed++) {
+  test(`puzzles (${levelId}): 500 seeds all have exactly ${LEVELS[levelId].differences} clear, separate differences`, () => {
+    for (let seed = 1; seed <= 500; seed++) {
       const themeId = THEME_IDS[seed % THEME_IDS.length];
       const p = generatePuzzle({ themeId, levelId, seed, themes, templates });
       assert.equal(p.left.length, LEVELS[levelId].objects);

@@ -68,7 +68,7 @@ their time, misses and stars are shown, but nothing is saved, so saved stars can
   - `maker` holds the hand-made puzzle: the changes (the same mutations, with the same spacing rule as
     `differenceMaker`), choosing a thing by a tap, taking a change back, and turning it into an ordinary puzzle that
     the game plays. It is pure, with the random part (which colour, how far) passed in.
-- `tests/spot-the-difference/` checks all of that, including **300 seeds for every level (and every theme at every level)**:
+- `tests/spot-the-difference/` checks all of that, including **500 seeds for every level (and every theme at every level)**:
   each puzzle has exactly the right number of differences, found by an independent comparison of the two pictures that does
   not use how they were made; each is visible (the colour, size, distance and angle limits above); the places to tap never
   overlap and are each at least 48 × 48; and nothing in either picture touches or leaves the edge.
