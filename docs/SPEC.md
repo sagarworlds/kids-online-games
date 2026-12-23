@@ -1322,7 +1322,7 @@ The child grows a plant from seed to flower over 7 in-game days by balancing wat
 
 **Garden of three (built):** at Medium and Hard, "Grow three at once": the level's three newest plants share one sky; each keeps its own sliders; the garden's stars are the weakest plant's. Flat only. `logic/trio.js`.
 
-**Stretch ideas:** photosynthesis mini-explainer animation.
+**How plants make food (built):** from the menu, five steps add water, carbon dioxide, sunlight, sugar and oxygen to a picture of a plant, one sentence each, ending with the whole in one line. Still with less motion.
 
 ## Game 15 — Simon Says: Colours & Sounds (`simon-says`)
 

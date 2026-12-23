@@ -10,6 +10,7 @@ import { GardenScene } from './scenes/GardenScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
 import { TrioScene } from './scenes/TrioScene.js';
 import { TrioResultScene } from './scenes/TrioResultScene.js';
+import { ExplainScene } from './scenes/ExplainScene.js';
 
 /** Composition root for Plant Grower: services, validated data, and the scenes wired through a `routes` object. */
 async function boot() {
@@ -40,6 +41,7 @@ async function boot() {
       results: (result) => scenes.replace(new ResultScene(services, routes, data), result),
       trio: (choice) => scenes.replace(new TrioScene(services, routes, data), choice),
       trioResults: (result) => scenes.replace(new TrioResultScene(services, routes, data), result),
+      explain: () => scenes.replace(new ExplainScene(services, routes, data)),
       view: { supported: view.supported, mode: view.mode, choose: view.choose, fallBack: view.fallBack },
     };
     routes.menu();

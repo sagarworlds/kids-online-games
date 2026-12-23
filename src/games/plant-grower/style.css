@@ -2,7 +2,7 @@
 
 .scene { background: var(--bg); }
 
-.menu, .result, .garden { width: min(100%, 980px); margin: 0 auto; padding: 8px 16px 32px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.menu, .result, .garden, .explain { width: min(100%, 980px); margin: 0 auto; padding: 8px 16px 32px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .menu__title, .result h1 { margin: 4px 0 0; font-size: 2.2rem; }
 .menu__intro { max-width: 36rem; margin: 0; font-size: 1.1rem; }
 .menu__heading { margin: 4px 0 0; font-size: 1.2rem; color: var(--ink-soft); }
@@ -215,6 +215,50 @@
 .trio__journal summary { min-height: 48px; padding: 10px 14px; font-weight: 800; cursor: pointer; }
 .trio__journal summary:focus-visible { outline: 4px solid var(--primary); outline-offset: 2px; }
 .trio__journal .journal__list { padding: 0 8px 8px; }
+
+/* ---------- How plants make food ---------- */
+
+.explain h1 { margin: 4px 0 0; font-size: 1.5rem; }
+.explain__body { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+/* Sized by width, so the frame always has the picture's shape (320 x 300) and at most 44% of the screen's height. */
+.explain__art { width: min(100%, 47vh, 384px); height: auto; border: 4px solid var(--ink); border-radius: 20px; box-shadow: var(--shadow); }
+.explain__side { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 460px; }
+.explain__count { margin: 0; font-weight: 800; color: var(--ink-soft); }
+.explain__text { min-height: 4.2em; margin: 0; font-weight: 700; }
+.explain__summary { padding: 6px 12px; font-size: 0.9rem; font-weight: 800; background: #fff3c4; border: 3px solid var(--ink); border-radius: 16px; }
+.explain__summary p { margin: 4px 0; }
+/* The buttons stay at the bottom of the screen (with the garden's own sticky bar), in one row even on the smallest phone. */
+.explain__actions { flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 400px), (max-height: 500px) { .explain__actions .btn { padding-inline: 12px; } .explain h1 { font-size: 1.25rem; } }
+/* The smallest phones have room for the words or the arrows, not both. */
+@media (max-width: 340px), (max-height: 500px) and (max-width: 700px) { .explain__actions .btn span[aria-hidden='true'] { display: none; } }
+@media (min-width: 860px) {
+  .explain__body { flex-direction: row; align-items: flex-start; justify-content: center; }
+  .explain__art { flex: none; width: min(50%, 75vh, 470px); }
+}
+/* A phone on its side: the picture beside the words, as tall as the screen allows. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .explain__body { flex-direction: row; align-items: flex-start; justify-content: center; }
+  .explain__art { flex: none; width: calc((100vh - 110px) * 1.066); }
+}
+
+.ps-label { font: 800 16px system-ui, sans-serif; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.ps-bubbletext { font: 800 11px system-ui, sans-serif; fill: var(--ink); }
+.ps-arrow { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 6; }
+.ps-ray { fill: none; stroke: #f9a825; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 9; }
+.ps-part { opacity: 0; transition: opacity 0.4s ease; }
+.ps-part.is-shown { opacity: 1; }
+.ps-part--water.is-active .ps-move { animation: ps-rise 2s ease-in-out infinite; }
+.ps-part--air.is-active .ps-move { animation: ps-drift-in 2.4s ease-in-out infinite; }
+.ps-part--light.is-active .ps-ray { animation: ps-shine 1s linear infinite; }
+.ps-part--sugar.is-active .ps-move { animation: ps-glow 1.6s ease-in-out infinite; }
+.ps-part--oxygen.is-active .ps-move { animation: ps-drift-out 2.4s ease-in-out infinite; }
+@keyframes ps-rise { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-34px); } }
+@keyframes ps-drift-in { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-30px, -16px); } }
+@keyframes ps-drift-out { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(14px, -16px); } }
+@keyframes ps-shine { to { stroke-dashoffset: -19; } }
+@keyframes ps-glow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+/* With less motion asked for, the shared rule in ui.css stops all of these; every part stays labelled. */
 
 /* ---------- 3D garden ---------- */
 /* The shared layout of the picture and the controls (`.scene3d*`) is in src/engine/ui/ui.css. */
