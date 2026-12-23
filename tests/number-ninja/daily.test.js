@@ -17,6 +17,10 @@ test('each day and level has its own seed, and it is always the same', () => {
   assert.notEqual(seed, dailySeed('2026-12-22', 'medium'));
 });
 
+test('the seeds are the ones children have already played: a change here would change the day\'s sums', () => {
+  assert.deepEqual(['easy', 'medium', 'hard'].map((level) => dailySeed('2026-12-22', level)), [3133478712, 4205679357, 489558647]);
+});
+
 test('a score is only a best when it is for that day and level', () => {
   const saved = { day: '2026-12-22', best: { easy: 120, medium: -3, hard: 'lots' } };
   assert.equal(bestOn(saved, '2026-12-22', 'easy'), 120);

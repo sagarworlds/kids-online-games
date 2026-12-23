@@ -3,31 +3,20 @@
  * Nothing leaves the device; "today" is the device's own date.
  */
 
+import { seedFromText } from '../../../engine/utils/daily.js';
+
+export { dayKey } from '../../../engine/utils/daily.js';
+
 /** @typedef {{ day: string, best: Partial<Record<'easy'|'medium'|'hard', number>> }} DailyRecord */
 
-const two = (n) => String(n).padStart(2, '0');
-
 /**
- * @param {Date} date
- * @returns {string} The date as the child's device sees it, e.g. "2026-12-22".
- */
-export function dayKey(date) {
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-}
-
-/**
- * A seed for the day's sums (FNV-1a over the day and level), so each level has its own challenge each day.
- * @param {string} day From {@link dayKey}.
+ * A seed for the day's sums, so each level has its own challenge each day.
+ * @param {string} day From `dayKey`.
  * @param {string} levelId
  * @returns {number} A whole number from 0 to 2^32 - 1.
  */
 export function dailySeed(day, levelId) {
-  let hash = 0x811c9dc5;
-  for (const char of `${day}:${levelId}`) {
-    hash ^= char.charCodeAt(0);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
+  return seedFromText(`${day}:${levelId}`);
 }
 
 /**

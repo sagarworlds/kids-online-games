@@ -27,6 +27,13 @@ The round's stars are the average of the 5 (a half rounds up). Each miss also ta
 **Keyboard:** Tab to a picture, then the **arrow keys** move a crosshair (**Shift** + arrow moves it further) and **Enter**
 (or Space) taps there. The clock pauses while the grown-ups settings are open, or the tab is hidden.
 
+## Today's puzzle
+
+On the menu, under the level picker, **Today's puzzle** starts a round of five pictures (a mix of the places) that is made from the
+device's date and the level. Everyone who plays that day at that level gets the same pictures, on any device, with no server. The card
+shows the stars got on it today (only today's are kept) and says when it is done; the round also counts as a round of the mix. At
+midnight on the device there is a new one, and a device with the wrong date gets another day's puzzle.
+
 ## Make one for a friend
 
 From the menu, **Make one for a friend** opens a picture of a place (choose any of the five; each keeps its own puzzle). Tap
@@ -52,14 +59,16 @@ their time, misses and stars are shown, but nothing is saved, so saved stars can
     objects marked `asymmetric` are flipped and objects marked `noRotate` (a ball, a sun) are never turned; an added object
     is a kind that is not in the picture yet.
   - `differenceMaker` uses the kinds in turn, each object at most once, and keeps every place to tap apart from the others.
-  - `puzzle.generatePuzzle` is deterministic for a seed (so a daily puzzle is easy to add later). If a seed is unlucky it
+  - `puzzle.generatePuzzle` is deterministic for a seed, which is what Today's puzzle relies on. If a seed is unlucky it
     tries a nearby one, up to 3 times, then throws `PUZZLE_FAILED` with the theme, level and seed, which the error screen
     and the log show.
   - `hitTest` and `round` hold the tapping rules, hints, cooldown and stars.
+  - `daily` turns a day and a level into the round's seed (with the shared `engine/utils/daily.js`), and reads and writes the
+    day's stars in the save, treating whatever was saved as untrusted.
   - `maker` holds the hand-made puzzle: the changes (the same mutations, with the same spacing rule as
     `differenceMaker`), choosing a thing by a tap, taking a change back, and turning it into an ordinary puzzle that
     the game plays. It is pure, with the random part (which colour, how far) passed in.
-- `tests/spot-the-difference/` checks all of that, including **300 seeds for every level (and every theme at every level)**:
+- `tests/spot-the-difference/` checks all of that, including **500 seeds for every level (and every theme at every level)**:
   each puzzle has exactly the right number of differences, found by an independent comparison of the two pictures that does
   not use how they were made; each is visible (the colour, size, distance and angle limits above); the places to tap never
   overlap and are each at least 48 × 48; and nothing in either picture touches or leaves the edge.
