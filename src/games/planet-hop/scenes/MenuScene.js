@@ -1,5 +1,6 @@
 import { HopScene } from './HopScene.js';
 import { el, spaced } from '../../../engine/utils/dom.js';
+import { createButton } from '../../../engine/ui/Button.js';
 import { createHud } from '../../../engine/ui/Hud.js';
 import { createLevelPicker } from '../../../engine/ui/LevelPicker.js';
 import { startingLevel } from '../../../engine/utils/recommendLevel.js';
@@ -8,7 +9,7 @@ import { ICONS } from '../../../engine/ui/icons.js';
 import { LEVELS, LEVEL_IDS, MODES, MODE_IDS, levelKey, starsAtLevel } from '../logic/levels.js';
 import { rankFor } from '../logic/scoring.js';
 
-/** Menu: your rank, a level, and the three ways to play (with the stars you have for each at this level). */
+/** Menu: your rank, a level, the three ways to play (with the stars you have for each at this level) and the solar system builder. */
 export class MenuScene extends HopScene {
   enter() {
     const { services } = this;
@@ -44,7 +45,7 @@ export class MenuScene extends HopScene {
 
     // Only offered where the device can do 3D. Choosing is remembered for next time (see `createViewChoice`).
     const { view } = this.routes;
-    const viewEl = createViewSwitch({ view, onChange: () => this.routes.menu(), notes: { '3d': 'In 3D view: Line them up and Weigh-in. The quiz stays flat.', '2d': 'In 2D view: everything is flat.' } });
+    const viewEl = createViewSwitch({ view, onChange: () => this.routes.menu(), notes: { '3d': 'In 3D view: Line them up and Weigh-in. The quiz and the builder stay flat.', '2d': 'In 2D view: everything is flat.' } });
 
     const total = services.rewards.starsFor(services.game.slug);
     const { rank, next, starsToNext } = rankFor(total);
@@ -52,6 +53,9 @@ export class MenuScene extends HopScene {
       el('h1', { class: 'menu__title', text: 'Planet Hop' }),
       el('p', { class: 'menu__intro', text: 'Put the planets in order, find out how heavy you would feel on each one, and test what you know!' }),
       el('p', { class: 'menu__rank' }, el('strong', { text: `Rank: ${rank.label}` }), next ? ` (${starsToNext} more ${starsToNext === 1 ? 'star' : 'stars'} to ${next.label})` : ' (the top rank!)'),
-      picker.el, modesEl, viewEl));
+      picker.el, modesEl,
+      // Free play, not one of the modes: it has no level and earns no stars.
+      createButton({ label: 'Build your own solar system', icon: '🛠️', onClick: () => { services.audio.play('click'); this.routes.build(); } }),
+      viewEl));
   }
 }

@@ -3,8 +3,8 @@ import { GameError, invalidData } from '../../../engine/utils/errors.js';
 /**
  * @typedef {{
  *   id: string, name: string, order: number, gravity: number, color: string, radiusKm: number,
- *   distanceAU: number, fact: string, look: string
- * }} Planet  `gravity` is relative to Earth (Earth = 1). `look` completes "Mars is the 4th planet, ___".
+ *   distanceAU: number, yearDays: number, fact: string, look: string
+ * }} Planet  `gravity` is relative to Earth (Earth = 1). `yearDays` is its year in Earth days. `look` completes "Mars is the 4th planet, ___".
  * @typedef {{
  *   id: string, name: string, orbits: string, gravity: number, color: string, radiusKm: number, fact: string, look: string
  * }} Bonus  A body that is not a planet but can be visited on the weigh-in (the Moon).
@@ -35,8 +35,8 @@ function checkBody(body, at, ids) {
 
 /**
  * Checks the planet file: every planet has what the game needs, the orbit numbers run 1, 2, 3... with no gap or repeat
- * and the distances grow with them (so "closest to the Sun" and the order can never disagree), and each bonus body
- * orbits a planet that exists. Returns the planets sorted by orbit.
+ * and the distances and years grow with them (so "closest to the Sun" and the order can never disagree, and a farther
+ * planet never has a shorter year), and each bonus body orbits a planet that exists. Returns the planets sorted by orbit.
  *
  * @param {any} data
  * @returns {PlanetData}
@@ -50,11 +50,13 @@ export function validatePlanets(data) {
     checkBody(planet, at, ids);
     if (!Number.isInteger(planet.order)) invalidData(FILE, `${at}.order`, 'must be a whole number');
     if (!isPositive(planet.distanceAU)) invalidData(FILE, `${at}.distanceAU`, 'must be a positive number');
+    if (!Number.isInteger(planet.yearDays) || planet.yearDays < 1) invalidData(FILE, `${at}.yearDays`, 'must be a whole number of days, 1 or more');
   });
   const planets = [...data.planets].sort((a, b) => a.order - b.order);
   planets.forEach((planet, i) => {
     if (planet.order !== i + 1) invalidData(FILE, 'planets', `orbit numbers must be 1 to ${planets.length} with none missing or repeated (found ${planet.order} at place ${i + 1})`);
     if (i > 0 && planet.distanceAU <= planets[i - 1].distanceAU) invalidData(FILE, `planets.${planet.id}.distanceAU`, 'must be farther from the Sun than the planet before it');
+    if (i > 0 && planet.yearDays <= planets[i - 1].yearDays) invalidData(FILE, `planets.${planet.id}.yearDays`, 'must be a longer year than the planet before it has');
   });
   const bonus = data.bonus ?? [];
   if (!Array.isArray(bonus)) invalidData(FILE, 'bonus', 'must be an array');
