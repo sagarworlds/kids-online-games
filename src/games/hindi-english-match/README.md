@@ -17,7 +17,7 @@ pictures with English words instead (🍎 ↔ Apple).
 | --- | --- | --- |
 | Easy | 6 pairs (4 × 3) | A picture under each word; Hindi cards tinted orange, English blue |
 | Medium | 8 pairs (4 × 4) | No pictures, plain cards |
-| Hard | 10 pairs (5 × 4) | Prefers look-alike words: in Hindi आम / आँख, दादा / दादी, हाथ / हाथी; in Marathi हात / हत्ती, आजोबा / आजी, काका / काकू |
+| Hard | 10 pairs (5 × 4) | Prefers look-alike words, such as आम / आँख, तारा / ताला and नीला / पीला in Hindi, or तारा / वारा, झाड / झाडू and आजोबा / आजी in Marathi. There are more of these groups than a round holds, so Mixed rounds differ |
 
 With pictures the levels are 6, 8 and 10 pairs (Easy still tints the picture cards orange and the English cards blue);
 there is no small picture under a word, since it would give the answer away, and no look-alike words. A topic is offered
@@ -67,7 +67,8 @@ meaning**, especially the family words (the English side uses plain descriptions
 the colour names (स्लेटी, सुनहरा) and the emoji pictures. With the pictures choice a picture stands alone for its word, so
 check that each is recognisable: the loosest are 👨 for Father, 👴 for Grandfather, ☝️ for Finger and ⭐ for Golden. **A Marathi speaker should check the 145 Marathi words**, which
 are the newest: the colour names (केशरी for orange, तपकिरी, राखाडी, सोनेरी), the fruits (नासपती, पीच, खरबूज), शेळी for goat and
-वडील for father, and the look-alike groups. The four topics added last (**Vegetables, Nature, Food, Home**, 56 pairs) need a check
+वडील for father. **The look-alike groups** (`similar` and `similarMr`) also need a reader of each language: most are two words
+that differ by one letter or vowel sign, picked by that rule and not by a teacher. The four topics added last (**Vegetables, Nature, Food, Home**, 56 pairs) need a check
 in both languages: for Hindi the nukta spellings (प्याज़, मेज़, दरवाज़ा, झाड़ू, पहाड़, पेड़, गुड़, घड़ी, खिड़की), चीनी for sugar and
 दीया for lamp; for Marathi the words that are English or Hindi in everyday talk (टोमॅटो, फ्लॉवर, टेबल, पलंग), कांदा, वांगे,
 वाटाणे, ढग, डोंगर, झाड (a tree) against झाडू (a broom), डाळ and पोळी. The pictures are emoji from Unicode 12 or older, so an older
@@ -92,5 +93,5 @@ logic/                           Pure rules, no DOM (all unit-tested)
 
 ## Stretch ideas (not built)
 
-English ↔ picture mode for younger siblings; a Tamil option (a language is a row in `logic/languages.js` and a field in
-`data/pairs.json`).
+A Tamil option (a language is a row in `logic/languages.js` and a field in `data/pairs.json`). (The other one, English ↔
+pictures, is built: see above.)
