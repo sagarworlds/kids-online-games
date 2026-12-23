@@ -12,7 +12,7 @@ import { GAMES } from '../support/games.mjs';
 import { REPO } from '../support/headers.mjs';
 import { scenario } from '../support/scenario.mjs';
 import { startSite } from '../support/site.mjs';
-import { fitsWidth } from '../support/ui.mjs';
+import { answerGrownUpCheck, fitsWidth } from '../support/ui.mjs';
 
 const available = REGISTRY.filter((game) => game.available);
 
@@ -62,6 +62,27 @@ describe('the home page', () => {
     await page.goto(`${site.url}/`);
     await page.locator('.hub__greeting').waitFor();
     assert.ok(await fitsWidth(page), 'the home page does not scroll sideways on a 360px phone');
+  }));
+
+  it('shows every choice of the difficulty lock whole on the narrowest phone', () => scenario(env, 'hub lock menu', { screen: 'tinyPhone' }, async ({ page, site }) => {
+    await page.goto(`${site.url}/`);
+    await page.getByRole('button', { name: 'Grown-ups settings' }).click();
+    await answerGrownUpCheck(page);
+    const menu = page.getByLabel('Difficulty lock');
+    await menu.waitFor();
+
+    // A closed menu cuts its text off without any overflow to measure, so ask a copy left to size itself how wide it wants to be.
+    const size = await menu.evaluate((select) => {
+      const copy = select.cloneNode(true);
+      copy.removeAttribute('id');
+      copy.style.cssText = 'position:absolute;visibility:hidden;width:auto';
+      select.parentElement.append(copy);
+      const needs = copy.getBoundingClientRect().width;
+      copy.remove();
+      return { has: select.getBoundingClientRect().width, needs };
+    });
+    assert.ok(size.needs <= size.has + 0.5, `the menu is ${size.has}px wide and its longest choice needs ${size.needs}px`);
+    assert.ok(await fitsWidth(page), 'no sideways scrolling');
   }));
 
   it('keeps a page heading while the name is being changed, and passes the accessibility checks', () => scenario(env, 'hub rename a11y', { screen: 'phone' }, async ({ page, site }) => {
