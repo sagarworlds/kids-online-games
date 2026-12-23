@@ -8,20 +8,28 @@ import { chooseDecoys } from '../../src/games/word-builder-bubbles/logic/decoys.
 import { createBubbles, overlaps, radiusFor, respawn, MIN_RADIUS, MAX_RADIUS } from '../../src/games/word-builder-bubbles/logic/bubbleFactory.js';
 import { step, bounce, circleCircle, fitToBounds, bubbleAt, displayPosition, BOB_AMPLITUDE } from '../../src/games/word-builder-bubbles/logic/physics.js';
 import { startWord, tryLetter, nextLetter, isComplete, remainingLetters } from '../../src/games/word-builder-bubbles/logic/spellingState.js';
-import { nearestWithLetter } from '../../src/games/word-builder-bubbles/logic/keyboard.js';
+import { nearestWithLetter, nextSelection } from '../../src/games/word-builder-bubbles/logic/keyboard.js';
+import { SCRIPTS, scriptOf, splitAksharas } from '../../src/games/word-builder-bubbles/logic/scripts.js';
 import { roundStars, trickyWords, roundScore, TRICKY_FROM } from '../../src/games/word-builder-bubbles/logic/scoring.js';
 import { createRng } from '../../src/engine/utils/random.js';
 
 const raw = JSON.parse(readFileSync(new URL('../../src/games/word-builder-bubbles/data/words.json', import.meta.url), 'utf8'));
 const data = validateWords(raw);
+const latinPacks = data.packs.filter((p) => scriptOf(p) === SCRIPTS.latin);
+const hindi = data.packs.find((p) => p.id === 'hindi');
+/** Every word of every pack, with its pack's script and its level. */
+const everyWord = data.packs.flatMap((pack) => pack.words.map(({ word }) => {
+  const script = scriptOf(pack);
+  return { word, pack, script, units: script.split(word), level: LEVELS[levelOfWord(word, script)] };
+}));
 
 const SIZES = [{ width: 1000, height: 480 }, { width: 700, height: 320 }, { width: 390, height: 260 }, { width: 320, height: 240 }];
 const inside = (b, { width, height }) => b.x - b.r >= -1e-9 && b.x + b.r <= width + 1e-9 && b.y - b.r >= -1e-9 && b.y + b.r <= height + 1e-9;
 
 // ---- word data -----------------------------------------------------------------------
 
-test('there are seven packs of at least 25 words, each with a full round at every level', () => {
-  assert.deepEqual(data.packs.map((p) => p.id), ['animals', 'food', 'home', 'school', 'nature', 'sports', 'transport']);
+test('there are eight packs of at least 25 words, each with a full round at every level', () => {
+  assert.deepEqual(data.packs.map((p) => p.id), ['animals', 'food', 'home', 'school', 'nature', 'sports', 'transport', 'hindi']);
   for (const pack of data.packs) {
     assert.ok(pack.words.length >= 25, `${pack.id} has ${pack.words.length} words`);
     for (const level of LEVEL_IDS) {
@@ -30,9 +38,9 @@ test('there are seven packs of at least 25 words, each with a full round at ever
   }
 });
 
-test('every word is lowercase letters, the right length for a level, with a clue and a picture, and appears once', () => {
+test('every English word is lowercase letters, the right length for a level, with a clue and a picture, and appears once', () => {
   const seen = new Set();
-  for (const pack of data.packs) {
+  for (const pack of latinPacks) {
     for (const w of pack.words) {
       assert.match(w.word, /^[a-z]{3,9}$/);
       assert.ok(levelOfWord(w.word), w.word);
@@ -99,7 +107,7 @@ test('a round has ten different words of the right level', () => {
 
 test('decoys are distinct letters that are never in the word', () => {
   const rng = createRng(1);
-  for (const pack of data.packs) {
+  for (const pack of latinPacks) {
     for (const { word } of pack.words) {
       const level = LEVELS[levelOfWord(word)];
       for (const similar of [false, true]) {
@@ -129,25 +137,23 @@ test('on Hard the decoys look like letters of the word (b for d, m for n)', () =
 // ---- bubble creation -----------------------------------------------------------------
 
 test('all letters plus the decoys spawn, with no overlap and fully inside the sea, for every word and screen size', () => {
-  for (const pack of data.packs) {
-    for (const { word } of pack.words) {
-      const level = LEVELS[levelOfWord(word)];
-      for (const size of SIZES) {
-        const rng = createRng(word.length * 31 + size.width);
-        const state = startWord(word, { prefillFirst: level.prefillFirst });
-        const decoys = chooseDecoys(word, level.decoys, rng, { similar: level.similarDecoys });
-        const bubbles = createBubbles({ letters: remainingLetters(state), decoys }, size, rng, level.speed);
-        const label = `${word} in ${size.width}x${size.height}`;
-        assert.equal(bubbles.length, remainingLetters(state).length + level.decoys, label);
-        assert.deepEqual(bubbles.filter((b) => !b.isDecoy).map((b) => b.letter).sort(), remainingLetters(state).sort(), `${label}: one bubble per letter, repeats included`);
-        assert.deepEqual(bubbles.filter((b) => b.isDecoy).map((b) => b.letter).sort(), [...decoys].sort());
-        for (let i = 0; i < bubbles.length; i++) {
-          assert.ok(inside(bubbles[i], size), `${label}: bubble ${i} inside`);
-          for (let j = i + 1; j < bubbles.length; j++) assert.ok(!overlaps(bubbles[i], bubbles[j]), `${label}: ${i} and ${j} overlap`);
-        }
-        assert.equal(new Set(bubbles.map((b) => b.id)).size, bubbles.length, 'unique ids');
-        for (const b of bubbles) assert.ok(Math.abs(Math.hypot(b.vx, b.vy) - level.speed) < 1e-9, 'speed is the level speed');
+  for (const { word, pack, script, units, level } of everyWord) {
+    for (const size of SIZES) {
+      const rng = createRng(word.length * 31 + size.width);
+      const state = startWord(units, { prefillFirst: level.prefillFirst });
+      const alphabet = script.alphabet(pack.words.map((w) => w.word));
+      const decoys = chooseDecoys(units, level.decoys, rng, { similar: level.similarDecoys, script, alphabet });
+      const bubbles = createBubbles({ letters: remainingLetters(state), decoys }, size, rng, level.speed);
+      const label = `${word} in ${size.width}x${size.height}`;
+      assert.equal(bubbles.length, remainingLetters(state).length + level.decoys, label);
+      assert.deepEqual(bubbles.filter((b) => !b.isDecoy).map((b) => b.letter).sort(), remainingLetters(state).sort(), `${label}: one bubble per letter, repeats included`);
+      assert.deepEqual(bubbles.filter((b) => b.isDecoy).map((b) => b.letter).sort(), [...decoys].sort());
+      for (let i = 0; i < bubbles.length; i++) {
+        assert.ok(inside(bubbles[i], size), `${label}: bubble ${i} inside`);
+        for (let j = i + 1; j < bubbles.length; j++) assert.ok(!overlaps(bubbles[i], bubbles[j]), `${label}: ${i} and ${j} overlap`);
       }
+      assert.equal(new Set(bubbles.map((b) => b.id)).size, bubbles.length, 'unique ids');
+      for (const b of bubbles) assert.ok(Math.abs(Math.hypot(b.vx, b.vy) - level.speed) < 1e-9, 'speed is the level speed');
     }
   }
 });
@@ -386,4 +392,99 @@ test('tricky words are those with two or more mistakes', () => {
   assert.deepEqual(trickyWords(results), ['owl', 'bee']);
   assert.deepEqual(trickyWords([]), []);
   assert.equal(roundScore([{ mistakes: 0 }, { mistakes: 1 }, { mistakes: 9 }]), 10 + 7 + 0);
+});
+
+// ---- Devanagari ----------------------------------------------------------------------
+
+test('a Devanagari word splits into akshars, never leaving a vowel sign on its own', () => {
+  assert.deepEqual(splitAksharas('कुत्ता'), ['कु', 'त्ता']);
+  assert.deepEqual(splitAksharas('तरबूज़'), ['त', 'र', 'बू', 'ज़']);
+  assert.deepEqual(splitAksharas('इंद्रधनुष'), ['इं', 'द्र', 'ध', 'नु', 'ष']);
+  assert.deepEqual(splitAksharas('माँ'), ['माँ']);
+  for (const { word } of hindi.words) {
+    const units = splitAksharas(word);
+    assert.equal(units.join(''), word);
+    assert.ok(units.every((unit) => !/^\p{M}/u.test(unit) && !unit.endsWith('\u094D')), `${word}: ${units}`);
+  }
+});
+
+test('the Hindi words are the ones Hindi–English Match already uses, with the same picture and English word', () => {
+  const { pairs } = JSON.parse(readFileSync(new URL('../../src/games/hindi-english-match/data/pairs.json', import.meta.url), 'utf8'));
+  for (const entry of hindi.words) {
+    assert.ok(pairs.some((pair) => pair.hi === entry.word && pair.en === entry.clue && pair.image === entry.emoji), `${entry.word} (${entry.clue}) is not a Match card`);
+  }
+  assert.equal(new Set(hindi.words.map((w) => w.word)).size, hindi.words.length);
+});
+
+test('Hindi levels are by akshars: two, three, and four or more', () => {
+  const script = scriptOf(hindi);
+  assert.equal(levelOfWord('सेब', script), 'easy');
+  assert.equal(levelOfWord('संतरा', script), 'medium');
+  assert.equal(levelOfWord('खरगोश', script), 'hard');
+  assert.equal(levelOfWord('माँ', script), null);
+  assert.equal(levelOfWord('कुत्ता', script), 'easy', 'six code points, two akshars');
+});
+
+test('Hindi decoys are akshars that are not in the word, and on Hard mostly look like its own', () => {
+  const script = scriptOf(hindi);
+  const alphabet = script.alphabet(hindi.words.map((w) => w.word));
+  const rng = createRng(9);
+  for (const { word } of hindi.words) {
+    const units = splitAksharas(word);
+    for (const similar of [false, true]) {
+      const decoys = chooseDecoys(units, 4, rng, { similar, script, alphabet });
+      assert.equal(decoys.length, 4, word);
+      assert.equal(new Set(decoys).size, 4, word);
+      assert.ok(decoys.every((d) => !units.includes(d) && splitAksharas(d).length === 1), `${word}: ${decoys}`);
+      if (similar) {
+        const lookAlikes = new Set(units.flatMap((unit) => script.lookAlikes(unit)));
+        if (lookAlikes.size >= 4) assert.ok(decoys.every((d) => lookAlikes.has(d)), `${word}: ${decoys}`);
+      }
+    }
+  }
+});
+
+test('an akshar is mistaken for the same consonant with another vowel sign, or its twin consonant', () => {
+  const { lookAlikes } = SCRIPTS.devanagari;
+  assert.ok(lookAlikes('का').includes('की') && lookAlikes('का').includes('क') && !lookAlikes('का').includes('का'));
+  assert.ok(lookAlikes('बा').includes('वा'), 'ब and व');
+  assert.ok(lookAlikes('अ').includes('आ'));
+  assert.ok(lookAlikes('कूं').every((akshar) => akshar.endsWith('ं')), 'the dot stays');
+  assert.deepEqual(lookAlikes('त्ता'), [], 'joined consonants are left alone');
+});
+
+test('akshars spell a word as letters do, one slot each', () => {
+  let state = startWord(splitAksharas('कुत्ता'), { prefillFirst: true });
+  assert.equal(nextLetter(state), 'त्ता');
+  assert.deepEqual(remainingLetters(state), ['त्ता']);
+  assert.equal(tryLetter(state, 'ता').result, 'wrong');
+  const done = tryLetter(state, 'त्ता');
+  assert.equal(done.result, 'complete');
+  assert.throws(() => tryLetter(done.state, 'कु'), { code: 'WORD_COMPLETE', message: /कुत्ता/ });
+});
+
+test('the arrow keys ring every bubble in turn, both ways, even after the ringed one is popped', () => {
+  const bubbles = [{ id: 5 }, { id: 2 }, { id: 9 }];
+  assert.equal(nextSelection(bubbles, null, 1), 2);
+  assert.equal(nextSelection(bubbles, null, -1), 9);
+  assert.equal(nextSelection(bubbles, 2, 1), 5);
+  assert.equal(nextSelection(bubbles, 9, 1), 2, 'round to the start');
+  assert.equal(nextSelection(bubbles, 2, -1), 9, 'and to the end');
+  assert.equal(nextSelection(bubbles, 6, 1), 9, 'the next after a bubble that has gone');
+  assert.equal(nextSelection([], 3, 1), null);
+
+  // Bubbles are numbered one after another, so no neighbour may be skipped.
+  const row = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }];
+  assert.deepEqual([null, 1, 2, 3, 4].map((id) => nextSelection(row, id, 1)), [1, 2, 3, 4, 1]);
+  assert.deepEqual([null, 4, 3, 2, 1].map((id) => nextSelection(row, id, -1)), [4, 3, 2, 1, 4]);
+});
+
+test('word data validation checks each pack in its own script', () => {
+  const bad = (change) => () => { const copy = structuredClone(raw); change(copy); validateWords(copy); };
+  const on = (field) => (e) => e.code === 'INVALID_DATA' && e.context.field === field;
+  assert.throws(bad((d) => { d.packs.at(-1).script = 'greek'; }), on('packs[7].script'));
+  assert.throws(bad((d) => { d.packs.at(-1).words[0].word = 'seb'; }), on('packs[7].words[0].word'));
+  assert.throws(bad((d) => { d.packs.at(-1).words[0].word = 'माँ'; }), /2 to 6 akshars/);
+  assert.throws(bad((d) => { d.packs.at(-1).words[0].word = '\u0958\u0932'; }), /NFC/);
+  assert.throws(bad((d) => { delete d.packs.at(-1).script; }), on('packs[7].words[0].word'), 'without a script it is English');
 });

@@ -633,9 +633,9 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 
 ## Game 5 — Word Builder Bubbles (`word-builder-bubbles`)
 
-Letters float in bubbles around an underwater scene, and the child pops them in the right order to spell the word shown by a picture and clue.
+Letters float in bubbles around an underwater scene, and the child pops them in the right order to spell the word shown by a picture and clue. A Hindi pack builds words from akshars instead of letters.
 
-**Learning goal:** spelling, letter order, phonics and vocabulary (picture → word link).
+**Learning goal:** spelling, letter order, phonics and vocabulary (picture → word link), in English and in Hindi.
 
 **Core loop:** show a picture + clue ("It says meow") and empty letter slots → bubbles carrying the word's letters plus 2–4 decoy letters drift and bounce → the child pops the next correct letter → it flies into its slot → a wrong letter wobbles and floats away → the word completes with a celebration → next word. 10 words per round.
 
@@ -649,6 +649,7 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 - Speaker icon reads the word aloud with `speechSynthesis` (skip silently if unsupported).
 - Repeated letters (for example "apple") each get their own bubble.
 - Stars: 0–1 mistakes per word on average = 3, ≤ 2 = 2, otherwise 1.
+- **Hindi pack:** a word is built from akshars, one bubble each. A consonant with its vowel sign or other mark is one akshar (क, मा, बैं), and so is a joined consonant (त्ता). The clue says which English word is wanted ("In Hindi: Tomato") and read-aloud uses a Hindi voice. Decoys are akshars that look or sound like ones in the word: the same consonant with another vowel sign, or a twin consonant (ब/व, घ/ध, भ/म).
 
 **Difficulty levels**
 
@@ -657,6 +658,8 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 | Easy | 3–4 letters (cat, sun) | 2 | Slow (40 px/s) | Picture + first letter filled |
 | Medium | 5–6 letters (plant, rabbit) | 3 | 70 px/s | Picture only |
 | Hard | 7–9 letters (elephant) | 4, similar-looking (b/d, m/n) | 100 px/s | Text clue only |
+
+Hindi words are shorter in akshars than English words are in letters, so their lengths differ: Easy 2 akshars, Medium 3, Hard 4–6. Decoys, speed and help are as above.
 
 **Data model**
 
@@ -668,7 +671,8 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 
 **Modules**
 
-- `data/words.json` — packs: Animals, Food, Home, School, Nature, Sports, Transport (at least 25 words each).
+- `data/words.json` — packs: Animals, Food, Home, School, Nature, Sports, Transport (at least 25 words each), and Hindi (`"script": "devanagari"`, its words taken from the Hindi–English Match pairs).
+- `logic/scripts.js` — what differs between Latin and Devanagari: how a word splits into units, the lengths of each level, the look-alikes for decoys, the voice and language tag, and whether units can be typed.
 - `logic/bubbleFactory.js` — `createBubbles(word, decoyCount, bounds, rng)`; bubbles never spawn overlapping.
 - `logic/physics.js` — `step(bubbles, dt, bounds)`, `circleCircle` collision for Hard.
 - `logic/spellingState.js` — tracks filled slots, mistakes, `tryLetter(letter)` returns `'correct'|'wrong'|'complete'`.
@@ -679,7 +683,7 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 **Edge cases**
 
 - Words with repeated letters: popping any matching bubble counts.
-- Keyboard play: typing a letter pops the nearest matching bubble.
+- Keyboard play: typing a letter pops the nearest matching bubble. Akshars cannot be typed on most keyboards, so in the Hindi pack the arrow keys choose a bubble (it wears a ring) and Enter or Space pops it; this works in every pack.
 - Resize/rotate keeps bubbles inside the new bounds.
 
 **Acceptance criteria**
@@ -689,8 +693,9 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 - [ ] Keyboard and touch both work
 - [ ] Read-aloud works where supported and fails silently elsewhere
 - [ ] Results list "tricky words" (words with 2+ mistakes)
+- [ ] A Hindi word is built one akshar at a time (a consonant and its vowel sign stay together) and can be played with the arrow keys and Enter alone
 
-**Stretch ideas:** Hindi word pack (Devanagari letters); a "make any word" free mode using a dictionary list.
+**Stretch ideas:** a "make any word" free mode using a dictionary list.
 
 ## Game 6 — Hindi–English Match (`hindi-english-match`)
 

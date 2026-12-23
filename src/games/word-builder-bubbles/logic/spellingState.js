@@ -1,13 +1,14 @@
 import { GameError } from '../../../engine/utils/errors.js';
 
 /**
- * @typedef {{ word: string, filled: number, mistakes: number }} Spelling
- * `filled` is how many letters are in their slots; the next slot to fill is `word[filled]`.
+ * @typedef {{ word: string|readonly string[], filled: number, mistakes: number }} Spelling
+ * `word` is its letters in order: a string, or an array of units such as Devanagari akshars. `filled` is how many are in their
+ * slots; the next slot to fill is `word[filled]`.
  */
 
 /**
  * Starts a word. With `prefillFirst` (Easy) the first letter is already in place.
- * @param {string} word
+ * @param {string|readonly string[]} word
  * @param {{ prefillFirst?: boolean }} [options]
  * @returns {Spelling}
  * @throws {GameError} 'EMPTY_WORD'
@@ -28,7 +29,7 @@ export const isComplete = (state) => state.filled >= state.word.length;
  * @param {Spelling} state
  * @returns {string[]}
  */
-export const remainingLetters = (state) => state.word.slice(state.filled).split('');
+export const remainingLetters = (state) => Array.from(state.word.slice(state.filled));
 
 /**
  * The child pops a bubble with this letter.
@@ -41,7 +42,10 @@ export const remainingLetters = (state) => state.word.slice(state.filled).split(
  * @throws {GameError} 'WORD_COMPLETE' if the word was already finished.
  */
 export function tryLetter(state, letter) {
-  if (isComplete(state)) throw new GameError('WORD_COMPLETE', `"${state.word}" is already spelled`, { word: state.word });
+  if (isComplete(state)) {
+    const spelled = Array.from(state.word).join('');
+    throw new GameError('WORD_COMPLETE', `"${spelled}" is already spelled`, { word: spelled });
+  }
   if (letter !== nextLetter(state)) {
     return { result: 'wrong', state: Object.freeze({ ...state, mistakes: state.mistakes + 1 }) };
   }

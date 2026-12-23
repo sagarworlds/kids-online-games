@@ -7,6 +7,7 @@
 .menu__intro { max-width: 32rem; margin: 0; font-size: 1.1rem; }
 .menu__packs-wrap .chips { justify-content: center; }
 .menu__packs-wrap .field__label { margin-bottom: 8px; font-weight: 700; }
+.menu__pack-note { max-width: 32rem; margin: 8px auto 0; color: var(--ink-soft); font-weight: 700; }
 .menu__best { width: 100%; }
 .menu__best h2 { font-size: 1.1rem; margin-bottom: 8px; color: var(--ink-soft); }
 .menu__best ul { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
@@ -37,6 +38,8 @@
   font-size: 2rem; font-weight: 800; color: var(--ink); background: #fff; border: 4px solid var(--ink); border-radius: 12px;
 }
 .slot.is-filled { background: #e3f6e8; border-color: var(--good); }
+/* An akshar (त्ता, कू) is wider and taller than a letter. */
+.wb--devanagari .slot { flex-basis: 62px; font-size: 1.6rem; }
 /* The next slot is outlined with a dashed border and pulses, so it is not shown by colour alone. */
 .slot.is-next { border-style: dashed; background: #fff3c4; animation: wb-next 1s ease-in-out infinite; }
 @keyframes wb-next { 50% { transform: translateY(-4px); } }
@@ -102,6 +105,10 @@
 .word-row.is-tricky { border-color: var(--bad); background: var(--bad-bg); }
 .word-row__emoji { font-size: 1.6rem; }
 .word-row__word { flex: 1; font-weight: 800; }
+.word-row__meaning { display: block; font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); }
+/* A word over its meaning ("Grandfather") is wider than an English word, so these cards need more room, or the note on the right sticks out. */
+.words--meanings { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.words--meanings .word-row { gap: 8px; padding: 6px 8px; }
 .word-row__note { font-size: 0.8rem; font-weight: 700; color: var(--good); }
 .word-row.is-tricky .word-row__note { color: var(--bad); }
 .word-row__note svg { vertical-align: -0.1em; }

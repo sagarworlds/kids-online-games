@@ -39,11 +39,24 @@ export function getLevel(id) {
 }
 
 /**
+ * How many units (letters, or a script's akshars) a word has at a level.
+ * @param {'easy'|'medium'|'hard'} id
+ * @param {{ lengths?: Readonly<Record<string, readonly [number, number]>>|null }|null} [script] null or a script without its
+ *   own lengths: the levels' letter counts.
+ * @returns {readonly [number, number]} The shortest and longest.
+ */
+export function unitRange(id, script = null) {
+  return script?.lengths?.[id] ?? [LEVELS[id].minLength, LEVELS[id].maxLength];
+}
+
+/**
  * Which level a word belongs to, by its length. The word list carries no level of its own, so length is the one
  * source of truth.
  * @param {string} word
+ * @param {import('./scripts.js').Script|null} [script] How the word splits into units; null for English letters.
  * @returns {'easy'|'medium'|'hard'|null} null for a length no level covers.
  */
-export function levelOfWord(word) {
-  return LEVEL_IDS.find((id) => word.length >= LEVELS[id].minLength && word.length <= LEVELS[id].maxLength) ?? null;
+export function levelOfWord(word, script = null) {
+  const count = script ? script.split(word).length : word.length;
+  return LEVEL_IDS.find((id) => { const [min, max] = unitRange(id, script); return count >= min && count <= max; }) ?? null;
 }
