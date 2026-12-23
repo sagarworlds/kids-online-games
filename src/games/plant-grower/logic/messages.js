@@ -9,6 +9,7 @@ import { WEATHER } from './weather.js';
  */
 
 export const NEED_LABELS = Object.freeze({ water: 'Water', sun: 'Sunlight', food: 'Fertiliser' });
+export const NEED_ICONS = Object.freeze({ water: '💧', sun: '☀️', food: '🌱' });
 
 /**
  * What the plant says, and what is going on, for each way a need can go wrong.

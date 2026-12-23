@@ -1320,7 +1320,9 @@ The child grows a plant from seed to flower over 7 in-game days by balancing wat
 - [ ] Journal shows one entry per day with the reason for change
 - [ ] Sliders operable by keyboard (arrow keys) and touch
 
-**Stretch ideas:** grow a garden of 3 plants at once; photosynthesis mini-explainer animation.
+**Garden of three (built):** at Medium and Hard, "Grow three at once": the level's three newest plants share one sky; each keeps its own sliders; the garden's stars are the weakest plant's. Flat only. `logic/trio.js`.
+
+**Stretch ideas:** photosynthesis mini-explainer animation.
 
 ## Game 15 — Simon Says: Colours & Sounds (`simon-says`)
 

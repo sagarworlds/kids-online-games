@@ -7,8 +7,12 @@ import { ICONS } from '../../../engine/ui/icons.js';
 import { createViewSwitch } from '../../../engine/three/ViewToggle.js';
 import { LEVELS, LEVEL_IDS, roundKey, starsAtLevel } from '../logic/levels.js';
 import { plantsFor } from '../logic/plants.js';
+import { trioKey, trioPlants } from '../logic/trio.js';
 
-/** Seed picker: choose a level, then a seed. Seeds that belong to a harder level are shown, but wait for that level. */
+/**
+ * Seed picker: choose a level, then a seed, or the garden of three plants. Seeds that belong to a harder level (and the garden, below
+ * the level with three seeds) are shown, but wait for that level.
+ */
 export class MenuScene extends PlantScene {
   enter() {
     const { services, data } = this;
@@ -20,6 +24,23 @@ export class MenuScene extends PlantScene {
 
     const hud = createHud({ homeHref: services.game.homeHref, title: services.game.title, onSettings: () => services.openSettings() });
     const seedsEl = el('div', { class: 'seeds' });
+    const trioEl = el('div', { class: 'trio-offer' });
+    const drawTrio = () => {
+      const plants = trioPlants(data.plants, levelId);
+      const earned = bestStars[trioKey(levelId)] ?? 0;
+      const open = plants.length > 0;
+      // The first level with three seeds, named on the card while it is locked.
+      const opensAt = LEVEL_IDS.find((id) => trioPlants(data.plants, id).length);
+      trioEl.replaceChildren(el('button', {
+        class: `trio-offer__button${open ? '' : ' is-locked'}`, attrs: { type: 'button', 'aria-disabled': String(!open) },
+        on: { click: () => { if (!open) return; services.audio.play('click'); this.routes.trio({ levelId }); } },
+      },
+      ...spaced(
+        el('span', { class: 'trio-offer__icon', text: '🪴', attrs: { 'aria-hidden': 'true' } }),
+        el('span', { class: 'seed__name', text: 'Grow three at once' }),
+        el('span', { class: 'seed__fact', text: open ? `${plants.map((plant) => plant.name).join(', ')}: one sky over all three.` : `Opens at ${LEVELS[opensAt].label} level.` }),
+        open ? el('span', { class: 'menu__stars', attrs: { role: 'img', 'aria-label': `${earned} of 3 stars` }, html: ICONS.star.repeat(earned) + ICONS.starEmpty.repeat(3 - earned) }) : null)));
+    };
     const drawSeeds = () => {
       const open = new Set(plantsFor(data.plants, levelId).map((p) => p.id));
       seedsEl.replaceChildren(...data.plants.map((plant) => {
@@ -48,18 +69,19 @@ export class MenuScene extends PlantScene {
       suggested: start.suggested,
       value: levelId, lock,
       hints: Object.fromEntries(LEVEL_IDS.map((id) => [id, LEVELS[id].blurb])),
-      onChange: (level) => { levelId = level; drawSeeds(); },
+      onChange: (level) => { levelId = level; drawSeeds(); drawTrio(); },
     });
     drawSeeds();
+    drawTrio();
 
     // Only offered where the device can do 3D. The choice is remembered for next time (see `createViewChoice`). It is made here, not in
     // the garden, because switching in the middle of a week would start the week again.
     const { view } = this.routes;
-    const viewEl = createViewSwitch({ view, onChange: () => this.routes.menu(), notes: { '3d': 'In 3D view the garden is a pot you can turn, with a sun that crosses the sky.', '2d': 'In 2D view the garden is a flat picture.' } });
+    const viewEl = createViewSwitch({ view, onChange: () => this.routes.menu(), notes: { '3d': 'In 3D view the garden is a pot you can turn, with a sun that crosses the sky. Three at once stays flat.', '2d': 'In 2D view the garden is a flat picture.' } });
 
     this.ui.append(hud.el, el('div', { class: 'menu' },
       el('h1', { class: 'menu__title', text: 'Plant Grower' }),
       el('p', { class: 'menu__intro', text: 'Grow a plant from a seed to a flower in 7 days. Give it the right water, sunlight and fertiliser: too little or too much makes it droop!' }),
-      picker.el, viewEl, el('h2', { class: 'menu__heading', text: 'Choose a seed' }), seedsEl));
+      picker.el, viewEl, el('h2', { class: 'menu__heading', text: 'Choose a seed' }), seedsEl, trioEl));
   }
 }
