@@ -19,6 +19,9 @@ export async function startRound(page, site, pack, level) {
 
 /** Moves the ring with the right arrow until it is on a bubble carrying `unit`, then presses Enter. */
 export async function ringAndPop(page, unit) {
+  // The bubbles are made on the game's first frame, which a busy machine draws late: an arrow pressed before then rings nothing,
+  // and no later press would follow while the check waits for the ring.
+  await page.locator('.sr-bubble').first().waitFor({ state: 'attached' });
   for (let presses = 0; presses < MOST_PRESSES; presses++) {
     await page.keyboard.press('ArrowRight');
     if ((await page.locator('.sr-bubble[aria-current="true"]').textContent()) === `Bubble ${unit}`) return page.keyboard.press('Enter');
