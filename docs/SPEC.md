@@ -572,7 +572,7 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 
 **Core loop:** a question appears (`7 × 8 = ?`) with 4 answer buttons → a correct tap boosts the car forward 1/20 of the track → a wrong tap makes the car wobble for 1 s and repeats the question later → the race ends when the car crosses the finish (20 correct) → the time is compared with the ghost.
 
-**Screens:** Menu (pick tables or "Mixed", pick level, pick the car's colour) → Race (side-view track canvas, question card, 4 big answer buttons, timer) → Results (time, ghost difference, stars, per-table accuracy heat strip).
+**Screens:** Menu (pick tables or "Mixed", pick level, "Just me" or "Two players", pick the car's colour) → Race (side-view track canvas, question card, 4 big answer buttons, timer) → Results (time, ghost difference, stars, per-table accuracy heat strip). Two players: a race screen with both children's questions side by side, then who won.
 
 **Rules & mechanics**
 
@@ -580,6 +580,7 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 - Ghost car: record a timestamp for each correct answer in the best run; replay those timestamps in the next race. The first race has a default ghost that gets one answer every 5 s.
 - Adaptive practice: questions answered wrongly get a higher weight (×3) in future draws for that child; weights saved in storage.
 - Stars by time vs ghost: beat ghost = 3, within +5 s = 2, finished = 1.
+- Two players: two children on one screen, each with their own questions from the same level and tables and four buttons of their own (on Hard too, as a typing box cannot be shared). Player 1 is on the left (keys 1–4), Player 2 on the right (keys 7, 8, 9, 0), under the track; on a phone turned on its side the track is between them. Both touching at once must count. The first to 20 wins. It is just for fun: no ghost, and no stars, ghost or fact weights are saved. Player 2's car is blue, or red if Player 1's is blue. The race is always drawn side-on, so both cars are in sight.
 - Car colours: Red from the start; Blue at 2 stars, Green at 4, Purple at 6 and Gold at 9, counting the best stars of Easy, Medium and Hard together (9 is every star there is). A colour that is not won yet cannot be picked and says how many stars it takes. The choice paints the child's car in both views and is kept with their data; the ghost is always grey. A race that passes a colour's stars says so on the results screen. A saved colour that is unknown or not won is ignored and the car is red.
 
 **Difficulty levels**
@@ -605,6 +606,9 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 - `logic/distractors.js` — `makeOptions(question, rng)` returns 4 shuffled unique options.
 - `logic/ghost.js` — `ghostProgressAt(run, elapsedMs)` returns 0–1.
 - `logic/cars.js` — the car colours and the stars that unlock them.
+- `logic/raceClock.js`, `logic/carMotion.js` — countdown, pause and finish; how a car glides, boosts and wobbles (shared by one and two players).
+- `logic/duel.js` — two races side by side; the first across the line wins.
+- `scenes/DuelScene.js`, `scenes/DuelResultScene.js` — the two-player race and its result.
 - `scenes/RaceScene.js` — parallax background, two cars, smooth easing of car position.
 
 **Feedback:** correct = engine "vroom" and speed lines; wrong = tyre squeak plus the right fact shown for 1 s (`7 × 8 = 56`).
@@ -623,8 +627,9 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 - [ ] Results show per-table accuracy
 - [ ] Keyboard: keys 1–4 choose options; typing mode on Hard
 - [ ] A car colour can be picked only once its stars are won; the choice is kept and paints the car in both views
+- [ ] With two players, each answers on their own side, by touch (both at once) or their own keys; nothing saved changes
 
-**Stretch ideas:** two-player split-screen on one tablet. (Done: car colours for stars, above.)
+**Stretch ideas:** none left. (Done: car colours for stars and two players on one screen, above.)
 
 ## Game 5 — Word Builder Bubbles (`word-builder-bubbles`)
 

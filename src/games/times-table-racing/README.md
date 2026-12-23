@@ -20,6 +20,22 @@ replays their own best run. The race ends after 20 correct answers.
 | Medium | 2 to 10 | 4 buttons | 1 answer every 4 s |
 | Hard | 2 to 12, plus missing factors | Type it | 1 answer every 3 s |
 
+## Two players
+
+Choose **Two players** on the menu to race a friend on one tablet or phone. Each child has their own questions (from the
+same level and tables) and four buttons of their own, on **Hard** too, because a typing box cannot be shared. Sit side by
+side: Player 1 answers on the left (keys **1 to 4**), Player 2 on the right (keys **7, 8, 9, 0**). On a phone turned on its
+side the track sits between the two; otherwise it is above them.
+
+- A finger or mouse press answers as it lifts off the button (sliding off first takes it back), so two children touching at
+  the same moment both count. The click the browser sends afterwards is ignored: by then the buttons are the next
+  question's.
+- A wrong answer locks only that child's buttons for a second while the fact is shown.
+- The first to 20 wins. It is just for fun: no stars, ghost or practice weights are saved, so a friend's answers never
+  change the child's own progress.
+- The race is drawn side-on in both views, so both cars are always in sight. Player 2's car is blue (red if Player 1's is
+  blue).
+
 ## The ghost
 
 The ghost is the child's own best run for that level and table choice, saved as the time of each of its 20 correct
@@ -67,6 +83,8 @@ different whole numbers above zero, shuffled. The test checks every fact from 2 
   scrolling scenery are turned off.
 - The "vroom" and tyre "squeak" are synthesised like the game's other sounds, so there are no audio files.
 - The clock includes the second spent looking at a wrong answer: that is the cost of a mistake.
+- One and two players share the countdown, pause and finish (`raceClock.js`) and the way cars move (`carMotion.js`); the
+  rules of each child's race are the same `Race` class.
 
 ## 3D view
 
@@ -98,13 +116,15 @@ object as the 2D `drawTrack`; `trackModels` builds the road, scenery and cars; `
 
 ```
 index.html, main.js, style.css    Page, composition root (routes), styles
-scenes/                           MenuScene, RaceScene, ResultScene (+ RacingScene base with routes)
-ui/                               TrackRenderer (canvas), AnswerPanel (question, 4 buttons or typing)
+scenes/                           MenuScene, RaceScene, ResultScene, DuelScene, DuelResultScene (+ RacingScene base with routes)
+ui/                               TrackRenderer (canvas), AnswerPanel (question, 4 buttons or typing), pause layer, sounds
 logic/                            Pure rules, no DOM (all unit-tested):
   facts.js, distractors.js        Facts and questions, the four answer options
   questionPicker.js, weights.js   Weighted picking, retries, saved weights
   ghost.js, saveData.js           Ghost replay, validation, and what is saved per level and table choice
   race.js                         One race: answers, progress, accuracy, summary
+  duel.js                         Two races side by side and who won
+  raceClock.js, carMotion.js      Countdown, pause and finish; how a car is drawn moving
   cars.js                         The car colours and the stars that unlock them
   levels.js, scoring.js
 ```
@@ -112,6 +132,7 @@ logic/                            Pure rules, no DOM (all unit-tested):
 ## Not yet verified
 
 Tested in headless Chromium (desktop and a phone-sized viewport with touch): full Easy and Hard races, keys 1 to 4,
-typing, pause, a wrong answer and its retry, the saved ghost being replayed and not replaced by a slower run, and
-three random seeds. Not tried on a real touch device or Safari, and the engine and tyre sounds have not been listened
-to on real speakers.
+typing, pause, a wrong answer and its retry, the saved ghost being replayed and not replaced by a slower run,
+three random seeds, and two-player races (including two touches at once, sent through the browser's debugging
+protocol). Not tried on a real touch device or Safari (two children's fingers on a real screen in particular), and the
+engine and tyre sounds have not been listened to on real speakers.

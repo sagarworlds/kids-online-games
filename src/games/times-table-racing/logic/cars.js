@@ -31,3 +31,13 @@ export function chosenCar(savedId, stars) {
 export function unlockedBetween(before, after) {
   return CAR_COLOURS.filter((car) => car.stars > before && car.stars <= after);
 }
+
+/**
+ * The second player's car in a two-player race: blue, or red when the first player's car is blue, so the two never look alike. Stars do
+ * not come into it, as it is not the child's own car.
+ * @param {Readonly<CarColour>} first The first player's car.
+ * @returns {Readonly<CarColour>}
+ */
+export function rivalCar(first) {
+  return CAR_COLOURS.find((car) => car.id === (first.id === 'blue' ? 'red' : 'blue'));
+}
