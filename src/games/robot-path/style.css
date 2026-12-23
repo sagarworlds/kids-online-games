@@ -45,8 +45,11 @@
 .board__status-icon { margin-right: 6px; }
 .puzzle__tip, .puzzle__hint { width: 100%; margin: 0; padding: 8px 12px; font-size: 0.95rem; background: #fff; border: 3px dashed var(--ink); border-radius: 12px; }
 .puzzle__hint { font-weight: 700; background: #fff3c4; border-style: solid; }
-.controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 520px); }
+.controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 520px); container-type: inline-size; }
 .controls .btn { padding: 0.4rem 0.4rem; font-size: 0.95rem; gap: 0.3em; }
+/* Under about 95px a button has no room for a picture and a word side by side, so the picture goes on top. Judged by the row's own
+   width (four buttons and three gaps), which is not the screen's: the 3D view and a tablet give it different shares. */
+@container (max-width: 400px) { .controls .btn { flex-direction: column; gap: 0; padding: 2px; font-size: 0.85rem; line-height: 1.2; } }
 
 /* ---------- 3D view (three.js) ---------- */
 /* The shared layout of the picture and the controls (`.scene3d*`) is in src/engine/ui/ui.css. */
