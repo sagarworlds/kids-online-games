@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { GAMES as REGISTRY } from '../../src/hub/gamesRegistry.js';
+import { problemsOnScreen } from '../support/a11y.mjs';
 import { launchBrowser } from '../support/browser.mjs';
 import { GAMES } from '../support/games.mjs';
 import { REPO } from '../support/headers.mjs';
@@ -61,5 +62,18 @@ describe('the home page', () => {
     await page.goto(`${site.url}/`);
     await page.locator('.hub__greeting').waitFor();
     assert.ok(await fitsWidth(page), 'the home page does not scroll sideways on a 360px phone');
+  }));
+
+  it('keeps a page heading while the name is being changed, and passes the accessibility checks', () => scenario(env, 'hub rename a11y', { screen: 'phone' }, async ({ page, site }) => {
+    await page.goto(`${site.url}/`);
+    await page.getByRole('button', { name: 'Change my name' }).click();
+    await page.locator('.hub__name-form').waitFor();
+
+    assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, 'the form replaces the greeting, so it needs a heading of its own');
+    const problems = await problemsOnScreen(page);
+    assert.equal(problems.length, 0, `the name form: accessibility problems:\n${problems.join('\n')}`);
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, 'and only the greeting is left after closing it');
   }));
 });

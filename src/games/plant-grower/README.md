@@ -17,6 +17,12 @@ much makes it droop. For ages 8–10. Works with touch, mouse and keyboard, and 
 | Medium | + Tomato, Cactus | one rainy and one cloudy day | the plant's thought bubble only |
 | Hard | + Rice | rain, clouds and a two-day heat wave | nothing while growing; the journal explains afterwards |
 
+**Grow three at once** (Medium and Hard, under the seeds): three pots under one sky. Tap a pot to set its three sliders; each pot keeps
+its own, and shows them, so all three can be checked at a glance. **Next day** lives the day in all three under the same weather, so a
+rainy day helps one plant and drowns another. Medium shows the three newest seeds (sunflower, tomato, cactus) with a thought bubble in
+each pot; Hard swaps the sunflower for rice and says nothing until the journals. The garden's stars are its **weakest** plant's, saved
+apart from the single plants'; each plant also gets its own. It is flat only.
+
 **Weather:** rain adds 3 water by itself, clouds hold the sunlight to 4, a heat wave takes 3 water away. The sliders show what
 the plant will really get. The week's weather is fixed by a seed before day 1.
 
@@ -36,7 +42,8 @@ After day 7: health 80 or more = 3 stars, 60 or more = 2, otherwise 1. **A plant
 - `ui/PlantArt.js` draws each plant as SVG shapes (no image files). Growth is CSS transitions: stems grow, leaves unfold.
   A happy plant sways and its pot smiles; thirsty droops; too much water leaves a puddle; too much sun makes sweat drops;
   too much fertiliser browns the leaves. `ui/NeedSlider.js` is a native `<input type="range">`, so arrow keys, Home/End and touch all work.
-- `scenes/` has the seed picker, the garden and the results with the journal.
+- `scenes/` has the seed picker, the garden and the results with the journal, and the garden of three (`TrioScene`, `TrioResultScene`;
+  its rules are `logic/trio.js`, built on the single plant's). `ui/WeatherNote.js` and `ui/Journal.js` are shared by both gardens.
 
 ## 3D view
 
