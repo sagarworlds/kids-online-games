@@ -270,8 +270,11 @@
 .scene3d .pool { min-height: 0; padding: 0; gap: 6px; }
 .scene3d .tile { flex: 0 0 calc(25% - 5px); min-height: 60px; padding: 2px; font-size: 0.75rem; }
 .scene3d .tile__art { width: 38px; height: 38px; overflow: hidden; }
-/* On a narrow phone the planet in hand stays and the rest wait out of sight, so the orbit buttons are in view. */
-@media (max-width: 600px) { .scene3d__panel.has-pick .tile:not(.is-selected) { display: none; } .scene3d__panel.has-pick .pool { justify-content: flex-start; } }
+/* On a narrow or a sideways phone the planet in hand stays and the rest wait out of sight, so the orbit buttons are in view. */
+@media (max-width: 600px), (orientation: landscape) and (max-height: 500px) { .scene3d__panel.has-pick .tile:not(.is-selected) { display: none; } .scene3d__panel.has-pick .pool { justify-content: flex-start; } }
+/* Where four tiles in a row would be too narrow for "Neptune" (the narrowest phones, and beside the picture on a sideways one), three fit. The
+   roomy flat tiles above would leave a sideways phone only two. */
+@media (max-width: 359px), (orientation: landscape) and (max-height: 500px) { .scene3d .tile { flex-basis: calc(33.333% - 4px); min-width: 0; } }
 .orbits3d { width: 100%; padding: 6px; color: #fff; background: #111a45; border: 3px solid var(--ink); border-radius: 16px; }
 .orbits3d__sun { margin: 0 0 4px; font-size: 0.85rem; font-weight: 800; }
 .orbits3d .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }

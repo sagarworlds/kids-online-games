@@ -284,7 +284,7 @@ p { margin: 0 0 0.75em; }
 .stage3d__canvas:focus-visible { outline: 3px solid var(--primary); }
 .view-toggle { white-space: nowrap; }
 
-/* A 3D game screen: the picture on top and the controls below on a phone held upright; side by side on a wide screen.
+/* A 3D game screen: the picture on top and the controls below on a phone held upright; side by side on a wide screen or a phone held sideways.
    The picture is always at least 45% of the screen's height, and only the controls scroll (never the page). */
 .scene3d { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
 .scene3d__stage { flex: 0 0 max(50%, 46dvh); min-height: 220px; background: var(--stage-bg, #0b1030); border-bottom: 4px solid var(--ink); }
@@ -295,4 +295,11 @@ p { margin: 0 0 0.75em; }
   .scene3d { flex-direction: row; }
   .scene3d__stage { flex: 1 1 0; min-height: 0; border-bottom: 0; border-right: 4px solid var(--ink); }
   .scene3d__panel { flex: 0 0 min(44%, 440px); }
+}
+/* A small phone held sideways is too short for the picture above the controls: they got a strip a few dozen pixels tall, with most of them
+   scrolled out of sight. Side by side instead, as on a wide screen, with the controls given a little more than half. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 699px) {
+  .scene3d { flex-direction: row; }
+  .scene3d__stage { flex: 1 1 0; min-width: 0; min-height: 0; border-bottom: 0; border-right: 4px solid var(--ink); }
+  .scene3d__panel { flex: 0 0 min(54%, 340px); }
 }
