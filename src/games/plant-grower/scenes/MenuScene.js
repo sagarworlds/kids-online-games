@@ -1,5 +1,6 @@
 import { PlantScene } from './PlantScene.js';
 import { el, spaced } from '../../../engine/utils/dom.js';
+import { createButton } from '../../../engine/ui/Button.js';
 import { createHud } from '../../../engine/ui/Hud.js';
 import { createLevelPicker } from '../../../engine/ui/LevelPicker.js';
 import { startingLevel } from '../../../engine/utils/recommendLevel.js';
@@ -82,6 +83,7 @@ export class MenuScene extends PlantScene {
     this.ui.append(hud.el, el('div', { class: 'menu' },
       el('h1', { class: 'menu__title', text: 'Plant Grower' }),
       el('p', { class: 'menu__intro', text: 'Grow a plant from a seed to a flower in 7 days. Give it the right water, sunlight and fertiliser: too little or too much makes it droop!' }),
-      picker.el, viewEl, el('h2', { class: 'menu__heading', text: 'Choose a seed' }), seedsEl, trioEl));
+      picker.el, viewEl, el('h2', { class: 'menu__heading', text: 'Choose a seed' }), seedsEl, trioEl,
+      createButton({ label: 'How plants make food', icon: '🍃', variant: 'good', onClick: () => this.routes.explain() })));
   }
 }
