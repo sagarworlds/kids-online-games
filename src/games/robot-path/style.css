@@ -69,6 +69,7 @@
 .world-1 { --tile-a: #d4eab4; --tile-b: #c3df9c; --rock: #9aa0aa; --shell: #5b3df5; --nose: #ffd23f; --line: #1f2544; }
 .world-2 { --tile-a: #e4e9f2; --tile-b: #d2dae9; --rock: #7d8597; --shell: #ff8a00; --nose: #ffffff; --line: #1f2544; }
 .world-3 { --tile-a: #343a80; --tile-b: #2b3070; --rock: #8e93b8; --shell: #ffd23f; --nose: #ff8a00; --line: #0f1236; }
+.world-4 { --tile-a: #efe2c6; --tile-b: #e3d2ad; --rock: #8a6a52; --shell: #0e7c66; --nose: #ffd23f; --line: #2b1f16; }
 .tile--a { fill: var(--tile-a); }
 .tile--b { fill: var(--tile-b); }
 .rock__shape { fill: var(--rock); stroke: var(--line); stroke-width: 5; stroke-linejoin: round; }
@@ -82,6 +83,10 @@
 .gem__facet { fill: #ffffff; opacity: 0.55; }
 .gem { transition: opacity 0.2s ease; }
 .gem.is-picked { opacity: 0; }
+
+.feeler { stroke-width: 12; stroke-linecap: round; }
+.feeler--blocked { stroke: #c0271b; }
+.feeler--clear { stroke: #1f8a43; stroke-dasharray: 10 14; }
 
 .robot { transition: transform 0.32s ease; }
 .robot.no-anim { transition: none; }
@@ -114,6 +119,7 @@
 .block--forward { --block: #d7f0ff; }
 .block--left, .block--right { --block: #ffe3b8; }
 .block--repeat { --block: #e5dcff; }
+.block--ifWall { --block: #e8d9c4; }
 .block--pick { --block: #c9f4ee; }
 .block--callF { --block: #ffd6e8; }
 .block__icon { font-size: 1.3rem; font-weight: 800; }
@@ -125,19 +131,23 @@
 }
 .list__title[aria-pressed='true'] { border-color: var(--ink); background: #fff3c4; }
 
-.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; align-items: start; min-height: 64px; margin: 0; padding: 8px; list-style: none; border: 3px dashed var(--line); border-radius: 12px; background: #fbf8ef; }
+/* `min(..., 100%)`: a strip nested inside blocks can be narrower than 300px on a phone, and its blocks must still fit. */
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; align-items: start; min-height: 64px; margin: 0; padding: 8px; list-style: none; border: 3px dashed var(--line); border-radius: 12px; background: #fbf8ef; }
 .strip.is-target { border-style: solid; border-color: var(--ink); }
 .strip--nested { grid-column: 1 / -1; width: 100%; margin-top: 4px; background: rgba(255, 255, 255, 0.7); }
+/* On a phone every level of nesting gives up less room to its frame. */
+@media (max-width: 420px) { .strip--nested { padding: 4px; } }
 .slot { height: 56px; border: 3px dashed #b9b09a; border-radius: 10px; }
 
 .block {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 6px;
   background: var(--block); border: 3px solid var(--ink); border-radius: 12px; box-shadow: var(--shadow);
 }
-.strip > .block--repeat { grid-column: 1 / -1; }
+.strip > .block--repeat, .strip > .block--ifWall { grid-column: 1 / -1; }
 .block__head { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
 .block__grip { cursor: grab; padding: 4px 4px; font-size: 1.2rem; line-height: 1; color: var(--ink-soft); touch-action: none; user-select: none; -webkit-user-select: none; }
-.block__controls, .block__times { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+/* They wrap, so that deep nesting on a narrow phone never pushes a button off the screen. */
+.block__controls, .block__times { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; margin-left: auto; }
 .block--repeat .block__times { margin-left: 0; }
 .block__btn {
   min-width: 48px; min-height: 48px; padding: 0 8px;

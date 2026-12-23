@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { compile, run, execute, turn, MAX_STEPS, DIRS } from '../../src/games/robot-path/logic/interpreter.js';
-import { F, L, R, P, C, rep, prog, makeLevel } from './helpers.js';
+import { F, L, R, P, C, rep, ifWall, prog, makeLevel } from './helpers.js';
 
 const positions = (frames) => frames.map((f) => `${f.x},${f.y}${f.dir}`);
 
@@ -204,6 +204,58 @@ test('pick on an empty square, or on a gem already taken, is harmless', () => {
   assert.deepEqual(frames.map((f) => f.event).filter((e) => e.startsWith('pick')), ['pick-empty', 'pick', 'pick-empty']);
   assert.equal(outcome.collected, 1);
   assert.equal(outcome.status, 'success');
+});
+
+// ---- If wall ahead -------------------------------------------------------------
+
+test('If wall ahead looks first: its blocks run only when there is something in the way', () => {
+  // The robot starts at (0,4) facing East; (1,4) is free and (2,4) is a rock.
+  const level = makeLevel({ walls: [[2, 4]] });
+  const { frames } = execute(level, prog([ifWall([L]), F, ifWall([L])]));
+  assert.deepEqual(frames.map((f) => [f.event, f.blocked]), [
+    ['start', undefined], ['check', false], ['move', undefined], ['check', true], ['turn', undefined],
+  ]);
+  assert.deepEqual(positions(frames), ['0,4E', '0,4E', '1,4E', '1,4E', '1,4N']);
+  assert.deepEqual(frames[4].ancestors, ['main.2'], 'the If is lit up with the block it runs');
+});
+
+test('the edge of the board counts as a wall for If, so the robot can turn before it drives off', () => {
+  const level = makeLevel({ start: { x: 4, y: 4, dir: 'E' }, goal: { x: 4, y: 3 } });
+  const { frames, outcome } = execute(level, prog([ifWall([L]), F]));
+  assert.equal(frames[1].blocked, true);
+  assert.equal(outcome.status, 'success');
+});
+
+test('what an If does depends on where the robot has got to, not on where it started', () => {
+  // A corner: (3,4) is a rock, so only the third look finds something.
+  const level = makeLevel({ walls: [[3, 4]], goal: { x: 2, y: 3 } });
+  const { frames, outcome } = execute(level, prog([rep(3, [ifWall([L]), F])]));
+  assert.deepEqual(frames.filter((f) => f.event === 'check').map((f) => f.blocked), [false, false, true]);
+  assert.equal(outcome.status, 'success');
+});
+
+test('looking is a step: it counts towards the cap, and a program of only Ifs is not "empty"', () => {
+  const { outcome, frames } = execute(makeLevel(), prog([ifWall([])]));
+  assert.equal(outcome.status, 'missed-goal');
+  assert.equal(frames.length, 2);
+  const endless = execute(makeLevel(), prog([rep(9, [rep(9, [rep(9, [ifWall([F])])])])]));
+  assert.equal(endless.outcome.status, 'too-many-steps');
+  assert.equal(endless.outcome.stepCount, MAX_STEPS);
+});
+
+test('a condition needs a board: flattening a program with an If is refused with a clear message', () => {
+  assert.throws(() => compile(prog([ifWall([F])])), { code: 'BAD_PROGRAM', message: /can only be decided while the robot is on a board/ });
+});
+
+test('Repeats and calls that hold nothing are skipped, however deeply they are nested', () => {
+  // Without the skip this is 9 to the power of 14 turns round the loop with no step ever taken: a frozen page.
+  let nest = rep(9, []);
+  for (let i = 0; i < 14; i++) nest = rep(9, [nest]);
+  const started = Date.now();
+  const { outcome } = execute(makeLevel(), prog([nest]));
+  assert.equal(outcome.status, 'empty');
+  assert.equal(execute(makeLevel(), prog([rep(9, [rep(9, [C])])], [])).outcome.status, 'empty', 'an empty Function F too');
+  assert.ok(Date.now() - started < 1000, 'and it takes no time');
 });
 
 test('gems are optional for reaching the battery', () => {

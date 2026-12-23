@@ -75,6 +75,28 @@ export function createBattery() {
   return battery;
 }
 
+/**
+ * What the robot finds when it looks ahead for "If wall ahead": a red block on the side of its square if there is a wall (or
+ * the edge of the board), or a flat green strip if the way is clear, so the two differ in shape as well as colour. It is built
+ * facing -z like the robot, so turning it to the robot's yaw puts it on the side being looked at. Hidden until shown;
+ * `userData.show(blocked)` shows it.
+ * @returns {Group}
+ */
+export function createFeeler() {
+  const feeler = new Group();
+  const material = new MeshBasicMaterial({ color: '#1f8a43' });
+  const bar = part(new BoxGeometry(TILE * 0.8, 0.1, 0.1), material, [0, 0.05, -TILE * 0.44]);
+  feeler.add(bar);
+  feeler.visible = false;
+  feeler.userData.show = (blocked) => {
+    material.color.set(blocked ? '#c0271b' : '#1f8a43');
+    bar.scale.y = blocked ? 3 : 0.4;
+    bar.position.y = 0.05 * bar.scale.y;
+    feeler.visible = true;
+  };
+  return feeler;
+}
+
 /** A turquoise gem standing on one point. @returns {Mesh} */
 export function createGem() {
   const gem = new Mesh(new OctahedronGeometry(0.2, 0), paint('#4de1d0', { emissive: '#1b6b62' }));

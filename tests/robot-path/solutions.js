@@ -1,7 +1,7 @@
-// Reference solutions for Worlds 2 and 3, kept out of the shipped game so the answers are not in the data
+// Reference solutions for Worlds 2, 3 and 4, kept out of the shipped game so the answers are not in the data
 // the browser downloads. Each one is checked against its level in levels.test.js.
 // (World 1 needs no entry: its par is the exact shortest path, found by solver.js.)
-import { F, L, R, P, C, rep, prog } from './helpers.js';
+import { F, L, R, P, C, rep, ifWall, prog } from './helpers.js';
 
 export const solutions = {
   11: prog([rep(5, [F])]),
@@ -24,4 +24,16 @@ export const solutions = {
   28: prog([rep(3, [C])], [rep(2, [F]), P, L, F, R]),
   29: prog([rep(4, [C]), F], [F, F, P, R]),
   30: prog([rep(2, [C, L, C, R]), F], [F, P, F, P]),
+  // World 4: conditions.
+  31: prog([rep(9, [F, ifWall([R])])]),
+  32: prog([rep(9, [F, ifWall([L])])]),
+  33: prog([rep(7, [rep(3, [F, ifWall([R])])])]),
+  34: prog([rep(7, [ifWall([R, F, L]), F])]),
+  // Turn left, then turn back right while there is a wall: the "keep your left hand on the wall" rule.
+  35: prog([rep(9, [F, L, rep(2, [ifWall([R])])])]),
+  36: prog([F, F, L, rep(8, [ifWall([R]), F])]),
+  37: prog([rep(6, [rep(3, [ifWall([R, F, L])]), F])]),
+  38: prog([rep(7, [rep(3, [F, L, rep(2, [ifWall([R])])])])]),
+  39: prog([rep(7, [rep(2, [F, L, rep(2, [ifWall([R])])])])]),
+  40: prog([rep(2, [rep(9, [F, L, rep(2, [ifWall([R])])])]), F]),
 };

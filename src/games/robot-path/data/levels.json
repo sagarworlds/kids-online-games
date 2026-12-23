@@ -21,6 +21,13 @@
       "blurb": "Collect gems and build your own Function F.",
       "size": [7, 7],
       "allowed": ["forward", "left", "right", "repeat", "pick", "callF"]
+    },
+    {
+      "id": 4,
+      "name": "Cave",
+      "blurb": "Feel your way with If wall ahead. The edge of the board counts as a wall.",
+      "size": [8, 8],
+      "allowed": ["forward", "left", "right", "repeat", "ifWall"]
     }
   ],
   "levels": [
@@ -293,6 +300,96 @@
       "map": [".......", "...#..#", "....*G.", ".#.#*..", "#.***#.", "..*....", ">**...."],
       "par": 10,
       "maxBlocks": 13
+    },
+    {
+      "id": 31,
+      "world": 4,
+      "title": "Feel the wall",
+      "tip": "If wall ahead runs its blocks only when the robot cannot drive on. In a Repeat: If wall ahead, turn right. Then Forward.",
+      "map": ["########", ">....###", "####.###", "####.###", "##G..###", "########", "########", "########"],
+      "par": 4,
+      "maxBlocks": 6
+    },
+    {
+      "id": 32,
+      "world": 4,
+      "title": "The other way",
+      "tip": "These corners turn the other way. Which way should the robot turn at a wall?",
+      "map": ["########", "########", "########", "###G..##", "#####.##", "#####.##", "#>....##", "########"],
+      "par": 4,
+      "maxBlocks": 6
+    },
+    {
+      "id": 33,
+      "world": 4,
+      "title": "Cave spiral",
+      "tip": "The path is longer than nine squares: put a Repeat inside another Repeat.",
+      "map": [">......#", "######.#", "#G####.#", "#.####.#", "#.####.#", "#.####.#", "#......#", "########"],
+      "par": 5,
+      "maxBlocks": 7
+    },
+    {
+      "id": 34,
+      "world": 4,
+      "title": "Around the rocks",
+      "tip": "A rock in the way? Turn right, step past it, then turn left and carry on.",
+      "map": [">.#..###", "#...####", "###..###", "####...G", "########", "########", "########", "########"],
+      "par": 6,
+      "maxBlocks": 8
+    },
+    {
+      "id": 35,
+      "world": 4,
+      "title": "Left or right?",
+      "tip": "Some corners go left and some go right. An If can hold another If.",
+      "map": [">..#####", "##.#####", "##...###", "####.###", "###G.###", "########", "########", "########"],
+      "par": 6,
+      "maxBlocks": 8
+    },
+    {
+      "id": 36,
+      "world": 4,
+      "title": "Side tunnel",
+      "tip": "If wall ahead only looks forward. Turn into the side tunnel yourself, then let the robot feel its way.",
+      "map": ["########", "########", "########", "##....##", "##.##.##", "##.##G##", ">....###", "########"],
+      "par": 7,
+      "maxBlocks": 8
+    },
+    {
+      "id": 37,
+      "world": 4,
+      "title": "Zigzag",
+      "tip": "The tunnel twists both ways. What can the robot try when it meets a wall?",
+      "map": [">...####", "###.####", "###...##", "#####.##", "#####.##", "#####.G#", "########", "########"],
+      "par": 7,
+      "maxBlocks": 9
+    },
+    {
+      "id": 38,
+      "world": 4,
+      "title": "Turn back",
+      "tip": "This spiral curls one way, then changes its mind.",
+      "map": [">......#", "######.#", "#G...#.#", "####.#.#", "####.#.#", "####.#.#", "####...#", "########"],
+      "par": 7,
+      "maxBlocks": 9
+    },
+    {
+      "id": 39,
+      "world": 4,
+      "title": "Stairway down",
+      "tip": "Step by step: let the walls tell the robot which way to go.",
+      "map": [">.######", "#.######", "#.######", "#...####", "###.####", "###...##", "#####.##", "#####..G"],
+      "par": 7,
+      "maxBlocks": 9
+    },
+    {
+      "id": 40,
+      "world": 4,
+      "title": "Deep cave",
+      "tip": "The longest tunnel. Put your best ideas together.",
+      "map": [">.....##", "#####.##", "#####.##", "#.....##", "#.######", "#.....G#", "########", "########"],
+      "par": 8,
+      "maxBlocks": 9
     }
   ]
 }

@@ -4,7 +4,7 @@ The child plans a robot's route with command blocks, presses **Run**, and watche
 the plan to the battery: a first taste of programming.
 
 **Learning goal:** sequencing, debugging, directions (left and right *relative to the way the robot
-faces*), loops, functions and planning ahead.
+faces*), loops, functions, conditions and planning ahead.
 
 ## How to play
 
@@ -15,6 +15,10 @@ faces*), loops, functions and planning ahead.
    carries on from there). **Reset** stops and returns the robot to the start; **Clear** empties the program.
 4. A wall or the edge of the board stops the robot ("Robot hit a wall at step 4") and the block that
    caused it turns red with "✖ Stopped here". After two failed runs you get a hint.
+5. In the Cave world, **If wall ahead** runs the blocks inside it only when the robot could not drive on
+   (a rock, or the edge of the board). The robot looks first: the side it looks at gets a solid red line
+   (wall) or a dashed green one (clear), and stepping by hand also says "Wall ahead: yes" or "no".
+   Looking is a step of its own, played at double speed.
 
 ## 3D view
 
@@ -45,14 +49,19 @@ only the board changes.
 | 1 Garden | 1–10 | 5 × 5 | Forward, Turn left, Turn right |
 | 2 Factory | 11–20 | 6 × 6 | Repeat ×2–9 (can be nested) |
 | 3 Space | 21–30 | 7 × 7 | Pick gem, and **Function F** (build it once, call it with *Call F*) |
+| 4 Cave | 31–40 | 8 × 8 | **If wall ahead** (can hold any blocks, another If too), with the moves and Repeat |
 
-The grown-up difficulty lock maps onto the worlds: Easy = World 1, Medium = World 2, Hard = World 3,
-and the first level of the locked world is always open.
+The grown-up difficulty lock maps onto the worlds: Easy = World 1, Medium = World 2, Hard = Worlds 3
+and 4, and the first level of the locked worlds is always open.
+
+In the Cave world the shortest programs are often neat rules that work at every corner, such as
+"turn left, and while there is a wall, turn right" (keeping a hand on the wall). A child does not need
+to find them: each level allows a few blocks more than par.
 
 ## Stars
 
 Reached the battery = 1, used at most **par** blocks = +1, collected every gem = +1. "Every gem" is
-automatically met on levels with no gems (Worlds 1 and 2), so there a solved level earns 2 stars and
+automatically met on levels with no gems (Worlds 1, 2 and 4), so there a solved level earns 2 stars and
 a solution within par earns 3. This reading of the spec is flagged in the pull request.
 
 "Blocks used" counts every block you place: nested blocks and the body of Function F included.
@@ -73,9 +82,10 @@ Gems are only allowed in worlds that have the Pick gem block.
 
 ```
 index.html, main.js, style.css   Page, composition root (loads and validates levels, builds `routes`), styles
-data/levels.json                 3 worlds, 30 levels
+data/levels.json                 4 worlds, 40 levels
 logic/                           Pure rules, no DOM (all unit-tested)
-  interpreter.js                 compile() flattens Repeat and Function F (200-step cap), run() returns a frame trace
+  interpreter.js                 execute() walks the program as the robot goes (200-step cap) and returns a frame trace;
+                                 compile() flattens Repeat and Function F for programs without If
   program.js                     Add / remove / move / set-repeat on the program, block limit, "F cannot call itself"
   levels.js                      Parses and validates levels.json
   scoring.js, progress.js        Stars and which levels are open
@@ -91,8 +101,9 @@ three/                           The 3D view, loaded with import() only when a p
                                  boardTheme (the world colours)
 ```
 
-Tests are in `tests/robot-path/`. `solver.js` (BFS) and `solutions.js` (a reference program for every level in
-Worlds 2 and 3) live there, not in the shipped game, so the answers are not downloaded by the browser.
+Tests are in `tests/robot-path/`. `solver.js` (BFS, and the smallest-program search) and `solutions.js` (a reference
+program for every level in Worlds 2 to 4) live there, not in the shipped game, so the answers are not downloaded by the
+browser. The browser checks for the Cave world are in `e2e/specs/robot-path-cave.e2e.mjs`.
 
 ## What the tests guarantee
 
@@ -101,6 +112,8 @@ Worlds 2 and 3) live there, not in the shipped game, so the answers are not down
   heading, and playing every level's reference solution step by step ends where the rules say.
 - Every level can be reached (BFS) and is solvable within `maxBlocks`.
 - In World 1, `par` is the exact shortest route.
+- In World 4, no program without `If wall ahead` fits in `maxBlocks`, and no program smaller than `par` finishes a
+  level. The search keeps one program per distinct effect on the board, so it is exhaustive without trying every program.
 - Every reference solution runs in the real interpreter and earns 3 stars.
 - Levels meant to need a Repeat (World 2) or Repeat / Function F (levels 22–30) really do: a plain program
   that collects every gem would not fit in `maxBlocks`.
@@ -116,4 +129,4 @@ Worlds 2 and 3) live there, not in the shipped game, so the answers are not down
 
 ## Stretch ideas (not built)
 
-A level editor that saves to JSON; an `If wall ahead` block for a World 4.
+A level editor that saves to JSON.

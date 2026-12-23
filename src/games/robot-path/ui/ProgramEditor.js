@@ -2,7 +2,7 @@ import { el, clear } from '../../../engine/utils/dom.js';
 import { GameError, logError } from '../../../engine/utils/errors.js';
 import {
   addBlock, removeBlock, moveBlock, setRepeatTimes, makeBlock, countBlocks, getList,
-  parentListId, indexInParent, parseId, emptyProgram, MIN_REPEAT, MAX_REPEAT,
+  parentListId, indexInParent, parseId, emptyProgram, isContainer, MIN_REPEAT, MAX_REPEAT,
 } from '../logic/program.js';
 
 /** Every block has an arrow/symbol AND a word, so meaning never depends on colour or icon alone. */
@@ -10,11 +10,12 @@ const BLOCKS = {
   forward: { icon: '↑', label: 'Forward' },
   left: { icon: '↰', label: 'Turn left' },
   right: { icon: '↱', label: 'Turn right' },
-  repeat: { icon: '🔁', label: 'Repeat' },
+  repeat: { icon: '🔁', label: 'Repeat', inside: 'repeat' },
+  ifWall: { icon: '🧱', label: 'If wall ahead', inside: 'If wall ahead' },
   pick: { icon: '💎', label: 'Pick gem' },
   callF: { icon: 'ƒ', label: 'Call F' },
 };
-const PALETTE_ORDER = ['forward', 'left', 'right', 'repeat', 'pick', 'callF'];
+const PALETTE_ORDER = ['forward', 'left', 'right', 'repeat', 'ifWall', 'pick', 'callF'];
 /** Pointer must move this far before a press on the grip becomes a drag. */
 const DRAG_THRESHOLD = 6;
 /** Draw at most this many empty slots, so a long program does not push the controls off screen. */
@@ -25,7 +26,7 @@ function friendly(error, maxBlocks) {
   const messages = {
     PROGRAM_FULL: `No more room! This level allows ${maxBlocks} blocks.`,
     NO_RECURSION: 'Function F cannot call itself.',
-    BAD_MOVE: 'A Repeat cannot go inside itself.',
+    BAD_MOVE: 'A block cannot go inside itself.',
     BLOCK_NOT_ALLOWED: 'That block is not available on this level.',
   };
   return messages[error.code] ?? null;
@@ -35,8 +36,8 @@ function friendly(error, maxBlocks) {
  * The block editor: a palette to tap, and the program strip(s) to arrange.
  *
  * - Tap a palette block to add it to the *target* list (the main program by
- *   default; tap a list's title or a Repeat's "add inside" button to change it).
- * - Drag a block by its grip to reorder it or move it into or out of a Repeat.
+ *   default; tap a list's title or the "add inside" button of a Repeat or If to change it).
+ * - Drag a block by its grip to reorder it or move it into or out of a Repeat or If.
  * - Every action also has a button (◀ ▶ ✖ and +/−), so the whole editor works
  *   by keyboard and without precise dragging.
  *
@@ -110,8 +111,8 @@ export function createProgramEditor({ level, initial, onChange, onMessage }) {
     const newIndex = getList(program, listId).length;
     attempt(() => {
       const next = addBlock(program, listId, makeBlock(type), { maxBlocks: level.maxBlocks, allowed: level.allowed });
-      // A new Repeat becomes the target, so the next taps go inside it.
-      if (type === 'repeat') target = `${listId}.${newIndex}`;
+      // A new Repeat or If becomes the target, so the next taps go inside it.
+      if (isContainer(type)) target = `${listId}.${newIndex}`;
       return next;
     });
   }
@@ -128,7 +129,7 @@ export function createProgramEditor({ level, initial, onChange, onMessage }) {
   // ------------------------------------------------------------- render
 
   /**
-   * The target is a path ("main.1" = the body of the repeat at index 1), so a move or a removal can leave it
+   * The target is a path ("main.1" = the body of the container at index 1), so a move or a removal can leave it
    * pointing at a different block or at nothing. Fall back to the main program rather than failing.
    */
   function ensureTargetValid() {
@@ -209,13 +210,13 @@ export function createProgramEditor({ level, initial, onChange, onMessage }) {
       el('span', { class: 'block__icon', text: info.icon, attrs: { 'aria-hidden': 'true' } }),
       el('span', { class: 'block__label', text: info.label }));
 
-    if (block.type !== 'repeat') {
+    if (!isContainer(block.type)) {
       li.append(head, controls);
       return li;
     }
 
-    // Repeat: a stepper for the count, an "add inside" switch, and a nested strip.
-    const stepper = el('span', { class: 'block__times' },
+    // A container has an "add inside" switch and a nested strip; a Repeat also has a stepper for the count.
+    const stepper = block.type !== 'repeat' ? null : el('span', { class: 'block__times' },
       el('button', { class: 'block__btn', text: '−', attrs: { type: 'button', 'aria-label': `Fewer times, repeat block ${index + 1}`, 'data-fk': focusKey('less', id), disabled: locked || block.times <= MIN_REPEAT }, on: { click: () => attempt(() => setRepeatTimes(program, id, block.times - 1)) } }),
       el('output', { class: 'block__count', text: `×${block.times}`, attrs: { 'aria-label': `${block.times} times` } }),
       el('button', { class: 'block__btn', text: '+', attrs: { type: 'button', 'aria-label': `More times, repeat block ${index + 1}`, 'data-fk': focusKey('more', id), disabled: locked || block.times >= MAX_REPEAT }, on: { click: () => attempt(() => setRepeatTimes(program, id, block.times + 1)) } }));
@@ -225,9 +226,9 @@ export function createProgramEditor({ level, initial, onChange, onMessage }) {
       attrs: { type: 'button', 'aria-pressed': String(isTarget), 'data-fk': focusKey('inside', id), disabled: locked },
       on: { click: () => setTarget(id) },
     });
-    const nested = el('ol', { class: `strip strip--nested${isTarget ? ' is-target' : ''}`, attrs: { 'aria-label': `Inside repeat block ${index + 1}` }, data: { list: id } });
+    const nested = el('ol', { class: `strip strip--nested${isTarget ? ' is-target' : ''}`, attrs: { 'aria-label': `Inside ${info.inside} block ${index + 1}` }, data: { list: id } });
     block.body.forEach((child, i) => nested.append(renderBlock(child, `${id}.${i}`, i, block.body.length)));
-    li.append(head, stepper, addInside, controls, nested);
+    li.append(head, ...(stepper ? [stepper] : []), addInside, controls, nested);
     return li;
   }
 
@@ -246,13 +247,13 @@ export function createProgramEditor({ level, initial, onChange, onMessage }) {
     render();
   }
 
-  /** Removing a Repeat (or anything inside the target) must not leave the target pointing at nothing. */
+  /** Removing a Repeat or If (or anything inside the target) must not leave the target pointing at nothing. */
   function removeAndFixTarget(id) {
     attempt(() => {
       const next = removeBlock(program, id);
       if (target === id || target.startsWith(`${id}.`)) target = parentListId(id);
       else if (target.startsWith(`${parentListId(id)}.`)) {
-        // A sibling repeat's index may have shifted down by one.
+        // A sibling container's index may have shifted down by one.
         const parent = parentListId(id);
         const removedAt = indexInParent(id);
         const [head, ...rest] = target.slice(parent.length + 1).split('.').map(Number);
@@ -280,7 +281,7 @@ export function createProgramEditor({ level, initial, onChange, onMessage }) {
 
   function dropTarget(x, y, movingEl) {
     const hit = document.elementFromPoint(x, y)?.closest?.('ol[data-list]');
-    // A repeat cannot be dropped into its own contents.
+    // A block cannot be dropped into its own contents.
     if (!hit || movingEl.contains(hit)) return null;
     const siblings = [...hit.children].filter((c) => c.classList.contains('block') && c !== movingEl);
     let index = 0;
