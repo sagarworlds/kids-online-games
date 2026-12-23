@@ -6,6 +6,7 @@ import { createPadBoard } from '../ui/PadBoard.js';
  *   menu: () => void,
  *   play: (params: { levelId: 'easy'|'medium'|'hard', mode: 'classic'|'reverse' }) => void,
  *   music: (params: { levelId: 'easy'|'medium'|'hard' }) => void,
+ *   song: (params: { levelId: 'easy'|'medium'|'hard' }) => void,
  *   results: (params: { levelId: string, mode: 'classic'|'reverse', longest: number }) => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void, fallBack: () => void }
  * }} Routes
@@ -26,7 +27,7 @@ export class SimonScene extends Scene {
 
   /**
    * Makes the pads the child plays. The 3D scenes override this. Whatever it makes has to offer what `createPadBoard` offers (`el`, `light`,
-   * `setEnabled`), and may also offer `tick`, `draw` and `dispose` (the 3D pads animate and hold graphics memory).
+   * `setEnabled`, `hint`), and may also offer `tick`, `draw` and `dispose` (the 3D pads animate and hold graphics memory).
    * @param {{ pads: readonly import('../logic/pads.js').Pad[], onPress: (padId: number) => void }} options
    */
   createPads(options) {
