@@ -8,20 +8,29 @@ import { createMachine } from '../../../engine/utils/stateMachine.js';
 import { getLevel, WORDS_PER_ROUND, HINT_SECONDS, RESPAWN_SECONDS } from '../logic/levels.js';
 import { chooseDecoys } from '../logic/decoys.js';
 import { createBubbles, respawn } from '../logic/bubbleFactory.js';
+import { scriptOf } from '../logic/scripts.js';
+import { packOf } from '../logic/words.js';
 import { step, bubbleAt, fitToBounds } from '../logic/physics.js';
 import { startWord, tryLetter, nextLetter, remainingLetters } from '../logic/spellingState.js';
-import { nearestWithLetter } from '../logic/keyboard.js';
+import { nearestWithLetter, nearestWithUnit, nextSelection } from '../logic/keyboard.js';
 import { drawSea } from '../ui/SeaRenderer.js';
 import { BUBBLES_PLAY_FLOW } from '../logic/playFlow.machine.js';
 
 const FLY_MS = 450;
 const DRIFT_SECONDS = 1;
 const SPARKLE_SECONDS = 0.6;
+/** Which way each arrow key moves the ring from bubble to bubble. */
+const ARROW_STEPS = Object.freeze({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 });
 
 /** One word: look at the picture and clue, then pop the bubbles in the right order. */
 export class PlayScene extends BubblesScene {
   #level = null;
   #entry = null;
+  #pack = null;
+  /** How this pack's words are split and shown (see `logic/scripts.js`). */
+  #script = null;
+  /** The word's letters or akshars, one per slot. */
+  #units = [];
   #state = null;
   #hintsLeft = 0;
   #reduced = false;
@@ -38,6 +47,9 @@ export class PlayScene extends BubblesScene {
   #time = 0;
   #sinceMeasure = 0;
   #glow = null;
+  /** The bubble ringed by the arrow keys, or null. */
+  #selectedId = null;
+  #srButtons = new Map();
   #respawns = [];
   #drifting = [];
   #sparkles = [];
@@ -68,7 +80,10 @@ export class PlayScene extends BubblesScene {
     this.#level = getLevel(round.levelId);
     this.#entry = round.words[round.index];
     if (!this.#entry) throw new GameError('NO_WORD', `Round has no word number ${round.index}`, { index: round.index });
-    this.#state = startWord(this.#entry.word, { prefillFirst: this.#level.prefillFirst });
+    this.#pack = packOf(this.data, round.packId);
+    this.#script = scriptOf(this.#pack);
+    this.#units = this.#script.split(this.#entry.word);
+    this.#state = startWord(this.#units, { prefillFirst: this.#level.prefillFirst });
     this.#shown = this.#state.filled;
     this.#hintsLeft = round.hintsLeft;
     this.#reduced = prefersReducedMotion();
@@ -109,9 +124,9 @@ export class PlayScene extends BubblesScene {
     // The picture is hidden on Hard (clue words only) until the word is spelled.
     this.#pictureEl = el('div', { class: 'wb__picture', attrs: { role: 'img', 'aria-label': level.picture ? 'Picture clue' : 'Picture is hidden until you spell the word' } },
       el('span', { text: level.picture ? this.#entry.emoji : '❓', attrs: { 'aria-hidden': 'true' } }));
-    this.#clueEl = el('p', { class: 'wb__clue', text: this.#entry.clue });
+    this.#clueEl = el('p', { class: 'wb__clue', text: this.#script.clueText(this.#entry.clue) });
     this.#clueEl.hidden = !level.showClue;
-    const speaker = createButton({ icon: '🔊', ariaLabel: 'Hear the word', onClick: () => this.services.speech.speak(this.#entry.word, { force: true }) });
+    const speaker = createButton({ icon: '🔊', ariaLabel: 'Hear the word', onClick: () => this.services.speech.speak(this.#entry.word, { lang: this.#script.voice, force: true }) });
     this.#hintButton = createButton({ icon: '💡', label: `Hint (${this.#hintsLeft})`, onClick: () => this.#hint() });
     if (this.#hintsLeft === 0) setDisabled(this.#hintButton, true);
     const actions = el('div', { class: 'wb__actions' }, speaker, this.#hintButton);
@@ -120,8 +135,8 @@ export class PlayScene extends BubblesScene {
       actions.append(this.#clueButton);
     }
 
-    this.#slotEls = Array.from(this.#entry.word, (_, i) => el('span', { class: 'slot', attrs: { role: 'img' } }));
-    this.#slotsEl = el('div', { class: 'wb__slots', attrs: { role: 'group', 'aria-label': `Spell the word, ${this.#entry.word.length} letters` } }, ...this.#slotEls);
+    this.#slotEls = this.#units.map(() => el('span', { class: 'slot', attrs: { role: 'img' } }));
+    this.#slotsEl = el('div', { class: 'wb__slots', attrs: { role: 'group', 'aria-label': `Spell the word, ${this.#units.length} ${this.#script.unitName}` } }, ...this.#slotEls);
     this.#renderSlots();
 
     this.#statusEl = el('p', { class: 'wb__status', attrs: { role: 'status' } });
@@ -138,7 +153,7 @@ export class PlayScene extends BubblesScene {
     this.#announcer = el('div', { class: 'sr-only', attrs: { 'aria-live': 'polite' } });
 
     this.ui.append(this.#hud.el,
-      el('div', { class: 'wb' },
+      el('div', { class: `wb wb--${this.#script.id}` },
         el('section', { class: 'wb__card' }, this.#pictureEl, el('div', { class: 'wb__text' }, this.#clueEl, actions)),
         this.#slotsEl, this.#statusEl, this.#seaEl, this.#nextHost),
       this.#pauseEl, this.#srList, this.#announcer);
@@ -154,19 +169,27 @@ export class PlayScene extends BubblesScene {
     return !this.#paused && this.#flow.hasTag('inputOpen');
   }
 
-  #announce(text) {
-    this.#announcer.textContent = text;
+  #announce(...parts) {
+    this.#announcer.replaceChildren(...parts);
+  }
+
+  /** The word's own text, marked with its language so that a screen reader reads it with that voice. */
+  #own(text) {
+    return this.#script.lang === null ? text : el('span', { text, attrs: { lang: this.#script.lang } });
   }
 
   #renderSlots() {
-    const word = this.#entry.word;
     const next = this.#shown;
     this.#slotEls.forEach((slot, i) => {
+      const unit = this.#units[i];
       const filled = i < this.#shown;
-      slot.textContent = filled ? word[i].toUpperCase() : '';
+      slot.replaceChildren(...(filled ? [this.#own(this.#script.display(unit))] : []));
       slot.classList.toggle('is-filled', filled);
       slot.classList.toggle('is-next', !this.#solved() && i === next);
-      slot.setAttribute('aria-label', `Letter ${i + 1}: ${filled ? word[i] : 'empty'}`);
+      slot.setAttribute('aria-label', `Letter ${i + 1}: ${filled ? unit : 'empty'}`);
+      // The label holds the letter itself, so it is read in that letter's voice.
+      if (filled && this.#script.lang !== null) slot.setAttribute('lang', this.#script.lang);
+      else slot.removeAttribute('lang');
     });
   }
 
@@ -199,7 +222,11 @@ export class PlayScene extends BubblesScene {
     if (this.#bubbles.length || this.#solved() || this.#seaRect.w < 120 || this.#seaRect.h < 120) return;
     const { services } = this;
     const letters = remainingLetters(this.#state);
-    const decoys = chooseDecoys(this.#entry.word, this.#level.decoys, services.rng, { similar: this.#level.similarDecoys });
+    const decoys = chooseDecoys(this.#units, this.#level.decoys, services.rng, {
+      similar: this.#level.similarDecoys,
+      script: this.#script,
+      alphabet: this.#script.alphabet(this.#pack.words.map((entry) => entry.word)),
+    });
     this.#bounds = { width: this.#seaRect.w, height: this.#seaRect.h };
     this.#bubbles = createBubbles({ letters, decoys }, this.#bounds, services.rng, this.#level.speed);
     this.#nextId = this.#bubbles.length + 1;
@@ -211,10 +238,19 @@ export class PlayScene extends BubblesScene {
    * each one by browsing, while a keyboard player pops a bubble by typing its letter. Tab would only land on something nobody can see.
    */
   #syncSrList() {
-    this.#srList.replaceChildren(...(this.#solved() ? [] : this.#bubbles).map((b) => el('button', {
-      class: 'sr-bubble', text: `Bubble ${b.letter}`, attrs: { type: 'button', tabindex: -1 },
+    this.#srButtons = new Map((this.#solved() ? [] : this.#bubbles).map((b) => [b.id, el('button', {
+      class: 'sr-bubble', attrs: { type: 'button', tabindex: -1 },
       on: { click: () => this.#pop(b) },
-    })));
+    }, 'Bubble ', this.#own(b.letter))]));
+    this.#srList.replaceChildren(...this.#srButtons.values());
+    this.#markSelected();
+  }
+
+  #markSelected() {
+    for (const [id, button] of this.#srButtons) {
+      if (id === this.#selectedId) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    }
   }
 
   // ----------------------------------------------------------------- input
@@ -233,10 +269,35 @@ export class PlayScene extends BubblesScene {
       return;
     }
     if (!this.#canPlay() || event.repeat) return;
-    const target = this.#slotCentre(Math.min(this.#state.filled, this.#entry.word.length - 1));
+    if (ARROW_STEPS[event.key]) {
+      event.originalEvent.preventDefault(); // or the page would scroll
+      this.#select(ARROW_STEPS[event.key]);
+      return;
+    }
+    // Enter and Space on a focused button press that button instead.
+    if ((event.key === 'Enter' || event.key === ' ') && !event.fromInteractive) {
+      const ringed = this.#bubbles.find((b) => b.id === this.#selectedId);
+      if (!ringed) return;
+      event.originalEvent.preventDefault();
+      this.#pop(ringed);
+      return;
+    }
+    if (!this.#script.typed) return;
+    const target = this.#slotCentre(Math.min(this.#state.filled, this.#units.length - 1));
     const bubble = nearestWithLetter(this.#bubbles, event.key, target);
     if (bubble) this.#pop(bubble);
     else if (/^[a-zA-Z]$/.test(event.key)) this.#statusEl.textContent = `There is no "${event.key.toLowerCase()}" bubble right now.`;
+  }
+
+  /** Moves the ring to the next or previous bubble and says which it is. */
+  #select(step) {
+    // A button still in focus would take the Enter meant for the bubble.
+    if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+    this.#selectedId = nextSelection(this.#bubbles, this.#selectedId, step);
+    const ringed = this.#bubbles.find((b) => b.id === this.#selectedId);
+    if (!ringed) return;
+    this.#markSelected();
+    this.#announce('Bubble ', this.#own(ringed.letter));
   }
 
   async #openSettings() {
@@ -255,8 +316,8 @@ export class PlayScene extends BubblesScene {
 
   #hint() {
     if (this.#hintsLeft <= 0 || !this.#canPlay()) return;
-    const target = this.#slotCentre(Math.min(this.#state.filled, this.#entry.word.length - 1));
-    const bubble = nearestWithLetter(this.#bubbles.filter((b) => !b.isDecoy), nextLetter(this.#state), target);
+    const target = this.#slotCentre(Math.min(this.#state.filled, this.#units.length - 1));
+    const bubble = nearestWithUnit(this.#bubbles.filter((b) => !b.isDecoy), nextLetter(this.#state), target);
     if (!bubble) {
       this.#statusEl.textContent = 'The bubble you need is on its way back. Try again in a moment.';
       return;
@@ -266,7 +327,7 @@ export class PlayScene extends BubblesScene {
     this.#hintButton.querySelector('span:last-child').textContent = `Hint (${this.#hintsLeft})`;
     if (this.#hintsLeft === 0) setDisabled(this.#hintButton, true);
     this.#statusEl.textContent = 'The glowing bubble is the next letter.';
-    this.#announce(`Hint: the next letter is ${bubble.letter}`);
+    this.#announce('Hint: the next letter is ', this.#own(bubble.letter));
   }
 
   // -------------------------------------------------------------- popping
@@ -285,11 +346,13 @@ export class PlayScene extends BubblesScene {
     const outcome = tryLetter(this.#state, bubble.letter);
     this.#state = outcome.state;
     this.#bubbles = this.#bubbles.filter((b) => b !== bubble);
+    // The ring moves on to the next bubble, so a keyboard player need not start again from the first.
+    if (bubble.id === this.#selectedId) this.#selectedId = nextSelection(this.#bubbles, bubble.id, 1);
     this.#addSparkles(bubble);
     this.#statusEl.textContent = '';
 
     const handlers = {
-      correct: () => { audio.play('pop'); this.#flyToSlot(bubble, slotIndex); this.#announce(`${bubble.letter}`); },
+      correct: () => { audio.play('pop'); this.#flyToSlot(bubble, slotIndex); this.#announce(this.#own(bubble.letter)); },
       complete: () => { audio.play('pop'); this.#flyToSlot(bubble, slotIndex); this.#flow.must('SOLVE'); this.#celebrate(); },
       wrong: () => this.#onWrong(bubble),
     };
@@ -320,7 +383,7 @@ export class PlayScene extends BubblesScene {
     const slot = this.#slotCentre(slotIndex);
     const to = { x: this.#seaRect.x + slot.x, y: this.#seaRect.y + slot.y };
     const size = bubble.r * 2;
-    const flier = el('div', { class: 'fly', text: bubble.letter.toUpperCase(), style: { width: `${size}px`, height: `${size}px`, left: `${-bubble.r}px`, top: `${-bubble.r}px` } });
+    const flier = el('div', { class: 'fly', style: { width: `${size}px`, height: `${size}px`, left: `${-bubble.r}px`, top: `${-bubble.r}px` } }, this.#own(this.#script.display(bubble.letter)));
     this.ui.append(flier);
     const move = flier.animate(
       [{ transform: `translate(${from.x}px, ${from.y}px) scale(1)` }, { transform: `translate(${to.x}px, ${to.y}px) scale(0.5)` }],
@@ -341,12 +404,13 @@ export class PlayScene extends BubblesScene {
     const { services } = this;
     services.audio.play('cheer');
     this.#pictureEl.firstChild.textContent = this.#entry.emoji;
-    this.#pictureEl.setAttribute('aria-label', `Picture: ${this.#entry.word}`);
+    // A label cannot mark part of itself with a language, so a word of another language is named by its English clue.
+    this.#pictureEl.setAttribute('aria-label', `Picture: ${this.#script.lang === null ? this.#entry.word : this.#entry.clue}`);
     this.#pictureEl.classList.add('is-celebrating');
     this.#slotsEl.classList.add('is-complete');
-    this.#statusEl.textContent = `${this.#entry.word.toUpperCase()}! Well done!`;
-    this.#announce(`Well done! ${this.#entry.word}`);
-    services.speech.speak(this.#entry.word);
+    this.#statusEl.replaceChildren(this.#own(this.#script.display(this.#entry.word)), '! Well done!');
+    this.#announce('Well done! ', this.#own(this.#entry.word));
+    services.speech.speak(this.#entry.word, { lang: this.#script.voice });
     this.#glow = null;
 
     const last = this.round.index + 1 >= this.round.words.length;
@@ -406,7 +470,7 @@ export class PlayScene extends BubblesScene {
   render(ctx) {
     if (!ctx || this.#seaRect.w < 40) return;
     drawSea(ctx, this.#seaRect, {
-      bubbles: this.#bubbles, time: this.#time, glowId: this.#glow?.id ?? null, drifting: this.#drifting,
+      bubbles: this.#bubbles, time: this.#time, glowId: this.#glow?.id ?? null, selectedId: this.#solved() ? null : this.#selectedId, drifting: this.#drifting,
       sparkles: this.#sparkles, reduced: this.#reduced, complete: this.#solved(),
     });
   }

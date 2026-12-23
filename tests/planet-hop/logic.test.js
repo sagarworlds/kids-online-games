@@ -126,6 +126,7 @@ test('the explanation says whether the pull is less, more or the same, and that 
   assert.match(explainWeight(venus), /^Venus pulls on you less than Earth does, so you feel lighter\. Your body is exactly the same!$/);
   assert.match(explainWeight(jupiter), /pulls on you more.*heavier.*exactly the same/);
   assert.match(explainWeight(earth), /normal weight.*exactly the same/);
+  assert.match(explainWeight({ id: 'moon', name: 'Moon', gravity: 0.17 }), /^The Moon pulls on you less/);
   assert.equal(formatKg(20), '20.0 kg');
   assert.equal(formatKg(15.2), '15.2 kg');
 });

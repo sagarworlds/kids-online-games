@@ -36,7 +36,7 @@ export class MenuScene extends DetectiveScene {
 
     // Only offered where the device can do 3D. The choice is remembered for next time (see `createViewChoice`).
     const { view } = this.routes;
-    const viewEl = createViewSwitch({ view, onChange: () => this.routes.menu(), notes: { '3d': 'In 3D view the pattern is a row of solids on pedestals: turn them, and tap one to hear its name.', '2d': 'In 2D view the pattern is a flat picture.' } });
+    const viewEl = createViewSwitch({ view, onChange: () => this.routes.menu(), notes: { '3d': 'In 3D view the pattern is a row or a grid of solids on pedestals: turn them, and tap one to hear its name.', '2d': 'In 2D view the pattern is a flat picture.' } });
 
     this.ui.append(hud.el, el('div', { class: 'menu' },
       el('h1', { class: 'menu__title', text: 'Pattern Detective' }),
@@ -46,6 +46,10 @@ export class MenuScene extends DetectiveScene {
       createButton({ label: 'Open the case files', icon: '🔍', variant: 'primary', big: true, onClick: () => {
         services.audio.play('click');
         this.routes.play({ levelId, puzzles: generateRound(levelId, CASES_PER_ROUND, services.rng), index: 0, results: [] });
+      } }),
+      createButton({ label: 'Make a pattern for a friend', icon: '✏️', onClick: () => {
+        services.audio.play('click');
+        this.routes.make();
       } }),
       el('section', { class: 'menu__best', attrs: { 'aria-label': 'Your best stars' } }, el('h2', { text: 'Your best' }), best)));
   }

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { parseLevels, levelKey } from '../../src/games/robot-path/logic/levels.js';
-import { compile, run, execute } from '../../src/games/robot-path/logic/interpreter.js';
+import { compile, run, execute, MAX_STEPS } from '../../src/games/robot-path/logic/interpreter.js';
 import { countBlocks } from '../../src/games/robot-path/logic/program.js';
 import { starsFor } from '../../src/games/robot-path/logic/scoring.js';
-import { shortestCommands, shortestCollectingLength } from './solver.js';
+import { shortestCommands, shortestCollectingLength, smallestProgram } from './solver.js';
 import { solutions } from './solutions.js';
 
 const raw = JSON.parse(readFileSync(new URL('../../src/games/robot-path/data/levels.json', import.meta.url), 'utf8'));
@@ -23,17 +23,18 @@ const typesIn = (commands, found = new Set()) => {
 
 // ---- the shipped data ------------------------------------------------------
 
-test('levels.json has 30 levels in 3 worlds of 10, numbered 1-30', () => {
-  assert.deepEqual(levels.map((l) => l.id), Array.from({ length: 30 }, (_, i) => i + 1));
-  assert.deepEqual(worlds.map((w) => w.id), [1, 2, 3]);
+test('levels.json has 40 levels in 4 worlds of 10, numbered 1-40', () => {
+  assert.deepEqual(levels.map((l) => l.id), Array.from({ length: 40 }, (_, i) => i + 1));
+  assert.deepEqual(worlds.map((w) => w.id), [1, 2, 3, 4]);
   for (const w of worlds) assert.equal(levels.filter((l) => l.world === w.id).length, 10, `world ${w.id}`);
-  assert.deepEqual(worlds.map((w) => w.size), [[5, 5], [6, 6], [7, 7]], 'grid sizes from the spec');
+  assert.deepEqual(worlds.map((w) => w.size), [[5, 5], [6, 6], [7, 7], [8, 8]], 'grid sizes from the spec');
 });
 
-test('worlds unlock blocks in order: turns, then Repeat, then Pick gem and Function F', () => {
+test('worlds unlock blocks in order: turns, then Repeat, then Pick gem and Function F, then If wall ahead', () => {
   assert.deepEqual(worlds[0].allowed, ['forward', 'left', 'right']);
   assert.deepEqual(worlds[1].allowed, ['forward', 'left', 'right', 'repeat']);
   assert.deepEqual(worlds[2].allowed, ['forward', 'left', 'right', 'repeat', 'pick', 'callF']);
+  assert.deepEqual(worlds[3].allowed, ['forward', 'left', 'right', 'repeat', 'ifWall']);
   for (const level of levels) assert.deepEqual(level.allowed, worlds[level.world - 1].allowed);
 });
 
@@ -82,7 +83,7 @@ test('World 1 difficulty never goes down by more than a step, and stays within t
   assert.ok(Math.max(...pars) + 3 <= 16);
 });
 
-test('Worlds 2 and 3: every level has a reference solution that earns 3 stars', () => {
+test('Worlds 2 to 4: every level has a reference solution that earns 3 stars', () => {
   const ids = levels.filter((l) => l.world > 1).map((l) => l.id);
   assert.deepEqual(Object.keys(solutions).map(Number), ids, 'one reference per level, no extras');
   for (const l of levels.filter((x) => x.world > 1)) {
@@ -97,7 +98,9 @@ test('Worlds 2 and 3: every level has a reference solution that earns 3 stars', 
     assert.equal(outcome.status, 'success', `level ${l.id} (${l.title})`);
     assert.equal(outcome.collected, l.gems.length, `level ${l.id}: collects every gem`);
     assert.equal(starsFor({ reachedGoal: true, blocks, par: l.par, collected: outcome.collected, totalGems: outcome.totalGems }), 3);
-    assert.equal(compile(program).truncated, false, `level ${l.id}: stays under the 200-step cap`);
+    // A program with an If can only be run on its board; succeeding above already means it was not cut off there.
+    if (!typesIn(program.main).has('ifWall')) assert.equal(compile(program).truncated, false, `level ${l.id}: stays under the 200-step cap`);
+    assert.ok(outcome.stepCount <= MAX_STEPS, `level ${l.id}: ${outcome.stepCount} steps`);
   }
 });
 
@@ -118,10 +121,38 @@ test('World 3 levels 22-30 need a Repeat or Function F to collect every gem with
 });
 
 test('Function F is used by the levels from 23 on, and not before', () => {
-  for (const l of levels.filter((x) => x.id >= 21)) {
+  for (const l of levels.filter((x) => x.world === 3)) {
     const usesCall = typesIn(solutions[l.id].main).has('callF');
     assert.equal(usesCall, l.id >= 23, `level ${l.id} (${l.title})`);
   }
+});
+
+// World 4 is proven with the solver in solver.js, which finds the smallest program by its effect on the board.
+const cave = levels.filter((l) => l.world === 4);
+
+test('World 4 cannot be finished without If wall ahead: every level really teaches it', () => {
+  for (const l of cave) {
+    assert.equal(smallestProgram(l, { maxBlocks: l.maxBlocks }), null, `level ${l.id} (${l.title}): solvable without an If`);
+    assert.ok(typesIn(solutions[l.id].main).has('ifWall'), `level ${l.id}: reference should use If wall ahead`);
+  }
+});
+
+test('World 4: no program smaller than par finishes a level', () => {
+  for (const l of cave) {
+    assert.equal(smallestProgram(l, { ifWall: true, maxBlocks: l.par - 1 }), null, `level ${l.id} (${l.title}): par ${l.par} can be beaten`);
+  }
+});
+
+// A proof by "nothing found" is only worth something if the solver does find what exists, and agrees with the real rules.
+test('the solver finds par-sized World 4 programs, and the interpreter agrees they win', () => {
+  for (const l of cave.filter((x) => x.par <= 5)) {
+    const found = smallestProgram(l, { ifWall: true, maxBlocks: l.par });
+    assert.equal(found.size, l.par, `level ${l.id}`);
+    assert.equal(countBlocks({ main: found.program, f: [] }), l.par, `level ${l.id}`);
+    assert.equal(execute(l, { main: found.program, f: [] }).outcome.status, 'success', `level ${l.id}`);
+  }
+  const plain = levels.find((l) => l.id === 11);
+  assert.equal(smallestProgram(plain, { maxBlocks: plain.par }).size, plain.par, 'and without the If block');
 });
 
 test('no level can be won by doing nothing, and a program-free run reports "empty"', () => {

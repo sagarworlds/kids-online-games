@@ -1,8 +1,9 @@
 import { isSolved, toggle } from './board.js';
+import { getVariant } from './variants.js';
 
 /**
  * @typedef {{
- *   levelId: 'easy'|'medium'|'hard', board: boolean[][], initial: boolean[][], par: number,
+ *   levelId: 'easy'|'medium'|'hard', variantId: 'out'|'on'|'cross', board: boolean[][], initial: boolean[][], par: number,
  *   solutionTaps: [number, number][], moves: number, history: [number, number][], solved: boolean
  * }} PuzzleState
  */
@@ -10,11 +11,12 @@ import { isSolved, toggle } from './board.js';
 /**
  * @param {import('./puzzleGenerator.js').Puzzle} puzzle
  * @param {'easy'|'medium'|'hard'} levelId
+ * @param {'out'|'on'|'cross'} [variantId] The way of playing the puzzle was made for.
  * @returns {PuzzleState}
  */
-export function newPuzzleState(puzzle, levelId) {
+export function newPuzzleState(puzzle, levelId, variantId = 'out') {
   return {
-    levelId, board: puzzle.board, initial: puzzle.board, par: puzzle.par, solutionTaps: puzzle.solutionTaps,
+    levelId, variantId, board: puzzle.board, initial: puzzle.board, par: puzzle.par, solutionTaps: puzzle.solutionTaps,
     moves: 0, history: [], solved: false,
   };
 }
@@ -28,8 +30,9 @@ export function newPuzzleState(puzzle, levelId) {
  */
 export function tap(state, r, c) {
   if (state.solved) return state;
-  const board = toggle(state.board, r, c);
-  return { ...state, board, moves: state.moves + 1, history: [...state.history, [r, c]], solved: isSolved(board) };
+  const { offsets, goalLit } = getVariant(state.variantId);
+  const board = toggle(state.board, r, c, offsets);
+  return { ...state, board, moves: state.moves + 1, history: [...state.history, [r, c]], solved: isSolved(board, goalLit) };
 }
 
 /**
@@ -46,7 +49,7 @@ export function undo(state) {
   const [r, c] = state.history.at(-1);
   return {
     ...state,
-    board: toggle(state.board, r, c),
+    board: toggle(state.board, r, c, getVariant(state.variantId).offsets),
     history: state.history.slice(0, -1),
     moves: state.levelId === 'easy' ? state.moves - 1 : state.moves + 1,
     solved: false,

@@ -52,21 +52,13 @@ const typeTotal = async (page, text) => {
   await page.getByRole('button', { name: 'Check total' }).click();
 };
 
-/**
- * A coin or note in the cash drawer. Scoped to the drawer because pieces already in the change tray are buttons too, and the
- * tray comes first on the page: an unscoped `.first()` picks the tray piece, which takes it back out instead of adding one.
- *
- * @param {import('playwright').Page} page
- * @param {RegExp} name The start of the piece's accessible name.
- * @returns {import('playwright').Locator}
- */
-const drawerPiece = (page, name) => page.locator('.drawer__row').getByRole('button', { name });
-
 /** Gives exact change in the fewest pieces by tapping the cash drawer, then presses "Give change". */
 async function giveChange(page, amount) {
   for (const value of minBreakdown(amount, INR.denominations)) {
     const before = await page.locator('.tray__pieces .piece').count();
-    await drawerPiece(page, new RegExp(`^₹${value} (coin|note)`)).first().click();
+    // In the drawer only: a piece already in the tray is a button with the same name, and tapping it takes it out again (change of ₹4 is two
+    // ₹2 coins).
+    await page.locator('.drawer').getByRole('button', { name: new RegExp(`^₹${value} (coin|note)`) }).first().click();
     await eventually(async () => (await page.locator('.tray__pieces .piece').count()) === before + 1, { message: `a ₹${value} piece to land in the tray` });
   }
   await page.getByRole('button', { name: 'Give change' }).click();
@@ -90,9 +82,9 @@ describe('Shop Keeper on Sale day', () => {
     await openMenu(page, site);
     assert.equal(await page.locator('#sale-day').isChecked(), false, 'Sale day is off for a child who has not chosen it');
     assert.match(await textOf(page.locator('.menu__intro')), /Customers buy things and pay with a note/);
-    const levelLines = () => page.locator('fieldset.segmented label').evaluateAll((labels) => labels.map((label) => label.textContent.replace(/\s+/g, ' ').trim()));
+    const levelLines = () => page.locator('fieldset.segmented label[for^="level-"]').evaluateAll((labels) => labels.map((label) => label.textContent.replace(/\s+/g, ' ').trim()));
     const stars = () => page.locator('.menu__best li').evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')));
-    const chosen = () => page.locator('fieldset.segmented input:checked').getAttribute('value');
+    const chosen = () => page.locator('fieldset.segmented input[name^="level-"]:checked').getAttribute('value');
     assert.deepEqual(await stars(), ['Easy: 3 of 3 stars', 'Medium: 0 of 3 stars', 'Hard: 0 of 3 stars']);
     assert.equal(await chosen(), 'medium', 'Easy done well opens the menu on Medium');
     assert.match((await levelLines())[0], /One item, the total is shown/);

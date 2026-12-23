@@ -12,6 +12,7 @@ import { questionStars, questionScore } from '../logic/scoring.js';
 import { createPlanetArt } from '../ui/PlanetArt.js';
 import { createScaleView } from '../ui/ScaleView.js';
 import { createSizeToggle } from '../ui/SizeToggle.js';
+import { createJumpView } from '../ui/JumpView.js';
 import { createWeightSetup } from '../ui/WeightSetup.js';
 import { createMissionCheck } from '../ui/MissionCheck.js';
 
@@ -41,6 +42,7 @@ export class WeighScene extends HopScene {
   #scale = null;
   #cardEl = null;
   #rocket = null;
+  #jump = null;
   #checkSlot = null;
   #stopButtons = new Map();
   #hopTimer = 0;
@@ -105,6 +107,7 @@ export class WeighScene extends HopScene {
     this.#scale = createScaleView({ max: this.#dial() });
     this.#cardEl = el('section', { class: 'weigh__card', attrs: { 'aria-label': 'Where you are' } });
     this.#rocket = el('span', { class: 'rocket', text: '🚀', attrs: { 'aria-hidden': 'true' } });
+    this.#jump = createJumpView();
     this.#stopButtons = new Map();
 
     const stopsEl = el('div', { class: 'stops', attrs: { role: 'group', 'aria-label': 'Places to hop to' } }, ...stops.map((body) => {
@@ -123,7 +126,7 @@ export class WeighScene extends HopScene {
       el('header', { class: 'weigh__who' },
         el('p', {}, el('strong', { text: this.#who === 'You' ? 'You' : this.#who }), ` ${this.#who === 'You' ? 'weigh' : 'weighs'} ${formatKg(this.#kg)} on Earth.`),
         createButton({ label: 'Change weight', icon: '✏️', onClick: () => this.#showSetup() })),
-      el('div', { class: 'weigh__stage' }, this.#scale.el, this.#cardEl),
+      el('div', { class: 'weigh__stage' }, this.#scale.el, this.#cardEl, this.#jump.el),
       el('h2', { class: 'weigh__heading', text: 'Hop to a place' }), stopsEl,
       createSizeToggle({ onChange: (real) => { this.#real = real; this.#showHop(this.#current); } }),
       this.#checkSlot);
@@ -173,6 +176,7 @@ export class WeighScene extends HopScene {
       el('p', { class: 'weigh__felt', text: `${formatKg(this.#kg)} × ${body.gravity} = ${formatKg(felt)}` }),
       el('p', { class: 'weigh__why', text: explainWeight(body) }),
       el('p', { class: 'weigh__fact', text: body.fact }));
+    this.#jump.show(body, { jump: announce });
     if (announce) {
       this.#cardEl.classList.remove('is-hopping');
       void this.#cardEl.offsetWidth; // restart the whoosh even if it just played

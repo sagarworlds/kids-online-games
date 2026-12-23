@@ -28,6 +28,24 @@ the whistle to send the train out of the station.
 
 Stars: sentences right on the **first whistle** — 7 or more = 3 stars, 5 or more = 2, otherwise 1.
 
+## Fix the sentence
+
+The menu's **What to do** choice has a second mode. The words are already on the train in the right order, but every
+first letter is small and there is no end mark. **Tap a word** to change its first letter, then put the mark for the end
+on the last carriage: tap (or press Enter on) a **full stop**, **question mark** or **exclamation mark** on the siding, or
+drag it there. Tapping the placed mark takes it off. The whistle works once a mark is chosen.
+
+| Level  | Sentences                                   | What is wrong                                      |
+|--------|---------------------------------------------|----------------------------------------------------|
+| Easy   | The Easy sentences (all statements)         | The capital at the start, names and "I"; no mark   |
+| Medium | The Medium sentences (questions, one "!")   | The same, and the right mark has to be chosen      |
+| Hard   | The Hard sentences                          | The same, and one ordinary word has a capital it must lose |
+
+A wrong whistle puts a cross on every wrong carriage and says what to look at (never which mark); the third wrong one
+shows the answer. A **hint** puts the first wrong thing right and locks it, words before the mark. Rounds, hints and stars
+work as in building; the results list mistakes as *capital letters* and *end mark*, and the stars are saved apart
+(`fix-easy`, `fix-medium`, `fix-hard`).
+
 ## Rules worth knowing
 
 - **More than one correct order.** A sentence can list `alternatives`; the checker accepts the main order or any
@@ -64,11 +82,13 @@ tap and Enter as the keyboard alternative. This game adds only the track and sid
 
 ```
 index.html, main.js, style.css    Page, composition root (routes + data loading), styles
-scenes/                           MenuScene, StationScene, ResultScene (+ TrainScene base with routes and data)
+scenes/                           MenuScene, ResultScene, the two station screens StationScene (build) and FixScene (fix),
+                                  which share StationShell (+ TrainScene base with routes and data)
 ui/Carriage.js                    A carriage as a button (cross for wrong, padlock for hinted)
 logic/                            Pure rules, no DOM (all unit-tested):
   board.js                        Track and siding: place, swap, remove, nudge, hint, show the answer
   checker.js                      check(slots, entry) -> { ok, firstWrongIndex, type }
+  fix.js                          The fix mode: make the puzzle, change a letter or the mark, check, hint, solve
   scrambler.js, sentences.js      Never-correct scramble, data validation and picking
   levels.js, scoring.js
 ```
@@ -93,8 +113,9 @@ same stars in both views.
 - **If 3D cannot run**: no WebGL 2 means no 3D button; if the 3D file will not load, the flat station opens. If 3D cannot start, or the graphics are lost *in the middle
   of a sentence*, the picture goes and the train goes back into the flat yard with the carriages exactly where they were (the siding too), so the sentence can be finished;
   the next sentences are flat too for the rest of the visit. That only lasts for the visit; it does not change the saved choice.
-- **On a phone** the picture takes at least 45% of the screen's height; under it the siding, and Whistle and Hint (which stay in reach as the panel scrolls). three.js is
-  loaded with `import()` only when the 3D station opens.
+- **On a phone** the picture takes at least 45% of the screen's height; under it the siding, and Whistle and Hint (which stay in reach as the panel scrolls). Held
+  **sideways**, the picture and the controls are side by side, because there is no room for both one above the other. three.js is loaded with `import()` only when the
+  3D station opens.
 
 Files: `logic/look3d.js` (how many places go in each row for the picture's shape, where each place stands, the camera, how the train rolls away, the bounce of a wrong carriage,
 the lowering of a new one, the steam, how big to write a word), unit-tested in `tests/sentence-train/look3d.test.js`; and `three/` (`trainModels`, `TrainView3D`,

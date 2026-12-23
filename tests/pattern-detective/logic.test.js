@@ -7,6 +7,7 @@ import { COLORS, COLOR_IDS, SHAPES, numberOptions, tokenOptions, describeToken, 
 import { GENERATORS, generatorsFor, generatePuzzle, generateRound } from '../../src/games/pattern-detective/logic/generatorRegistry.js';
 import { roundStars, rankFor, roundScore, RANKS } from '../../src/games/pattern-detective/logic/scoring.js';
 import { createRng } from '../../src/engine/utils/random.js';
+import { followsSimpleRule } from './rules.js';
 
 const SEEDS = 300;
 const isToken = (x) => typeof x === 'object' && x !== null;
@@ -95,13 +96,14 @@ test('the missing item is the last on Easy and Medium and can be anywhere from a
 
 // ---- every generator: the shared rules ---------------------------------------------------
 
-test('every puzzle has 5 or 6 items, the answer in its place, and four different options with the answer once', () => {
+test('every puzzle has 5 or 6 items in a row or 9 in a grid, the answer in its place, and four different options with the answer once', () => {
   let count = 0;
   for (const { g, levelId, seed, puzzle } of allPuzzles()) {
     count += 1;
     const label = `${g.id}/${levelId}/${seed}`;
     assert.equal(puzzle.type, g.id, label);
-    assert.ok(puzzle.items.length >= 5 && puzzle.items.length <= 6, `${label}: ${puzzle.items.length} items`);
+    if (puzzle.columns === undefined) assert.ok(puzzle.items.length >= 5 && puzzle.items.length <= 6, `${label}: ${puzzle.items.length} items`);
+    else assert.deepEqual([puzzle.columns, puzzle.items.length], [3, 9], `${label}: a 3 by 3 grid`);
     assert.ok(Number.isInteger(puzzle.missingIndex) && puzzle.missingIndex >= 1 && puzzle.missingIndex < puzzle.items.length, label);
     assert.ok(same(puzzle.items[puzzle.missingIndex], puzzle.answer), `${label}: the answer is the hidden item`);
     assert.equal(puzzle.options.length, 4, label);
@@ -174,9 +176,9 @@ test('hints differ by pattern type', () => {
   for (const g of GENERATORS) kinds[g.id] = g.generate(createRng(1), g.levels[0]).hint.kind;
   assert.deepEqual(kinds, {
     repeating: 'unit', growing: 'count', add: 'differences', subtract: 'differences', multiply: 'ratio',
-    'two-attributes': 'attributes', alternating: 'alternating', 'missing-middle': 'gap', rotation: 'rotation',
+    'two-attributes': 'attributes', alternating: 'alternating', 'missing-middle': 'gap', rotation: 'rotation', 'grid-shapes': 'grid', 'grid-numbers': 'grid-sums',
   });
-  assert.equal(new Set(Object.values(kinds)).size, 8, 'eight different kinds of hint for nine types');
+  assert.equal(new Set(Object.values(kinds)).size, 10, 'ten different kinds of hint for eleven types');
   const texts = new Set(GENERATORS.map((g) => g.generate(createRng(1), g.levels[0]).hint.text));
   assert.equal(texts.size, GENERATORS.length, 'every type explains itself in its own words');
 });
@@ -350,13 +352,6 @@ test('rotation: the arrow turns by the same amount each time, and the four choic
 
 // ---- no ambiguity ------------------------------------------------------------------------------
 
-/** Does a whole sequence follow one of the simple rule families: same jump, jumps that take turns, or same ratio? */
-function followsSimpleRule(seq) {
-  const d = seq.slice(1).map((x, i) => x - seq[i]);
-  if (d.every((x, i) => x === d[i % 2])) return true; // same jump (both parities equal) or jumps taking turns
-  return seq[0] > 0 && seq.every((x, i) => i === 0 || i === seq.length - 1 || seq[i + 1] * seq[i - 1] === x * x);
-}
-
 test('number puzzles are fair: the answer is the only number that makes the sequence follow a simple rule', () => {
   for (const id of ['add', 'subtract', 'multiply', 'alternating', 'missing-middle']) {
     for (const levelId of byId[id].levels) {
@@ -372,13 +367,92 @@ test('number puzzles are fair: the answer is the only number that makes the sequ
   }
 });
 
+// ---- grids ---------------------------------------------------------------------------------------
+
+const rowsOf = (items) => [0, 3, 6].map((start) => items.slice(start, start + 3));
+const columnsOf = (items) => [0, 1, 2].map((c) => [items[c], items[c + 3], items[c + 6]]);
+const distinctBy = (cells, key) => new Set(cells.map((t) => t[key])).size;
+
+test('grid of shapes, Medium: one thing belongs to the rows and the other to the columns, and both ways round happen', () => {
+  const ways = new Set();
+  for (const p of puzzlesOf('grid-shapes', 'medium')) {
+    const rowKey = distinctBy(rowsOf(p.items)[0], 'shape') === 1 ? 'shape' : 'color';
+    const columnKey = rowKey === 'shape' ? 'color' : 'shape';
+    ways.add(rowKey);
+    for (const row of rowsOf(p.items)) {
+      assert.equal(distinctBy(row, rowKey), 1, 'a row keeps one');
+      assert.equal(distinctBy(row, columnKey), 3, 'and has all three of the other');
+    }
+    for (const column of columnsOf(p.items)) assert.equal(distinctBy(column, columnKey), 1, 'a column keeps one');
+    assert.equal(p.missingIndex, 8);
+    assert.ok(p.ruleText.startsWith(`Each row keeps one ${rowKey === 'shape' ? 'shape' : 'colour'}`), p.ruleText);
+    assert.deepEqual(p.hint.highlight, [6, 7, 2, 5], 'the rest of the gap\'s row and column');
+    assert.ok(p.options.some((o) => o.shape === p.answer.shape && o.color !== p.answer.color), 'right shape, wrong colour offered');
+    assert.ok(p.options.some((o) => o.shape !== p.answer.shape && o.color === p.answer.color), 'wrong shape, right colour offered');
+  }
+  assert.deepEqual([...ways].sort(), ['color', 'shape']);
+});
+
+test('grid of shapes, Hard: every row and column has each shape once and each colour once, and no pair appears twice', () => {
+  const gaps = new Set();
+  for (const p of puzzlesOf('grid-shapes', 'hard')) {
+    for (const line of [...rowsOf(p.items), ...columnsOf(p.items)]) {
+      assert.equal(distinctBy(line, 'shape'), 3);
+      assert.equal(distinctBy(line, 'color'), 3);
+    }
+    assert.ok(allDistinct(p.items), 'nine different pairs, so the gap is one thing only');
+    gaps.add(p.missingIndex);
+    const row = Math.floor(p.missingIndex / 3);
+    assert.deepEqual(p.hint.highlight, [0, 1, 2].map((c) => row * 3 + c).filter((i) => i !== p.missingIndex), 'the gap\'s own row is circled');
+  }
+  assert.deepEqual([...gaps].sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+test('number grid: one step to the right everywhere and another step down, the two different, and only the answer fits', () => {
+  for (const levelId of ['medium', 'hard']) {
+    for (const p of puzzlesOf('grid-numbers', levelId, 150)) {
+      const across = p.items.length && (rowsOf(p.items)[1][1] - rowsOf(p.items)[1][0]);
+      const down = columnsOf(p.items)[1][1] - columnsOf(p.items)[1][0];
+      for (const row of rowsOf(p.items)) assert.deepEqual(diffs(row), [across, across], `${p.items}`);
+      for (const column of columnsOf(p.items)) assert.deepEqual(diffs(column), [down, down], `${p.items}`);
+      assert.ok(across > 0 && down > 0 && across !== down, `${across} across, ${down} down`);
+      assert.ok(p.ruleText.includes(`adds ${across}`) && p.ruleText.includes(`adds ${down}`));
+      if (levelId === 'medium') assert.ok(across <= 5 && (down === 5 || down === 10) && p.missingIndex === 8);
+      // Fair: no other number makes every row and every column go up in even steps.
+      const fits = [];
+      for (let v = 0; v <= MAX_NUMBER; v++) {
+        const grid = p.items.map((x, i) => (i === p.missingIndex ? v : x));
+        if ([...rowsOf(grid), ...columnsOf(grid)].every((line) => line[1] - line[0] === line[2] - line[1])) fits.push(v);
+      }
+      assert.deepEqual(fits, [p.answer], `${levelId}: ${p.items} with ${p.missingIndex} hidden`);
+      // A whole circled row and a whole circled column, neither through the gap.
+      const gapRow = Math.floor(p.missingIndex / 3);
+      const gapColumn = p.missingIndex % 3;
+      assert.equal(p.hint.highlight.length, 5);
+      const circled = new Set(p.hint.highlight);
+      assert.ok([0, 1, 2].some((r) => r !== gapRow && [0, 1, 2].every((c) => circled.has(r * 3 + c))), 'a whole row');
+      assert.ok([0, 1, 2].some((c) => c !== gapColumn && [0, 1, 2].every((r) => circled.has(r * 3 + c))), 'a whole column');
+    }
+  }
+});
+
+test('number grid: a step too far across or down, and one out, are always among the wrong cards', () => {
+  for (const p of puzzlesOf('grid-numbers', 'medium')) {
+    const across = p.items[1] - p.items[0];
+    const down = p.items[3] - p.items[0];
+    for (const [slip, what] of [[across, 'across'], [down, 'down'], [1, 'one out']]) {
+      assert.ok(p.options.some((o) => Math.abs(o - p.answer) === slip), `a ${what} slip: ${p.options} for ${p.answer}`);
+    }
+  }
+});
+
 // ---- registry ----------------------------------------------------------------------------------
 
 test('each level allows the types in the spec table', () => {
   const ids = (level) => generatorsFor(level).map((g) => g.id).sort();
   assert.deepEqual(ids('easy'), ['add', 'growing', 'repeating']);
-  assert.deepEqual(ids('medium'), ['add', 'growing', 'multiply', 'repeating', 'subtract', 'two-attributes']);
-  assert.deepEqual(ids('hard'), ['add', 'alternating', 'growing', 'missing-middle', 'multiply', 'repeating', 'rotation', 'subtract', 'two-attributes']);
+  assert.deepEqual(ids('medium'), ['add', 'grid-numbers', 'grid-shapes', 'growing', 'multiply', 'repeating', 'subtract', 'two-attributes']);
+  assert.deepEqual(ids('hard'), ['add', 'alternating', 'grid-numbers', 'grid-shapes', 'growing', 'missing-middle', 'multiply', 'repeating', 'rotation', 'subtract', 'two-attributes']);
   assert.throws(() => generatorsFor('nope'), { code: 'UNKNOWN_LEVEL' });
   assert.throws(() => getLevel('nope'), { code: 'UNKNOWN_LEVEL' });
   assert.deepEqual(LEVEL_IDS, ['easy', 'medium', 'hard']);

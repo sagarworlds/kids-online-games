@@ -7,9 +7,13 @@ import { createLevelPicker } from '../../../engine/ui/LevelPicker.js';
 import { startingLevel, starsByLevel } from '../../../engine/utils/recommendLevel.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { LEVELS, LEVEL_IDS, OP_NAME, OP_SYMBOL } from '../logic/levels.js';
+import { bestOn, dayKey } from '../logic/daily.js';
+import { practiseLabel } from '../logic/mistakes.js';
+import { MistakeStore } from './MistakeStore.js';
 
 /**
- * Menu: choose a level and which operations to practise, then start.
+ * Menu: choose a level and which operations to practise, then start. Under Start are two more ways to play: today's challenge for the chosen
+ * level and, when there are any, a practice round of sums missed before.
  * Respects the grown-up difficulty lock (only the locked level can be chosen).
  */
 export class MenuScene extends NinjaScene {
@@ -17,6 +21,7 @@ export class MenuScene extends NinjaScene {
   #ops = new Set();
   #opsBox = null;
   #note = null;
+  #dailyNote = null;
 
   enter() {
     const { services } = this;
@@ -42,6 +47,7 @@ export class MenuScene extends NinjaScene {
         this.#ops = new Set(LEVELS[level].ops);
         this.#note.textContent = '';
         this.#renderOps();
+        this.#renderDailyNote();
       },
     });
 
@@ -55,10 +61,11 @@ export class MenuScene extends NinjaScene {
 
     const main = el('div', { class: 'menu' },
       el('h1', { class: 'menu__title', text: 'Number Ninja' }),
-      el('p', { class: 'menu__intro', text: 'Stars full of sums fall from the sky. Type the answer and press Enter before they land!' }),
+      el('p', { class: 'menu__intro', text: 'Stars full of sums fall from the sky. Type the answer and press Enter before they land! At the end comes a boss star!' }),
       picker.el,
       el('div', { class: 'menu__ops-wrap' }, el('p', { class: 'field__label', text: 'Practise' }), this.#opsBox, this.#note),
       createButton({ label: 'Start', icon: '▶', variant: 'primary', big: true, onClick: () => this.#start() }),
+      this.#buildMoreWays(),
       viewEl,
       this.#buildBestStars());
 
@@ -89,6 +96,27 @@ export class MenuScene extends NinjaScene {
     }
   }
 
+  /** Today's challenge, with what has been scored on it, and the practice round when there is something to practise. */
+  #buildMoreWays() {
+    const { rewards, game } = this.services;
+    const missed = new MistakeStore({ rewards, slug: game.slug }).load().length;
+    this.#dailyNote = el('p', { class: 'menu__today', attrs: { id: 'daily-note' } });
+    this.#renderDailyNote();
+    const daily = createButton({ label: "Today's challenge", icon: '📅', onClick: () => this.#startDaily() });
+    daily.setAttribute('aria-describedby', 'daily-note');
+    return el('div', { class: 'menu__more' },
+      daily,
+      this.#dailyNote,
+      missed > 0 ? createButton({ label: practiseLabel(missed), icon: '🎯', onClick: () => this.#practise() }) : null);
+  }
+
+  /** The challenge takes every kind of sum of the level, whatever is picked above, so the note says so. */
+  #renderDailyNote() {
+    const { rewards, game } = this.services;
+    const best = bestOn(rewards.getSave(game.slug).extra?.daily, dayKey(new Date()), this.#levelId);
+    this.#dailyNote.textContent = `Every kind of sum, the same all day. ${best === null ? 'Not played yet today.' : `Best today: ${best}.`}`;
+  }
+
   /** "Your best" row: the stars saved for each level. */
   #buildBestStars() {
     const { bestStars } = this.services.rewards.getSave(this.services.game.slug);
@@ -105,5 +133,15 @@ export class MenuScene extends NinjaScene {
   #start() {
     this.services.audio.play('click');
     this.routes.play({ levelId: this.#levelId, ops: [...this.#ops] });
+  }
+
+  #startDaily() {
+    this.services.audio.play('click');
+    this.routes.play({ kind: 'daily', levelId: this.#levelId, ops: [...LEVELS[this.#levelId].ops], day: dayKey(new Date()) });
+  }
+
+  #practise() {
+    this.services.audio.play('click');
+    this.routes.play({ kind: 'practice' });
   }
 }

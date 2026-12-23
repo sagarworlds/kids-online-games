@@ -4,7 +4,7 @@ import { toppingSpots } from '../logic/toppingSpots.js';
 /** The pizza is drawn in a 220 x 220 box centred on (0, 0); the crust reaches out to this radius. */
 export const CRUST_RADIUS = 100;
 export const VIEW_BOX = '-110 -110 220 220';
-const CHEESE_RADIUS = 92;
+export const CHEESE_RADIUS = 92;
 
 /** A point at `radius` from the centre, `turns` of a full circle clockwise from 12 o'clock. */
 const polar = (radius, turns) => {

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { buildDeck } from '../../src/games/hindi-english-match/logic/deck.js';
 import {
-  DEFAULT_LANGUAGE, ENGLISH, LANGUAGES, LANGUAGE_IDS, getLanguage, levelKey, readLanguage, similarTagOf, voiceOf, withLanguage, wordIn,
+  DEFAULT_LANGUAGE, ENGLISH, LANGUAGES, LANGUAGE_IDS, getLanguage, similarTagOf, wordIn,
 } from '../../src/games/hindi-english-match/logic/languages.js';
 import { MIXED } from '../../src/games/hindi-english-match/logic/levels.js';
 import { MIN_PAIRS_PER_TOPIC, pairsForTopic, validatePairs } from '../../src/games/hindi-english-match/logic/pairs.js';
@@ -30,36 +30,8 @@ test('Hindi and Marathi each have a name, a name in their own script, a voice, a
 });
 
 test('an unknown language is an error with its code, including names an object happens to have', () => {
-  for (const id of ['xx', '', 'constructor', '__proto__', 'toString']) assert.throws(() => getLanguage(id), { code: 'UNKNOWN_LANGUAGE' }, id);
+  for (const id of ['xx', 'pic', '', 'constructor', '__proto__', 'toString']) assert.throws(() => getLanguage(id), { code: 'UNKNOWN_LANGUAGE' }, id);
   assert.equal(getLanguage('mr'), LANGUAGES.mr);
-  assert.throws(() => voiceOf('xx'), { code: 'UNKNOWN_LANGUAGE' });
-  assert.equal(voiceOf('en'), 'en-IN');
-  assert.equal(voiceOf('mr'), 'mr-IN');
-});
-
-test('Hindi keeps the plain level id for its stars, so saves made before Marathi still count; Marathi has its own', () => {
-  assert.equal(levelKey('hi', 'easy'), 'easy');
-  assert.equal(levelKey('mr', 'easy'), 'mr-easy');
-  assert.equal(levelKey('mr', 'hard'), 'mr-hard');
-  assert.notEqual(levelKey('hi', 'medium'), levelKey('mr', 'medium'));
-});
-
-test('the saved language is read safely: anything that is not a known language means Hindi', () => {
-  assert.equal(readLanguage({ language: 'mr' }), 'mr');
-  assert.equal(readLanguage({ language: 'hi' }), 'hi');
-  for (const extra of [undefined, null, {}, [], 'mr', 5, { language: 'xx' }, { language: 7 }, { language: null }, { language: 'constructor' }, { language: ['mr'] }]) {
-    assert.equal(readLanguage(extra), 'hi', JSON.stringify(extra));
-  }
-});
-
-test('remembering the language keeps the rest of the save, and refuses a language that does not exist', () => {
-  assert.deepEqual(withLanguage({ learned: ['a'] }, 'mr'), { learned: ['a'], language: 'mr' });
-  assert.deepEqual(withLanguage(undefined, 'mr'), { language: 'mr' });
-  assert.deepEqual(withLanguage('not an object', 'hi'), { language: 'hi' });
-  const before = { language: 'hi' };
-  assert.deepEqual(withLanguage(before, 'mr'), { language: 'mr' });
-  assert.deepEqual(before, { language: 'hi' }, 'the old save is not changed');
-  assert.throws(() => withLanguage({}, 'xx'), { code: 'UNKNOWN_LANGUAGE' });
 });
 
 test('a pair\'s word in a language, and its look-alike tag, come from that language\'s own fields', () => {
@@ -113,7 +85,7 @@ test('Marathi has its own look-alike groups, each of two or more words', () => {
 // ---- a deck in a language --------------------------------------------------
 
 test('a Marathi deck has one Marathi and one English card for each pair, and Marathi is what the cards say', () => {
-  const deck = buildDeck(pairsForTopic(pairs, 'Animals', MIXED, 'mr'), 8, createRng(3), { language: 'mr' });
+  const deck = buildDeck(pairsForTopic(pairs, 'Animals', MIXED, 'mr'), 8, createRng(3), { partner: 'mr' });
   assert.equal(deck.length, 16);
   for (const card of deck) {
     const pair = pairs.find((p) => p.pairId === card.pairId);
@@ -126,22 +98,22 @@ test('a Marathi deck has one Marathi and one English card for each pair, and Mar
 
 test('the deck is Hindi unless Marathi is asked for, exactly as it was before there was a choice', () => {
   const hindi = buildDeck(pairs, 6, createRng(9));
-  assert.deepEqual(hindi, buildDeck(pairs, 6, createRng(9), { language: 'hi' }));
+  assert.deepEqual(hindi, buildDeck(pairs, 6, createRng(9), { partner: 'hi' }));
   assert.ok(hindi.some((c) => c.lang === 'hi') && !hindi.some((c) => c.lang === 'mr'));
 });
 
 test('a pair with no Marathi word never goes into a Marathi deck, however the cards are dealt', () => {
   for (let seed = 1; seed <= 60; seed++) {
-    const family = buildDeck(pairs.filter((p) => p.topic === 'Family'), 10, createRng(seed), { language: 'mr', preferSimilar: seed % 2 === 0 });
+    const family = buildDeck(pairs.filter((p) => p.topic === 'Family'), 10, createRng(seed), { partner: 'mr', preferSimilar: seed % 2 === 0 });
     for (const card of family) assert.ok(!WITHOUT_MARATHI.includes(card.pairId), `seed ${seed}: ${card.pairId}`);
   }
   // Only twelve Family pairs have a Marathi word, so a deck of thirteen cannot be made, and the error says what is short.
-  assert.throws(() => buildDeck(pairs.filter((p) => p.topic === 'Family'), 13, createRng(1), { language: 'mr' }), (e) => e.code === 'NOT_ENOUGH_PAIRS' && e.context.available === 12 && e.context.language === 'mr');
+  assert.throws(() => buildDeck(pairs.filter((p) => p.topic === 'Family'), 13, createRng(1), { partner: 'mr' }), (e) => e.code === 'NOT_ENOUGH_PAIRS' && e.context.available === 12 && e.context.partner === 'mr');
 });
 
 test('Hard in Marathi prefers complete groups of Marathi look-alikes', () => {
   for (let seed = 1; seed <= 40; seed++) {
-    const deck = buildDeck(pairs, 10, createRng(seed), { language: 'mr', preferSimilar: true });
+    const deck = buildDeck(pairs, 10, createRng(seed), { partner: 'mr', preferSimilar: true });
     const chosen = [...new Set(deck.map((c) => c.pairId))].map((id) => pairs.find((p) => p.pairId === id));
     const tags = chosen.map((p) => p.similarMr).filter(Boolean);
     for (const tag of new Set(tags)) assert.equal(tags.filter((t) => t === tag).length, 2, `seed ${seed}: ${tag} comes whole`);

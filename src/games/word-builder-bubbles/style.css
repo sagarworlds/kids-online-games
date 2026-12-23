@@ -7,6 +7,7 @@
 .menu__intro { max-width: 32rem; margin: 0; font-size: 1.1rem; }
 .menu__packs-wrap .chips { justify-content: center; }
 .menu__packs-wrap .field__label { margin-bottom: 8px; font-weight: 700; }
+.menu__pack-note { max-width: 32rem; margin: 8px auto 0; color: var(--ink-soft); font-weight: 700; }
 .menu__best { width: 100%; }
 .menu__best h2 { font-size: 1.1rem; margin-bottom: 8px; color: var(--ink-soft); }
 .menu__best ul { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
@@ -37,6 +38,8 @@
   font-size: 2rem; font-weight: 800; color: var(--ink); background: #fff; border: 4px solid var(--ink); border-radius: 12px;
 }
 .slot.is-filled { background: #e3f6e8; border-color: var(--good); }
+/* An akshar (त्ता, कू) is wider and taller than a letter. */
+.wb--devanagari .slot { flex-basis: 62px; font-size: 1.6rem; }
 /* The next slot is outlined with a dashed border and pulses, so it is not shown by colour alone. */
 .slot.is-next { border-style: dashed; background: #fff3c4; animation: wb-next 1s ease-in-out infinite; }
 @keyframes wb-next { 50% { transform: translateY(-4px); } }
@@ -48,6 +51,28 @@
 /* The canvas draws the sea behind this empty box. */
 .wb__sea { flex: 1 1 auto; min-height: 220px; }
 .wb__next { display: flex; justify-content: center; min-height: 0; padding: 8px 12px 12px; background: var(--bg); }
+/* A phone on its side has no room for the sea under the word: it goes beside it, the whole height, so no bubble can drift off the screen. "Next word"
+   sits on the sea, which is idle once a word is spelled. The sea is as tall as the room there is (`100cqh`), whatever the words beside it need: if a
+   wide font and a long clue ever need more, that side scrolls and the sea stays put. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wb { display: grid; container-type: size; overflow-y: auto; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); grid-template-rows: auto auto 1fr; }
+  .wb__card, .wb__slots, .wb__status { grid-column: 1; }
+  .wb__status { align-self: start; }
+  .wb__sea { grid-column: 2; grid-row: 1 / -1; align-self: start; min-height: 0; height: 100cqh; position: sticky; top: 0; }
+  .wb__next { grid-column: 2; grid-row: 1 / -1; align-self: center; background: none; }
+  .wb__next .btn { white-space: nowrap; }
+  /* The picture and the buttons share a row, and the clue has the whole width under them. Medium's third button ("Show clue") does not fit beside
+     the other two, so the row wraps: squeezed onto one line, the buttons shrank below their words, which then ran into each other. */
+  .wb__card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 8px; padding: 6px 10px; }
+  .wb__text { display: contents; }
+  .wb__clue { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; line-height: 1.3; }
+  .wb__actions { grid-column: 2; grid-row: 1; gap: 6px; }
+  .wb__actions .btn { padding: 6px 10px; font-size: 1rem; white-space: nowrap; }
+  .wb__picture { width: 56px; height: 56px; font-size: 2rem; border-width: 3px; }
+  /* Narrower gaps, so the longest words' slots stay on their side of the screen. */
+  .wb__slots { gap: 4px; padding: 4px 6px 8px; }
+  .slot { height: 44px; }
+}
 .wb__next:empty { padding: 0; }
 
 .fly {
@@ -80,6 +105,10 @@
 .word-row.is-tricky { border-color: var(--bad); background: var(--bad-bg); }
 .word-row__emoji { font-size: 1.6rem; }
 .word-row__word { flex: 1; font-weight: 800; }
+.word-row__meaning { display: block; font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); }
+/* A word over its meaning ("Grandfather") is wider than an English word, so these cards need more room, or the note on the right sticks out. */
+.words--meanings { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.words--meanings .word-row { gap: 8px; padding: 6px 8px; }
 .word-row__note { font-size: 0.8rem; font-weight: 700; color: var(--good); }
 .word-row.is-tricky .word-row__note { color: var(--bad); }
 .word-row__note svg { vertical-align: -0.1em; }

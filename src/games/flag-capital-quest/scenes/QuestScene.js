@@ -14,6 +14,10 @@ import { byCode } from '../logic/countries.js';
  *   next: (trip: Trip) => void | Promise<void>,
  *   results: (trip: Trip) => void,
  *   passport: () => void,
+ *   india: () => void,
+ *   indiaPlay: (params: { levelId: 'easy'|'medium'|'hard' }) => void,
+ *   indiaNext: (round: import('./StatesQuizScene.js').StatesRound) => void,
+ *   indiaResults: (round: import('./StatesQuizScene.js').StatesRound) => void,
  *   view: { supported: boolean, mode: () => '3d'|'2d', choose: (mode: '3d'|'2d') => void },
  *   fallBack: { hub: () => void, trip: (trip: Trip) => void }
  * }} Routes
@@ -24,7 +28,8 @@ import { byCode } from '../logic/countries.js';
  *
  * @typedef {{
  *   countries: import('../logic/countries.js').Country[], world: import('../ui/worldData.js').World,
- *   progress: import('./ProgressStore.js').ProgressStore, brokenFlags: Set<string>
+ *   progress: import('./ProgressStore.js').ProgressStore, brokenFlags: Set<string>,
+ *   states: import('../logic/india.js').State[], statesProgress: import('./ProgressStore.js').ProgressStore
  * }} QuestData
  */
 

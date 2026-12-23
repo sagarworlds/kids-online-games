@@ -1,4 +1,5 @@
 import { GameError } from '../../../engine/utils/errors.js';
+import { parseAmount } from './amount.js';
 import { checkChange } from './change.js';
 import { MAX_CHANGE_RETRIES, MAX_TOTAL_TRIES } from './levels.js';
 
@@ -37,9 +38,9 @@ function expectPhase(customer, phase) {
  */
 export function submitTotal(customer, typed) {
   expectPhase(customer, 'total');
-  const text = String(typed).trim();
-  if (!/^\d{1,6}$/.test(text)) return { kind: 'invalid', customer };
-  if (Number(text) === customer.sale.total) return { kind: 'correct', customer: Object.freeze({ ...customer, phase: 'change' }) };
+  const amount = parseAmount(typed);
+  if (amount === null) return { kind: 'invalid', customer };
+  if (amount === customer.sale.total) return { kind: 'correct', customer: Object.freeze({ ...customer, phase: 'change' }) };
   const totalWrong = customer.totalWrong + 1;
   if (totalWrong >= MAX_TOTAL_TRIES) return { kind: 'revealed', customer: Object.freeze({ ...customer, totalWrong, phase: 'change' }) };
   return { kind: 'wrong', customer: Object.freeze({ ...customer, totalWrong }), wrongCount: totalWrong };

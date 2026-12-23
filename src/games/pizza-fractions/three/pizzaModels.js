@@ -47,6 +47,15 @@ export function createPizzaKit(count, quality = { detail: 'high' }) {
   };
 }
 
+/**
+ * Frees the geometry and materials of a kit whose pizza has been taken away (a pizza cut again gets a new kit).
+ * @param {PizzaKit} kit
+ */
+export function disposeKit(kit) {
+  const parts = [kit.dough, kit.cheese, kit.crust, kit.dash, ...Object.values(kit.materials), ...Object.values(kit.pieces).flatMap((piece) => Object.values(piece))];
+  for (const part of parts) part.dispose();
+}
+
 const at = (mesh, x, y, z) => { mesh.position.set(x, y, z); return mesh; };
 /** Lays a shape that is built standing up (a ring round the z axis) flat on the cheese. */
 const lying = (mesh) => { mesh.rotation.x = Math.PI / 2; return mesh; };
@@ -137,6 +146,22 @@ export function buildSlice(kit, index) {
   const pickable = [dough, cheese, crust];
   for (const mesh of pickable) mesh.userData.slice = index;
   return { group, lifter, toppings, dashes, pickable };
+}
+
+/**
+ * A whole pizza that has not been cut yet (the start of cut-it-yourself). Its geometry and materials are its own, so `disposeObject` frees it.
+ * @param {{ detail: 'high'|'medium'|'low' }} [quality]
+ * @returns {Group}
+ */
+export function buildWholePizza(quality = { detail: 'high' }) {
+  const segments = quality.detail === 'low' ? 30 : 48;
+  const dough = at(new Mesh(new CylinderGeometry(PIZZA_RADIUS - 0.05, PIZZA_RADIUS - 0.05, DOUGH_HEIGHT, segments), paint('#e8b86d')), 0, DOUGH_HEIGHT / 2, 0);
+  const cheese = at(new Mesh(new CylinderGeometry(CHEESE_RADIUS, CHEESE_RADIUS, CHEESE_HEIGHT, segments), paint('#ffe7a0')), 0, DOUGH_HEIGHT + CHEESE_HEIGHT / 2, 0);
+  const crust = at(new Mesh(new TorusGeometry(PIZZA_RADIUS - 0.22, 0.24, 8, segments), paint('#d9983f')), 0, 0.2, 0);
+  crust.rotation.x = -Math.PI / 2;
+  const pizza = new Group();
+  pizza.add(dough, cheese, crust);
+  return pizza;
 }
 
 /** A round plate under the pizza, and the table. @returns {Group} */

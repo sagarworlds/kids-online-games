@@ -16,16 +16,16 @@ export class Kitchen3DScene extends KitchenScene {
   makePizzaView({ slices, onToggle }) {
     return createPizzaView3D({
       slices, onToggle,
-      createFlat: () => createPizzaView({ slices, onToggle }),
+      createFlat: (count) => createPizzaView({ slices: count, onToggle }),
       onFallBack: () => this.routes.view.fallBack(),
     });
   }
 
-  layout({ customer, pizzaView, tray, actions, status, after }) {
+  layout({ customer, cutPicker, pizzaView, tray, actions, status, after }) {
     // The toppings sit on the picture, along its bottom edge (the pizza is framed a little above the middle to leave the room), so that the order,
     // the Serve button and the buttons for each slice (the keyboard's way to the slices, and a precise tap on a phone) fit under it on a small phone.
     pizzaView.el.append(tray);
-    const panel = el('div', { class: 'scene3d__panel' }, customer, pizzaView.sliceList, actions, status, after);
+    const panel = el('div', { class: 'scene3d__panel' }, customer, cutPicker, pizzaView.sliceList, actions, status, after);
     return el('div', { class: 'scene3d kitchen3d' }, pizzaView.el, panel);
   }
 }

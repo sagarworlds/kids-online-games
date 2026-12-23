@@ -1,4 +1,5 @@
 import { GameError } from '../../../engine/utils/errors.js';
+import { spokenName } from './spokenName.js';
 
 /**
  * The jump the astronaut does on every body, so the child *sees* what gravity does.
@@ -13,6 +14,8 @@ import { GameError } from '../../../engine/utils/errors.js';
 export const EARTH_JUMP_SECONDS = 0.8;
 /** How high one jump goes on Earth, as a share of the astronaut's height. */
 export const EARTH_JUMP_HEIGHTS = 0.5;
+/** A good standing jump for a child, about 30 cm: the number the other places are worked out from, so a child can picture it. */
+export const EARTH_JUMP_CM = 30;
 /** A long jump (Moon) is done once; a short one is done twice, so nobody watches for a quarter of a minute. */
 const LONG_JUMP_SECONDS = 2.5;
 
@@ -73,19 +76,32 @@ export function jumpOffset(gravity, figureHeight, elapsed) {
 }
 
 /**
- * The sentence shown (and read out) after the jump, in plain words.
- * @param {{ name: string, gravity: number }} body
- * @returns {string} For example "On Mars the same push lifts you 2.6 times as high as on Earth."
+ * The sentence shown (and read out) after the jump, in plain words, with how high that is for a 30 cm jump on Earth.
+ * @param {{ id?: string, name: string, gravity: number }} body
+ * @returns {string} For example "On Mars the same push lifts you 2.6 times as high as on Earth: about 79 cm."
  * @throws {GameError} 'BAD_GRAVITY'.
  */
 export function jumpNote(body) {
   const ratio = jumpRatio(body.gravity);
-  if (ratio === 1) return 'On Earth the jump is the one you know from home.';
+  const height = `about ${formatHeight(jumpCentimetres(body.gravity))}`;
+  if (ratio === 1) return `On Earth the jump is the one you know from home: ${height}.`;
+  const place = spokenName(body);
   if (ratio > 1) {
     const times = ratio.toFixed(1);
     // "1.0 times" would read as no change, so a body that pulls only a hair less says "a little higher". Gravity has
     // two decimals at most (the data check), so the nearest to Earth is 0.99, which is 1.01 times, never "100%".
-    return Number(times) === 1 ? `On ${body.name} the same push lifts you a little higher than on Earth.` : `On ${body.name} the same push lifts you ${times} times as high as on Earth.`;
+    return Number(times) === 1 ? `On ${place} the same push lifts you a little higher than on Earth: ${height}.` : `On ${place} the same push lifts you ${times} times as high as on Earth: ${height}.`;
   }
-  return `On ${body.name} the same push lifts you only ${Math.round(ratio * 100)}% as high as on Earth.`;
+  return `On ${place} the same push lifts you only ${Math.round(ratio * 100)}% as high as on Earth: ${height}.`;
 }
+
+/**
+ * The same jump in centimetres, so a child can picture it: a 30 cm jump on Earth, stretched or squashed by the gravity.
+ * @param {number} gravity
+ * @returns {number} Whole centimetres.
+ * @throws {GameError} 'BAD_GRAVITY'.
+ */
+export const jumpCentimetres = (gravity) => Math.round(EARTH_JUMP_CM * jumpRatio(gravity));
+
+/** @param {number} centimetres @returns {string} "79 cm", or "1.8 m" from a metre up. */
+export const formatHeight = (centimetres) => (centimetres < 100 ? `${centimetres} cm` : `${(centimetres / 100).toFixed(1)} m`);

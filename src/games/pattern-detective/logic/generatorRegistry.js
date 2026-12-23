@@ -8,6 +8,7 @@ import { twoAttributes } from './generators/twoAttributes.js';
 import { alternating } from './generators/alternating.js';
 import { missingMiddle } from './generators/missingMiddle.js';
 import { rotation } from './generators/rotation.js';
+import { gridShapes, gridNumbers } from './generators/grid.js';
 import { getLevel } from './levels.js';
 
 /**
@@ -19,7 +20,7 @@ import { getLevel } from './levels.js';
  * add it to this list. Nothing else changes: the rest of the game only ever asks the registry for a puzzle.
  * @type {readonly Generator[]}
  */
-export const GENERATORS = Object.freeze([repeating, growing, addConstant, subtractConstant, multiply, twoAttributes, alternating, missingMiddle, rotation]);
+export const GENERATORS = Object.freeze([repeating, growing, addConstant, subtractConstant, multiply, twoAttributes, alternating, missingMiddle, rotation, gridShapes, gridNumbers]);
 
 /** @param {string} levelId @param {readonly Generator[]} [generators] @returns {Generator[]} The kinds allowed at a level. */
 export function generatorsFor(levelId, generators = GENERATORS) {

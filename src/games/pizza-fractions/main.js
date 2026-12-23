@@ -6,6 +6,8 @@ import { openScreen } from '../../engine/three/openView.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { KitchenScene } from './scenes/KitchenScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
+import { SharingScene } from './scenes/SharingScene.js';
+import { SharingResultScene } from './scenes/SharingResultScene.js';
 
 /** Composition root for Pizza Fractions: creates the services and wires the scenes through a `routes` object. */
 function boot() {
@@ -28,9 +30,12 @@ function boot() {
 
     /** @type {import('./scenes/PizzaScene.js').Routes} */
     const routes = {
-      menu: () => scenes.replace(new MenuScene(services, routes)),
+      menu: (options) => scenes.replace(new MenuScene(services, routes), options),
       play,
       results: (round) => scenes.replace(new ResultScene(services, routes), round),
+      // Sharing has no 3D picture, so it is the same screen in both views.
+      share: (round) => scenes.replace(new SharingScene(services, routes), round),
+      shareResults: (round) => scenes.replace(new SharingResultScene(services, routes), round),
       view: { supported: view.supported, mode: view.mode, choose: view.choose, fallBack: view.fallBack },
     };
     routes.menu();

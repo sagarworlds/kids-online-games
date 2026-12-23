@@ -7,9 +7,10 @@
  * item (the group size, the angle). A `null` entry is a position the child has to work out, so it is left blank.
  *
  * @typedef {{
- *   type: string, items: import('./equality.js').Item[], missingIndex: number,
+ *   type: string, items: import('./equality.js').Item[], missingIndex: number, columns?: number,
  *   answer: import('./equality.js').Item, options: import('./equality.js').Item[], ruleText: string, hint: Hint
  * }} Puzzle
- * `items` is the whole sequence including the answer at `missingIndex`; the screen shows a "?" in that place.
+ * `items` is the whole sequence including the answer at `missingIndex`; the screen shows a "?" in that place. A grid case sets `columns`: its
+ * items are then rows of that many, one after another, and are shown as a grid. Without it the items are one row.
  */
 export {};

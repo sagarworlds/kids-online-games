@@ -15,7 +15,7 @@ import { createCar, createFlame, createTrack } from './trackModels.js';
  * how many are done, the time), so a child who cannot see it loses nothing.
  *
  * @typedef {{
- *   player: number, ghost: number, scroll: number, time: number,
+ *   car: string, player: number, ghost: number, scroll: number, time: number,
  *   wobble: number, boost: number, wheel: number, reduced: boolean, count: number
  * }} TrackState  The same numbers the 2D track draws from (progress 0 to 1; `wobble` and `boost` fade from 1 to 0).
  * @typedef {{ paint: (state: TrackState) => void, dispose: () => void }} TrackView3D
@@ -24,14 +24,16 @@ import { createCar, createFlame, createTrack } from './trackModels.js';
 const STREAKS = 6;
 
 /**
- * @param {{ container: HTMLElement, count: number, onContextLost: () => void }} options `container` is the empty box the
- *   canvas fills; it keeps whatever else is inside it (the Ready, Set, Go banner).
+ * @param {{ container: HTMLElement, count: number, car: import('../logic/cars.js').CarColour, onContextLost: () => void }} options
+ *   `container` is the empty box the canvas fills; it keeps whatever else is inside it (the Ready, Set, Go banner). `car` is the paint of
+ *   the player's car.
  * @returns {TrackView3D}
  * @throws {import('../../../engine/utils/errors.js').GameError} 'WEBGL_UNAVAILABLE' when the device cannot do 3D; the scene
  *   then keeps the 2D track.
  */
-export function createTrackView3D({ container, count, onContextLost }) {
-  const stage = new Stage3D({ container, background: '#8fdcff', fov: 55, near: 0.2, far: 260, label: 'Race track seen from behind your car. Your car is red; the see-through grey car is the ghost.', onContextLost });
+export function createTrackView3D({ container, count, car, onContextLost }) {
+  const label = `Race track seen from behind your car. Your car is ${car.label.toLowerCase()}; the see-through grey car is the ghost.`;
+  const stage = new Stage3D({ container, background: '#8fdcff', fov: 55, near: 0.2, far: 260, label, onContextLost });
   const { scene, camera, quality } = stage;
   const { detail } = quality;
   scene.fog = new Fog('#cdeeff', 60, 170);
@@ -41,7 +43,7 @@ export function createTrackView3D({ container, count, onContextLost }) {
   scene.add(sun);
   scene.add(createTrack({ count, detail }));
 
-  const player = createCar({ color: '#e63946', ghost: false, detail });
+  const player = createCar({ color: car.hex, ghost: false, detail });
   const ghost = createCar({ color: '#8d99ae', ghost: true, detail });
   const flame = createFlame();
   player.root.add(flame);

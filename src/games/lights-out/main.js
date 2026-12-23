@@ -28,7 +28,7 @@ function boot() {
 
     /** @type {import('./scenes/LightsScene.js').Routes} */
     const routes = {
-      menu: () => scenes.replace(new MenuScene(services, routes)),
+      menu: (options) => scenes.replace(new MenuScene(services, routes), options),
       play,
       results: (round) => scenes.replace(new ResultScene(services, routes), round),
       view: { supported: view.supported, mode: view.mode, choose: view.choose, fallBack: view.fallBack },

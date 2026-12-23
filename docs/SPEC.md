@@ -343,7 +343,7 @@ Math problems fall from the sky as stars, and the child types each answer before
 
 **Core loop:** a problem spawns at the top → it falls at speed *v* → the child types the answer + Enter (or taps an on-screen number pad) → a correct answer slices the star (+points) → a missed star costs one of 5 shields → the round ends after 20 problems or when shields reach 0.
 
-**Screens:** Menu (choose operation + level) → Play (canvas + answer box + number pad + HUD: score, shields, streak) → Results (stars, accuracy, best streak, "hardest problem" replay).
+**Screens:** Menu (choose operation + level; "Today's challenge" and, when there is something to practise, "Practise N missed sums") → Play (canvas + answer box + number pad + HUD: score, shields, streak) → Results (stars, accuracy, best streak, "hardest problem" replay; a practice round has its own short summary).
 
 **Rules & mechanics**
 
@@ -352,6 +352,9 @@ Math problems fall from the sky as stars, and the child types each answer before
 - A wrong answer shakes the input and does not cost a shield; only a star hitting the ground does.
 - Fall speed rises 5% every 5 correct answers; it never goes above the level's max.
 - A star that lands shows its correct answer for 1.5 s (learning moment).
+- **Boss star:** a round that gets through all 20 stars with a shield left ends with one more, a sum in two steps with the brackets first, "(3 × 4) + 5", made of the chosen kinds of sum. It falls at half the speed of the first stars, a wrong answer costs nothing (two give a hint saying which step to do first), and landing costs no shield. Beating it adds 50 points; it does not count towards accuracy, stars or the hardest problem.
+- **Today's challenge:** an ordinary round (stars, boss and all) with every kind of sum the chosen level has, whose sums are fixed by the device's date and the level, so every go that day has the same sums in the same order and the child can try to beat their own best score. The best score of the day is kept per level; a new day starts again.
+- **Practice:** the sum of every star that lands (not the boss's) goes on a list of at most 20, newest first. A practice round gives each sum on the list once, one star at a time and slowly (16 s), with no shields to lose, no boss and no stars earned. A sum answered there leaves the list; one that lands stays.
 
 **Difficulty levels**
 
@@ -365,7 +368,11 @@ Math problems fall from the sky as stars, and the child types each answer before
 
 ```js
 /** @typedef {{ id: number, a: number, b: number, op: '+'|'-'|'x'|'/',
- *   answer: number, x: number, y: number, speed: number }} Problem */
+ *   answer: number, x: number, y: number, speed: number,
+ *   boss?: true, then?: { op: '+'|'-'|'x'|'/', n: number } }} Problem */
+// Saved in the game's `extra`:
+//   mistakes: { a, b, op }[]                          (the answers are worked out again when read)
+//   daily:    { day: 'YYYY-MM-DD', best: { [level]: score } }
 ```
 
 **Modules**
@@ -373,6 +380,10 @@ Math problems fall from the sky as stars, and the child types each answer before
 - `logic/problemGenerator.js` — `generateProblem(level, ops, rng)`; avoids repeating the same problem within 5 spawns.
 - `logic/scoring.js` — `scoreAnswer(streak)`, `starsFor(accuracy)`.
 - `logic/answerMatcher.js` — `findTarget(problems, value)` returns the lowest matching problem or null.
+- `logic/boss.js` — `generateBoss(level, ops, rng)`: the two-step sum, whole and within the level's numbers.
+- `logic/roundPlan.js` — `planRound()`: how an ordinary round, the daily challenge and a practice round set up the same `NinjaRound`.
+- `logic/daily.js` — the day, its seed, and the day's best scores.
+- `logic/mistakes.js` — the list of missed sums: reading it safely, adding and taking off.
 - `scenes/PlayScene.js` — spawning, falling, collision with the ground, HUD.
 - `ui/NumberPad.js` — on-screen 0–9, backspace, enter (48px+ keys).
 
@@ -391,10 +402,13 @@ Math problems fall from the sky as stars, and the child types each answer before
 - [ ] Typing the right answer clears the correct star within one frame
 - [ ] A landed star reduces shields by 1 and shows its answer
 - [ ] Round ends after 20 problems or 0 shields and shows stars by accuracy
+- [ ] After the 20th star a boss star with a two-step sum comes out if a shield is left; beating it adds 50 points, and missing it costs no shield and shows its sum on the results
+- [ ] Today's challenge gives the same sums on every go of the same day and level, others the next day, and keeps the day's best score
+- [ ] A sum whose star landed is offered for practice; a practice round costs no shields, and a sum answered in it leaves the list
 - [ ] Playable fully by keyboard and fully by on-screen pad
 - [ ] Pauses when the tab is hidden
 
-**Stretch ideas:** a "boss star" with a two-step problem; daily challenge with a fixed seed; practise-mistakes mode that replays missed problems.
+**Stretch ideas:** none left: the daily challenge and practising missed sums are both done, above.
 
 ## Game 2 — Pizza Fractions (`pizza-fractions`)
 
@@ -456,7 +470,19 @@ The child runs a pizza counter and fills orders like "3/8 pepperoni" by tapping 
 - [ ] Wrong serve shows the visual hint and allows 2 retries
 - [ ] Round of 8 customers ends on the Results screen with correct stars
 
-**Stretch ideas:** a "cut the pizza" mode where the child picks the slice count; sharing problems ("share 3 pizzas between 4 friends").
+**Cut it yourself** (a menu choice): each pizza arrives whole and the child picks how many slices to cut it into, from the level's slice counts, before topping it. Any cut that makes the fraction is right ("2 of 6 slices is 1/3"); a cut that cannot make it is explained ("4 equal slices cannot make 1/3. Pick a number of slices that 3 goes into."). Serving before cutting is blocked with "Cut the pizza first!" and costs no try; a new cut is a new, bare pizza. Coins, retries and the Hard bonus are the same. Stars are kept under `cut-<level>`.
+
+- [ ] Every order can be cut with one of the level's slice counts, and any cut that makes each fraction is accepted (unit-tested on 1,000 orders per level)
+- [ ] The pizza starts whole in both views and can be cut again on the same plate; a cut that cannot make the order gets the hint about the number of slices (browser check)
+- [ ] Stars are kept apart (`cut-<level>`), the menu shows and suggests the ones for the choice, and the view switch, Play again and Change level keep cutting (browser check)
+
+**Sharing** (a menu choice beside the pizza shop): "Share 3 pizzas between 4 friends." The child cuts every pizza into the same number of slices and the slices are dealt to the friends one each. A cut that does not come out even is explained and can be changed at no cost; a fair one asks what fraction of a pizza each friend gets, typed as two numbers. Any equal fraction is right (6/8 for 3 pizzas between 4); two more tries after a wrong answer, then the answer is shown. Six questions a round; coins and stars as for orders, stars kept under `share-<level>`. Easy shares between 2, 4 or 8 and Medium between 3, 4 or 6, less than one pizza each; Hard uses 3, 5 and 8, sometimes more than one pizza each. It is drawn flat in both view choices.
+
+- [ ] Every sharing question needs cutting, can be shared out with one of the level's cuts, and a round's six are different (unit-tested)
+- [ ] Slices are dealt one each, left-overs stay with the pizzas, any equal fraction is accepted and empty boxes cost no try (unit and browser checks)
+- [ ] The keyboard alone can answer a question, and on a 360 x 640 phone the answer boxes and the hint are on screen together (browser check)
+
+**Stretch ideas:** none left: cut it yourself and sharing problems are both done, above.
 
 ## Game 3 — Shop Keeper (`shop-keeper`)
 
@@ -524,7 +550,19 @@ The child runs a small shop: customers buy items, pay with notes, and the child 
 - [ ] Sale day's stars are kept apart from the other days' (`sale-<level>`), the menu shows and suggests the ones for the choice, and Play again stays on Sale day (browser check)
 - [ ] The tags show the price before the discount and the percent off; a wrong bill gets a hint about the discount, the second miss works the first tag out (browser check)
 
-**Stretch ideas:** shopping-list mode where the child is the customer with a budget. (Done: Sale day, above.)
+**Shopper** (a menu choice, "Play as"): the child is the customer. Each trip (5 per round) has a shopping list, the money the child has (drawn as notes and coins) and two or three price tags for each thing on the shelf. The child picks one tag for each thing without spending more than they have ("Pay"), then types how much money is left. Easy adds the basket up as it is chosen; Medium and Hard leave the adding to the child; on Hard one thing is wanted two or three times. A basket that costs too much is refused with the difference; after two retries the cheapest one is bought. A wrong amount left is helped, and the third shows it. The cheapest tags always fit the money and the dearest never do, and the money is at most halfway between the two. Stars are kept under `shop-<level>`, and Sale day does not apply.
+
+| Level | Things | Price tags | Prices | Basket total |
+| --- | --- | --- | --- | --- |
+| Easy | 2 | 2 each | ₹1–₹20 | Added up |
+| Medium | 3 | 2 each | ₹5–₹60 | The child adds |
+| Hard | 3, one of them 2 or 3 times | 3 each | ₹10–₹150 | The child adds |
+
+- [ ] Every trip can be bought with the cheapest tags and not with the dearest, its money is a whole multiple of ₹5 (Easy) or ₹10, and tags are at least ₹3, ₹5 or ₹10 apart (unit-tested on 1,000 trips per level)
+- [ ] The shopper is chosen on the menu, which hides Sale day and keeps the shopper's stars and suggestion apart (`shop-<level>`), and Play again and Change level stay with the shopper (browser check)
+- [ ] A basket that costs too much says by how much, and the money left is asked after paying (browser check)
+
+**Stretch ideas:** none left. (Done: Sale day and the shopper, above.)
 
 ## Game 4 — Times-Table Racing (`times-table-racing`)
 
@@ -534,7 +572,7 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 
 **Core loop:** a question appears (`7 × 8 = ?`) with 4 answer buttons → a correct tap boosts the car forward 1/20 of the track → a wrong tap makes the car wobble for 1 s and repeats the question later → the race ends when the car crosses the finish (20 correct) → the time is compared with the ghost.
 
-**Screens:** Menu (pick tables or "Mixed", pick level) → Race (side-view track canvas, question card, 4 big answer buttons, timer) → Results (time, ghost difference, stars, per-table accuracy heat strip).
+**Screens:** Menu (pick tables or "Mixed", pick level, "Just me" or "Two players", pick the car's colour) → Race (side-view track canvas, question card, 4 big answer buttons, timer) → Results (time, ghost difference, stars, per-table accuracy heat strip). Two players: a race screen with both children's questions side by side, then who won.
 
 **Rules & mechanics**
 
@@ -542,6 +580,8 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 - Ghost car: record a timestamp for each correct answer in the best run; replay those timestamps in the next race. The first race has a default ghost that gets one answer every 5 s.
 - Adaptive practice: questions answered wrongly get a higher weight (×3) in future draws for that child; weights saved in storage.
 - Stars by time vs ghost: beat ghost = 3, within +5 s = 2, finished = 1.
+- Two players: two children on one screen, each with their own questions from the same level and tables and four buttons of their own (on Hard too, as a typing box cannot be shared). Player 1 is on the left (keys 1–4), Player 2 on the right (keys 7, 8, 9, 0), under the track; on a phone turned on its side the track is between them. Both touching at once must count. The first to 20 wins. It is just for fun: no ghost, and no stars, ghost or fact weights are saved. Player 2's car is blue, or red if Player 1's is blue. The race is always drawn side-on, so both cars are in sight.
+- Car colours: Red from the start; Blue at 2 stars, Green at 4, Purple at 6 and Gold at 9, counting the best stars of Easy, Medium and Hard together (9 is every star there is). A colour that is not won yet cannot be picked and says how many stars it takes. The choice paints the child's car in both views and is kept with their data; the ghost is always grey. A race that passes a colour's stars says so on the results screen. A saved colour that is unknown or not won is ignored and the car is red.
 
 **Difficulty levels**
 
@@ -557,6 +597,7 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 /** @typedef {{ a: number, b: number, answer: number, missing: 'answer'|'a'|'b' }} Question */
 /** @typedef {{ table: string, times: number[] }} GhostRun  // ms since start per correct answer */
 /** @typedef {Record<string, number>} FactWeights  // key "7x8" -> weight */
+/** @typedef {{ id: string, label: string, hex: string, stars: number }} CarColour  // the chosen id is saved as extra.car */
 ```
 
 **Modules**
@@ -564,6 +605,10 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 - `logic/questionPicker.js` — weighted random pick using `FactWeights`; never the same fact twice in a row.
 - `logic/distractors.js` — `makeOptions(question, rng)` returns 4 shuffled unique options.
 - `logic/ghost.js` — `ghostProgressAt(run, elapsedMs)` returns 0–1.
+- `logic/cars.js` — the car colours and the stars that unlock them.
+- `logic/raceClock.js`, `logic/carMotion.js` — countdown, pause and finish; how a car glides, boosts and wobbles (shared by one and two players).
+- `logic/duel.js` — two races side by side; the first across the line wins.
+- `scenes/DuelScene.js`, `scenes/DuelResultScene.js` — the two-player race and its result.
 - `scenes/RaceScene.js` — parallax background, two cars, smooth easing of car position.
 
 **Feedback:** correct = engine "vroom" and speed lines; wrong = tyre squeak plus the right fact shown for 1 s (`7 × 8 = 56`).
@@ -581,14 +626,16 @@ Each correct multiplication answer pushes the child's car forward on a track, ra
 - [ ] Missed facts appear more often in the next race
 - [ ] Results show per-table accuracy
 - [ ] Keyboard: keys 1–4 choose options; typing mode on Hard
+- [ ] A car colour can be picked only once its stars are won; the choice is kept and paints the car in both views
+- [ ] With two players, each answers on their own side, by touch (both at once) or their own keys; nothing saved changes
 
-**Stretch ideas:** unlockable car colours for stars earned; two-player split-screen on one tablet.
+**Stretch ideas:** none left. (Done: car colours for stars and two players on one screen, above.)
 
 ## Game 5 — Word Builder Bubbles (`word-builder-bubbles`)
 
-Letters float in bubbles around an underwater scene, and the child pops them in the right order to spell the word shown by a picture and clue.
+Letters float in bubbles around an underwater scene, and the child pops them in the right order to spell the word shown by a picture and clue. A Hindi pack builds words from akshars instead of letters.
 
-**Learning goal:** spelling, letter order, phonics and vocabulary (picture → word link).
+**Learning goal:** spelling, letter order, phonics and vocabulary (picture → word link), in English and in Hindi.
 
 **Core loop:** show a picture + clue ("It says meow") and empty letter slots → bubbles carrying the word's letters plus 2–4 decoy letters drift and bounce → the child pops the next correct letter → it flies into its slot → a wrong letter wobbles and floats away → the word completes with a celebration → next word. 10 words per round.
 
@@ -602,6 +649,7 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 - Speaker icon reads the word aloud with `speechSynthesis` (skip silently if unsupported).
 - Repeated letters (for example "apple") each get their own bubble.
 - Stars: 0–1 mistakes per word on average = 3, ≤ 2 = 2, otherwise 1.
+- **Hindi pack:** a word is built from akshars, one bubble each. A consonant with its vowel sign or other mark is one akshar (क, मा, बैं), and so is a joined consonant (त्ता). The clue says which English word is wanted ("In Hindi: Tomato") and read-aloud uses a Hindi voice. Decoys are akshars that look or sound like ones in the word: the same consonant with another vowel sign, or a twin consonant (ब/व, घ/ध, भ/म).
 
 **Difficulty levels**
 
@@ -610,6 +658,8 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 | Easy | 3–4 letters (cat, sun) | 2 | Slow (40 px/s) | Picture + first letter filled |
 | Medium | 5–6 letters (plant, rabbit) | 3 | 70 px/s | Picture only |
 | Hard | 7–9 letters (elephant) | 4, similar-looking (b/d, m/n) | 100 px/s | Text clue only |
+
+Hindi words are shorter in akshars than English words are in letters, so their lengths differ: Easy 2 akshars, Medium 3, Hard 4–6. Decoys, speed and help are as above.
 
 **Data model**
 
@@ -621,7 +671,8 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 
 **Modules**
 
-- `data/words.json` — packs: Animals, Food, Home, School, Nature, Sports, Transport (at least 25 words each).
+- `data/words.json` — packs: Animals, Food, Home, School, Nature, Sports, Transport (at least 25 words each), and Hindi (`"script": "devanagari"`, its words taken from the Hindi–English Match pairs).
+- `logic/scripts.js` — what differs between Latin and Devanagari: how a word splits into units, the lengths of each level, the look-alikes for decoys, the voice and language tag, and whether units can be typed.
 - `logic/bubbleFactory.js` — `createBubbles(word, decoyCount, bounds, rng)`; bubbles never spawn overlapping.
 - `logic/physics.js` — `step(bubbles, dt, bounds)`, `circleCircle` collision for Hard.
 - `logic/spellingState.js` — tracks filled slots, mistakes, `tryLetter(letter)` returns `'correct'|'wrong'|'complete'`.
@@ -632,7 +683,7 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 **Edge cases**
 
 - Words with repeated letters: popping any matching bubble counts.
-- Keyboard play: typing a letter pops the nearest matching bubble.
+- Keyboard play: typing a letter pops the nearest matching bubble. Akshars cannot be typed on most keyboards, so in the Hindi pack the arrow keys choose a bubble (it wears a ring) and Enter or Space pops it; this works in every pack.
 - Resize/rotate keeps bubbles inside the new bounds.
 
 **Acceptance criteria**
@@ -642,18 +693,19 @@ Letters float in bubbles around an underwater scene, and the child pops them in 
 - [ ] Keyboard and touch both work
 - [ ] Read-aloud works where supported and fails silently elsewhere
 - [ ] Results list "tricky words" (words with 2+ mistakes)
+- [ ] A Hindi word is built one akshar at a time (a consonant and its vowel sign stay together) and can be played with the arrow keys and Enter alone
 
-**Stretch ideas:** Hindi word pack (Devanagari letters); a "make any word" free mode using a dictionary list.
+**Stretch ideas:** a "make any word" free mode using a dictionary list.
 
 ## Game 6 — Hindi–English Match (`hindi-english-match`)
 
-A memory card-flip game where each pair is a Hindi word and its English meaning (सेब ↔ Apple), so children build bilingual vocabulary while training memory.
+A memory card-flip game where each pair is a Hindi word and its English meaning (सेब ↔ Apple), so children build bilingual vocabulary while training memory. A child who cannot read Hindi or Marathi yet can match pictures with English words instead (🍎 ↔ Apple).
 
 **Learning goal:** vocabulary in both languages, reading Devanagari, and working memory.
 
 **Core loop:** a face-down grid of cards → the child flips two → if they are a Hindi–English pair they stay open (both words read aloud) → if not, they flip back after 1 s → the round ends when all pairs are found.
 
-**Screens:** Menu (topic + level + "Practice: show all cards for 5 s first") → Board (card grid, moves counter, timer, pairs found) → Results (stars, moves, time, list of all pairs with pictures for review).
+**Screens:** Menu (match English with Hindi, Marathi or pictures + topic + level + "Practice: show all cards for 5 s first") → Board (card grid, moves counter, timer, pairs found) → Results (stars, moves, time, list of all pairs with pictures for review).
 
 **Rules & mechanics**
 
@@ -675,15 +727,16 @@ A memory card-flip game where each pair is a Hindi word and its English meaning 
 
 ```js
 /** @typedef {{ pairId: string, hi: string, mr?: string, en: string, image?: string, topic: string }} WordPair */
-/** @typedef {{ id: number, pairId: string, lang: 'hi'|'mr'|'en', text: string,
+/** @typedef {{ id: number, pairId: string, lang: 'hi'|'mr'|'pic'|'en', text: string, spoken: string,
  *   state: 'down'|'up'|'matched' }} Card */
 ```
 
 **Modules**
 
-- `data/pairs.json` — topics: Fruits, Animals, Colours, Body, Family, Numbers 1–10, Vegetables, Nature, Food, Home (at least 12 pairs each in each language, and at least six with a picture, so Easy can fill a round of one topic).
-- `logic/deck.js` — `buildDeck(pairs, count, rng, { language })` with Fisher–Yates shuffle; a pair with no word in the language is not used.
-- `logic/languages.js` — Hindi and Marathi (name, voice, card tag), `wordIn`, `levelKey` (the key a language's stars are saved under), `readLanguage` / `withLanguage` (the saved choice).
+- `data/pairs.json` — topics: Fruits, Animals, Colours, Body, Family, Numbers 1–10, Vegetables, Nature, Food, Home (at least 12 pairs each in each language, and at least six different pictures, so Easy can fill a round of one topic, with words or with pictures).
+- `logic/deck.js` — `buildDeck(pairs, count, rng, { partner })` with Fisher–Yates shuffle; a pair with no word in the language (or no picture) is not used, and no two pairs of a round share a picture.
+- `logic/languages.js` — Hindi and Marathi (name, voice, card tag), `wordIn` and the look-alike tags.
+- `logic/partners.js` — what English is matched with (Hindi, Marathi or pictures): `faceOf`, `levelKey` (the key its stars are saved under), `readPartner` / `withPartner` (the saved choice), `canFill` (whether a topic can deal a level).
 - `logic/matchState.js` — state machine: `idle → oneUp → twoUp → (matched | mismatch) → idle`; exposes `flip(cardId)`.
 - `scenes/BoardScene.js` — CSS 3D flip (`transform: rotateY(180deg)`, `backface-visibility: hidden`).
 - Font: a Devanagari-capable system font stack (`'Noto Sans Devanagari', 'Mangal', sans-serif`); bundle Noto Sans Devanagari locally for offline use.
@@ -709,10 +762,13 @@ A memory card-flip game where each pair is a Hindi word and its English meaning 
 - [ ] Every word of the game, in every language, fits inside its card on those screens: it is shrunk to fit (never below 45% of its size) and not broken in the middle unless it is already that small; the tag, the word and the picture stay inside the card (browser check on every word of `pairs.json`)
 - [ ] The only text on a card is its word (the tag, the picture, the "?" and the ✔ and 🔊 are drawn by the stylesheet), so a card's name holds all the text it shows (WCAG 2.5.3); the board passes axe with every card face up and with a pair matched
 - [ ] A face-up card says its word when tapped or pressed; a card in a language with no voice shows no 🔊 and says nothing
+- [ ] With pictures: each pair is its picture and its English word, the picture is large and clear of the corner mark, tapping it says the English word, no small picture sits under a word, no round deals the same picture twice, stars are kept under `pic-<level>`, and a topic with too few pictures for the level is greyed with the reason (unit and browser checks)
 
-**Marathi:** the menu has a language choice, Hindi or Marathi (remembered in the save). Each pair has a `mr` word beside its `hi` word (145 of 147 do: Marathi has no separate words for the two maternal grandparents), the cards show "मरा" and the word with `lang="mr"`, speech uses `mr-IN`, and stars are kept per language (Hindi under the plain level ids, Marathi under `mr-<level>`). `logic/languages.js` holds what differs between languages.
+**Marathi:** the menu has a language choice, Hindi or Marathi (remembered in the save). Each pair has a `mr` word beside its `hi` word (145 of 147 do: Marathi has no separate words for the two maternal grandparents), the cards show "मरा" and the word with `lang="mr"`, speech uses `mr-IN`, and stars are kept per language (Hindi under the plain level ids, Marathi under `mr-<level>`). `logic/languages.js` holds what differs between languages, and `logic/partners.js` what languages and pictures share.
 
-**Stretch ideas:** English ↔ picture mode for younger siblings; a Tamil option the same way.
+**Pictures:** the third choice beside Hindi and Marathi, for a younger sibling: a picture card (the pair's emoji, named "Picture card: 🍎") and an English card for each pair. Food and Home have fewer than eight pictured pairs, so they are offered only on Easy; Body, Family and Vegetables have fewer than ten, so not on Hard.
+
+**Stretch ideas:** a Tamil option the same way as Marathi. (Done: English ↔ pictures, above.)
 
 ## Game 7 — Sentence Train (`sentence-train`)
 
@@ -772,21 +828,32 @@ Word carriages arrive scrambled on a platform, and the child drags them behind t
 - [ ] Hard mode distractor must be left on the siding for success
 - [ ] Results show mistakes by type
 
-**Stretch ideas:** "Fix the sentence" mode with a punctuation carriage to place; Hindi sentence pack.
+**Fix the sentence** (a second mode, chosen on the menu)
+
+- The words stand on the track in order; every first letter is small and there is no end mark. Tapping a word changes its first letter; a punctuation
+  carriage (`.` `?` `!`) is tapped or dragged to the last place.
+- Easy, Medium and Hard use their own sentences; Hard also gives one ordinary word a capital it must lose.
+- A wrong whistle crosses every wrong carriage and names what to look at, not the answer; the third wrong one shows it. Hints (2 per round) fix and lock one thing.
+- Stars as for building, saved as `fix-<level>`; results list mistakes as capital letters and end mark.
+- [ ] Every sentence makes a puzzle that is wrong, and solving it gives the sentence back (unit-tested)
+- [ ] Tap, Enter and drag work; on a phone held sideways nothing covers the siding
+
+**Stretch ideas:** Hindi sentence pack.
 
 ## Game 8 — Robot Path (`robot-path`)
 
 The child plans a robot's route with command blocks (forward, turn, repeat), presses Run, and watches the robot follow the plan to the battery: a first taste of programming.
 
-**Learning goal:** sequencing, debugging, directions (left/right relative to facing), loops and planning ahead.
+**Learning goal:** sequencing, debugging, directions (left/right relative to facing), loops, conditions and planning ahead.
 
 **Core loop:** a grid level appears with robot, goal (battery), walls and gems → the child adds command blocks to a program strip → taps Run → the robot executes one command every 400 ms, highlighting the active block → success if it ends on the battery → failure stops at the problem block with a message → the child edits and runs again.
 
-**Screens:** Level map (30 levels in 3 worlds, stars per level) → Puzzle (grid canvas, block palette, program strip, Run / Step / Reset buttons) → Level complete (stars, "blocks used vs best").
+**Screens:** Level map (40 levels in 4 worlds, stars per level) → Puzzle (grid canvas, block palette, program strip, Run / Step / Reset buttons) → Level complete (stars, "blocks used vs best").
 
 **Rules & mechanics**
 
-- Commands: `Forward`, `Turn Left`, `Turn Right` (World 1); adds `Repeat N { }` (World 2); adds `Pick gem` and a `Function` block called `F` (World 3).
+- Commands: `Forward`, `Turn Left`, `Turn Right` (World 1); adds `Repeat N { }` (World 2); adds `Pick gem` and a `Function` block called `F` (World 3); World 4 has the moves, `Repeat` and `If wall ahead { }`.
+- `If wall ahead` runs its blocks only when the robot could not drive forward: a wall, or the edge of the board. The robot looks first, and the board shows what it found (a solid red line for a wall, a dashed green one for a clear way; in 3D a red block or a flat green strip). Looking is a step of its own, played in half the time.
 - The robot has a facing direction (N/E/S/W). Left/right turn relative to facing, which is the key learning point.
 - Hitting a wall or leaving the grid stops the run: the robot bumps, the failing block turns red.
 - Gems are optional; collecting all gives the 3rd star.
@@ -801,11 +868,14 @@ The child plans a robot's route with command blocks (forward, turn, repeat), pre
 | 1 Garden | 1–10 | 5 × 5 | Sequence + turns |
 | 2 Factory | 11–20 | 6 × 6 | Repeat loops |
 | 3 Space | 21–30 | 7 × 7 | Functions + gems |
+| 4 Cave | 31–40 | 8 × 8 | Conditions (`If wall ahead`) |
+
+The grown-up difficulty lock plays Easy = World 1, Medium = World 2, Hard = Worlds 3 and 4.
 
 **Data model**
 
 ```js
-/** @typedef {{ type: 'forward'|'left'|'right'|'pick'|'repeat'|'callF',
+/** @typedef {{ type: 'forward'|'left'|'right'|'pick'|'repeat'|'ifWall'|'callF',
  *   times?: number, body?: Command[] }} Command */
 /** @typedef {{ id: number, size: [number, number], start: { x: number, y: number, dir: 'N'|'E'|'S'|'W' },
  *   goal: { x: number, y: number }, walls: [number, number][], gems: [number, number][],
@@ -814,9 +884,9 @@ The child plans a robot's route with command blocks (forward, turn, repeat), pre
 
 **Modules**
 
-- `data/levels.json` — 30 hand-made levels, each verified solvable by a test.
-- `logic/interpreter.js` — `compile(program)` flattens repeats/functions into steps (with a 200-step safety cap) and `run(level, steps)` yields a trace of `{ x, y, dir, event, blockPath }`. Pure, so the scene only animates the trace.
-- `logic/solver.js` (tests only) — BFS to confirm each level has a solution within `maxBlocks`.
+- `data/levels.json` — 40 hand-made levels, each verified solvable by a test.
+- `logic/interpreter.js` — `execute(level, program)` walks the program one step at a time (so `If wall ahead` is decided where the robot then is), with a 200-step safety cap, and yields a trace of `{ x, y, dir, event, blockPath }`; `compile(program)` flattens programs without conditions, and `run(level, steps)` plays such a list. Pure, so the scene only animates the trace.
+- `tests/robot-path/solver.js` (tests only) — BFS to confirm each level can be reached, and an exact smallest-program search that proves each World 4 level needs `If wall ahead` and that its par cannot be beaten.
 - `ui/ProgramEditor.js` — tap a palette block to append, drag to reorder, tap ✖ to remove; nested area for Repeat.
 - `scenes/PuzzleScene.js` — grid render, robot sprite rotation, trace playback.
 
@@ -824,7 +894,7 @@ The child plans a robot's route with command blocks (forward, turn, repeat), pre
 
 **Edge cases**
 
-- Infinite or huge programs (nested repeats) hit the 200-step cap with the message "Too many steps!".
+- Infinite or huge programs (nested repeats) hit the 200-step cap with the message "Too many steps!". Looks count as steps; Repeats that hold nothing are skipped, however deeply they are nested.
 - Running with an empty program shows "Add some blocks first".
 - Editing is locked while running; Reset stops playback.
 
@@ -832,11 +902,12 @@ The child plans a robot's route with command blocks (forward, turn, repeat), pre
 
 - [ ] Interpreter unit-tested: turns, walls, edges, nested repeats, functions, step cap
 - [ ] Every level in `levels.json` is solvable within `maxBlocks` (solver test)
+- [ ] No World 4 level can be finished without `If wall ahead`, and no program smaller than its par finishes it (solver test)
 - [ ] Active block highlights in sync with robot movement
 - [ ] Stars and unlocked levels persist across reloads
 - [ ] Program can be built with keyboard only
 
-**Stretch ideas:** level editor that saves to JSON; `If wall ahead` conditional block for World 4.
+**Stretch ideas:** level editor that saves to JSON.
 
 ## Game 9 — Pattern Detective (`pattern-detective`)
 
@@ -861,10 +932,12 @@ The child is a detective solving "cases": each case is a sequence of shapes, col
 | Alternating rule | +2, +3, +2, +3 | Hard |
 | Missing middle item (not only the end) | 5, 10, ?, 20 | Hard |
 | Rotation of a shape (0°, 90°, 180°) | Arrow turning | Hard |
+| Grid of shapes, 3 × 3 with one place empty | rows keep a shape, columns a colour; on Hard each once per row and column | Medium+ |
+| Number grid, 3 × 3 with one place empty | a step to the right adds one amount, a step down another | Medium+ |
 
 **Rules & mechanics**
 
-- Sequence length: 5–6 shown items. The missing item is the last one on Easy/Medium and can be anywhere on Hard.
+- Sequence length: 5–6 shown items, or the nine places of a grid. The missing item is the last one on Easy/Medium and can be anywhere on Hard.
 - Distractors are plausible: wrong next item in the cycle, off-by-one-step number, right shape wrong colour.
 - Hint (after 1 wrong pick): the repeating unit is circled, or the differences between numbers are shown (+4 +4 +4).
 - Stars: first-try correct ≥ 9 = 3, ≥ 6 = 2, otherwise 1.
@@ -874,7 +947,7 @@ The child is a detective solving "cases": each case is a sequence of shapes, col
 ```js
 /** @typedef {{ shape: 'circle'|'square'|'triangle'|'star'|'arrow', color: string, rotation?: number }} Token */
 /** @typedef {{ type: string, items: (number|Token)[], missingIndex: number,
- *   answer: number|Token, options: (number|Token)[], ruleText: string }} Puzzle */
+ *   answer: number|Token, options: (number|Token)[], ruleText: string, columns?: number }} Puzzle */
 ```
 
 **Modules**
@@ -899,8 +972,17 @@ The child is a detective solving "cases": each case is a sequence of shapes, col
 - [ ] Hints differ by pattern type
 - [ ] Keyboard keys 1–4 choose options
 - [ ] Results show rank badge by stars
+- [ ] Grid cases are laid out as rows and columns in 2D and 3D, and each place is named by its row and column
 
-**Stretch ideas:** "Make your own pattern" for a friend to solve; 2D grid patterns (3 × 3 matrix with one missing).
+**Make a pattern for a friend**
+
+- From the menu the child builds a pattern: a repeating part of two or three shapes that are not all alike, shown in six places, or five numbers that add, take away or double, all within 0 to 200.
+- The child chooses the place to hide. One whole repeating part, or the two numbers a doubling needs, stays in front of the gap.
+- A "pass it to your friend" screen comes between, which shows nothing of the pattern.
+- The friend solves it like any case (2D or 3D, four cards, the hint for that kind of pattern). Nothing is counted or saved; the ways on are "Make one back" and the menu.
+- Acceptance: whatever the child can build has exactly one right answer among the cards.
+
+**Stretch ideas:** none left. ("Make your own pattern" for a friend and the 3 × 3 grid patterns are built, above.)
 
 ## Game 10 — Lights Out (`lights-out`)
 
@@ -919,6 +1001,8 @@ A grid of lanterns: tapping one toggles it and its four neighbours, and the chil
 - Undo (unlimited) and Restart are always available; neither costs stars on Easy.
 - Hint: highlight one lantern that belongs to a solution, computed from the remaining state (solve via Gaussian elimination over GF(2) on Medium/Hard; on Easy, the recorded taps that are still needed).
 - Fun theme: lanterns are fireflies in jars; when solved, fireflies fly away.
+- Ways to play, chosen on the menu, each with its own stars: **Lights Out** (turn everything off; `easy`, …), **Lights On** (light every jar;
+  `on-easy`, …) and **Criss-cross** (turn everything off, but a tap flips the lantern and the four touching its corners; `cross-easy`, …).
 
 **Difficulty levels**
 
@@ -932,15 +1016,16 @@ A grid of lanterns: tapping one toggles it and its four neighbours, and the chil
 
 ```js
 /** @typedef {boolean[][]} Board  // true = lit */
-/** @typedef {{ board: Board, par: number, solutionTaps: [number, number][], moves: number,
+/** @typedef {{ variantId: 'out'|'on'|'cross', board: Board, par: number, solutionTaps: [number, number][], moves: number,
  *   history: [number, number][] }} PuzzleState */
 ```
 
 **Modules**
 
-- `logic/board.js` — `toggle(board, r, c)` returns a new board (immutable), `isSolved(board)`.
-- `logic/puzzleGenerator.js` — `generate(size, taps, rng)`; makes sure the result is not already all-off.
-- `logic/solver.js` — `solve(board)` returns a minimal set of taps using linear algebra mod 2. Comment the maths clearly (each tap = a vector, XOR = addition).
+- `logic/variants.js` — the ways to play: the offsets a tap flips, the goal (dark or lit), the words and the star keys.
+- `logic/board.js` — `toggle(board, r, c, offsets)` returns a new board (immutable), `isSolved(board, goalLit)`.
+- `logic/puzzleGenerator.js` — `generate(size, taps, rng, variantId)`; makes sure the result is not already solved.
+- `logic/solver.js` — `solve(board, variant)` returns a minimal set of taps using linear algebra mod 2. Comment the maths clearly (each tap = a vector, XOR = addition).
 - `scenes/PuzzleScene.js` — DOM grid of buttons, CSS glow for lit state.
 
 **Feedback:** each tap = soft "click" and glow change; solved = all jars sparkle and fireflies scatter.
@@ -958,8 +1043,9 @@ A grid of lanterns: tapping one toggles it and its four neighbours, and the chil
 - [ ] Undo restores the exact previous board
 - [ ] Keyboard: arrow keys move focus, Space/Enter taps
 - [ ] Stars use moves vs par
+- [ ] Every way of playing makes solvable puzzles that the hints solve, and keeps its own stars; Lights Out's saved stars are unchanged
 
-**Stretch ideas:** "Lights On" reverse mode; X-shaped toggle variant for experts.
+**Stretch ideas:** (Done: the "Lights On" reverse mode and the X-shaped toggle variant, "Criss-cross", above.)
 
 ## Game 11 — Flag & Capital Quest (`flag-capital-quest`)
 
@@ -1020,7 +1106,17 @@ The child travels the world in a little plane: each correct flag or capital answ
 - [ ] Explored map and passport persist across reloads
 - [ ] Pan/zoom works with touch, mouse wheel and +/− buttons
 
-**Stretch ideas:** India states & capitals pack; "guess the country from its outline".
+**India states and capitals** (a quiz of its own, opened from the hub)
+
+- 10 questions, each about a different state, four choices; keys 1–4; states not yet learnt come first.
+- Easy: capitals of 12 well-known states. Medium: all 28. Hard: all 28, also "… is the capital of which state?" (never
+  Chandigarh, which two states share).
+- A state is learnt after 2 right answers; the menu lists the learnt ones. Stars as for a trip, saved as `india-<level>`.
+- No map of the states (borders are disputed); union territories are not asked about.
+- [ ] A round is answered from the state data, both ways round on Hard, and never has two right choices (unit tests)
+- [ ] Learnt states persist across reloads and the world quiz's progress and stars are untouched
+
+**Stretch ideas:** "guess the country from its outline".
 
 ## Game 12 — Planet Hop (`planet-hop`)
 
@@ -1092,7 +1188,9 @@ Verify these values against the NASA Planetary Fact Sheet before release, and ke
 - [ ] All three modes reachable and each ends on Results
 - [ ] Each level has at least twenty quiz questions, so a round of ten is not the same ten every time (unit test), and a full round at every level can be played in the browser
 
-**Stretch ideas:** "Jump height" on each planet; build-your-own solar system sandbox.
+**Jump height (built):** after each hop in the weigh-in an astronaut jumps with the same push everywhere, so the height and the time go as 1 / gravity. Marks show how high it goes on Earth (30 cm) and here, and a sentence says it in words ("... about 1.8 m"). "Jump again" repeats it; with less motion asked for the astronaut is held at the top.
+
+**Stretch ideas:** build-your-own solar system sandbox.
 
 ## Game 13 — Food Chain Builder (`food-chain-builder`)
 

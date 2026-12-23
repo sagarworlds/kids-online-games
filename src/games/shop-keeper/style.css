@@ -45,7 +45,8 @@
 .till { padding: 12px 14px; background: #1f2544; color: #fff; border-radius: var(--radius); }
 .till__total { margin: 0; font-size: 1.5rem; }
 .till__total strong { font-size: 2rem; color: #ffd23f; }
-.till__label { display: block; margin-bottom: 8px; font-weight: 700; }
+/* Tapping the label puts the cursor in the box, so it is as tall as anything else that is tapped. */
+.till__label { display: flex; align-items: center; min-height: var(--tap); margin-bottom: 8px; font-weight: 700; }
 .till__entry { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .till__symbol { font-size: 1.6rem; font-weight: 800; }
 .till__input {
@@ -83,6 +84,38 @@ div.piece { cursor: default; }
 .tray__empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; color: var(--ink-soft); font-weight: 800; pointer-events: none; }
 .tray__pieces { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 .tray__total { min-height: 1.5em; margin: 6px 0 0; font-size: 1.2rem; font-weight: 800; }
+
+/* ---------- Shopper: the list, the shelf, the receipt ---------- */
+
+.list__items { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.list__items li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px; font-weight: 800; background: #fff; border: 3px solid var(--line); border-radius: var(--radius); }
+.list__icon { font-size: 1.6rem; line-height: 1; }
+
+.shelf { display: flex; flex-direction: column; gap: 12px; }
+.shelf__group { margin: 0; padding: 8px 12px 12px; border: 3px solid var(--line); border-radius: var(--radius); background: #fff; min-width: 0; }
+.shelf__group legend { padding: 0 6px; font-weight: 800; }
+.shelf__tags { display: flex; flex-wrap: wrap; gap: 10px; }
+.shelf__basket { margin: 0; font-size: 1.2rem; font-weight: 800; }
+
+/* A price tag to choose: the radio button covers it, so tapping anywhere on the tag chooses it. */
+.tag { position: relative; flex: 1 1 108px; max-width: 180px; }
+.tag input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tag label {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; height: 100%; padding: 4px 12px;
+  font-weight: 800; background: #ffe9a8; border: 3px solid var(--ink); border-radius: 6px 14px 14px 6px;
+}
+.tag__icon { font-size: 1.5rem; line-height: 1; }
+.tag__price { display: flex; flex-direction: column; align-items: center; line-height: 1.15; font-size: 1.15rem; white-space: nowrap; }
+.tag__price small { font-size: 0.8rem; font-weight: 700; }
+/* The chosen tag is filled and ticked: the tick keeps the choice clear without relying on colour. */
+.tag input:checked + label { background: var(--primary); color: #fff; }
+/* The second line keeps the tick from being read out as part of the price, where the browser can do that. */
+.tag input:checked + label::after { content: '✔'; content: '✔' / ''; }
+.tag input:focus-visible + label { outline: 4px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 7px #fff; }
+.tag input:disabled { cursor: default; }
+.tag input:disabled:not(:checked) + label { opacity: 0.55; }
+
+.till__receipt { margin: 0 0 10px; font-weight: 700; }
 
 /* ---------- Results ---------- */
 

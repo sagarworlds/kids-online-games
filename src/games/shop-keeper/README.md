@@ -4,7 +4,7 @@ The child runs a small shop. A customer buys things and pays with a note; the ch
 coins and notes from the cash drawer into the change tray.
 
 **Learning goal:** money recognition, adding prices, subtracting to find change, and making an amount with the fewest
-coins and notes.
+coins and notes. As the shopper: comparing prices, keeping to a budget and saying what is left.
 
 ## How to play
 
@@ -49,15 +49,37 @@ out ("Start with the first one: 25% off ₹40 takes off ₹10, so it costs ₹30
 - The stars of Sale day are kept apart: `sale-easy`, `sale-medium` and `sale-hard`, beside the plain `easy`, `medium` and `hard`.
   The menu shows and suggests the ones that match the choice.
 
+## Shopper (be the customer)
+
+Choose **Shopper** under "Play as" on the menu. Each trip (5 per round) has a shopping list, the money you have (drawn as
+notes and coins) and a few price tags for each thing on the shelf. Pick one tag for each thing without spending more than
+you have and press **Pay**, then type how much money is left. A basket that costs too much is refused with the
+difference ("That is ₹7 more than you have"); after two retries the cheapest one is bought. A wrong amount left gets a
+hint, then the two numbers to count between, and the third time the till says it.
+
+| Level | Things on the list | Tags each | Price of one | Basket total |
+| --- | --- | --- | --- | --- |
+| Easy | 2 | 2 | ₹1–₹20 | Added up as you choose |
+| Medium | 3 | 2 | ₹5–₹60 | You add |
+| Hard | 3, one of them wanted 2 or 3 times | 3 | ₹10–₹150 | You add |
+
+- Every trip can be done and needs a choice: the cheapest tags always fit the money, the dearest never do, and the money
+  is at most halfway between the two (`logic/shopping.js`). The tags are in a random order and at least ₹3, ₹5 or ₹10
+  apart, so the cheapest is not simply the first one.
+- The money is a multiple of ₹5 on Easy and of ₹10 elsewhere, so it is a few notes and coins to count.
+- Stars are kept apart: `shop-easy`, `shop-medium` and `shop-hard`. Sale day does not apply to the shopper.
+
 ## Scoring
 
-- Per customer: **10** points for right with no mistakes, **5** for right after a mistake, **0** if the answer had to
-  be shown; **+5** for **Smart change** (exact change in the fewest possible pieces).
-- Stars: a customer with no mistakes counts 1, one with mistakes counts ½, one whose answer was shown counts 0; the
-  shared rule is applied to the average (90% = 3 stars, 70% = 2, otherwise 1). **5 or more Smart change customers in
+- Per customer (and, for the shopper, per trip): **10** points for right with no mistakes, **5** for right after a
+  mistake, **0** if the answer had to be shown; a shopkeeper also gets **+5** for **Smart change** (exact change in the
+  fewest possible pieces).
+- Stars: a customer or trip with no mistakes counts 1, one with mistakes counts ½, one whose answer was shown counts 0;
+  the shared rule is applied to the average (90% = 3 stars, 70% = 2, otherwise 1). **5 or more Smart change customers in
   a round add a bonus star** (never above 3).
-- The results screen shows the stars, **Perfect change** (right first time) and **Smart change** counts, and each
-  customer with a tick or a cross, plus how many pieces were used against the fewest possible.
+- The shopkeeper's results screen shows the stars, **Perfect change** (right first time) and **Smart change** counts, and
+  each customer with a tick or a cross, plus how many pieces were used against the fewest possible. The shopper's shows
+  the trips right first time, the money left over, and what each trip cost.
 
 ## Rules worth knowing
 
@@ -100,14 +122,16 @@ Shared with the other games that need it. `makeDraggable(node, { getZones, onDro
 
 ```
 index.html, main.js, style.css    Page, composition root (routes + data loading), styles
-scenes/                           MenuScene, ShopScene, ResultScene (+ ShopKeeperScene base with routes and data)
-ui/                               Counter (items, price tags, till), CashDrawer, ChangeTray, MoneyPiece
+scenes/                           MenuScene, ShopScene, ResultScene, ShoppingScene, ShoppingResultScene (+ ShopKeeperScene base)
+ui/                               Counter (items, price tags, till), CashDrawer, ChangeTray, MoneyPiece, Shelf, Purse, StatusCell
 logic/                            Pure rules, no DOM (all unit-tested):
   change.js                       sum, minPieces, minBreakdown, checkChange
   customer.js                     one customer's sale: total step, change step, retries
   saleGenerator.js                always-completable sales, exact-payment sales built backwards, Sale day sales
   sale.js                         Sale day: the discounts, whole-rupee prices, the hint sentence, the stars key
-  levels.js, scoring.js, messages.js, currency.js, items.js
+  shopping.js, shoppingLevels.js, shoppingMessages.js
+                                  the shopper: making a trip, paying, saying what is left, the stars key
+  levels.js, scoring.js, messages.js, currency.js, items.js, amount.js
 data/                             currency.inr.json, items.json (42 items with price ranges)
 ```
 

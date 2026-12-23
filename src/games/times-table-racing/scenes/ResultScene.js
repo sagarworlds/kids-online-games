@@ -9,6 +9,7 @@ import { ghostFinishMs } from '../logic/ghost.js';
 import { starsForRace, ghostDifference, formatTime, formatSeconds, heatFor, raceScore } from '../logic/scoring.js';
 import { tablesKey, withRaceResult } from '../logic/saveData.js';
 import { getLevel } from '../logic/levels.js';
+import { unlockedBetween } from '../logic/cars.js';
 
 const HEAT_LABEL = { strong: 'Strong', ok: 'Nearly', practise: 'Practise' };
 const HEAT_ICON = { strong: ICONS.check, ok: '', practise: ICONS.cross };
@@ -32,7 +33,9 @@ export class ResultScene extends RacingScene {
       levelId, table, run: { table, times: summary.times }, weights: summary.weights,
     });
     services.rewards.update(slug, (save) => { save.extra = extra; });
+    const starsBefore = services.rewards.starsFor(slug);
     const { improvedStars, improvedScore } = services.rewards.recordRound(slug, levelId, { stars, score: raceScore(summary.firstTry) });
+    const won = unlockedBetween(starsBefore, services.rewards.starsFor(slug));
 
     const name = services.profile.getProfile().name;
     const praise = praiseFor(stars, services.rng);
@@ -65,6 +68,7 @@ export class ResultScene extends RacingScene {
       el('p', { class: 'result__ghost', text: ghostLine }),
       newBest && !ghost.isDefault ? el('p', { class: 'result__newbest', text: 'New best time! That is your ghost next time.' }) : null,
       newBest && ghost.isDefault ? el('p', { class: 'result__newbest', text: 'Your run is saved. Next time you will race your own ghost!' }) : null,
+      won.length ? el('p', { class: 'result__unlock', text: `🎉 New car colour: ${won.map((car) => car.label).join(' and ')}! Pick it on the menu.` }) : null,
       el('h2', { class: 'result__heading', text: 'Your tables' }),
       strip,
       toPractise.length ? el('p', { class: 'result__tip', text: `Worth practising: the ${toPractise.map((t) => `${t}×`).join(', ')} table${toPractise.length > 1 ? 's' : ''}. They will come up more often.` }) : null,

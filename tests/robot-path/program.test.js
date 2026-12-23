@@ -5,9 +5,9 @@ import {
   emptyProgram, makeBlock, countBlocks, addBlock, removeBlock, moveBlock, setRepeatTimes,
   parseId, parentListId, indexInParent, getBlock, hasBlocks, MIN_REPEAT, MAX_REPEAT,
 } from '../../src/games/robot-path/logic/program.js';
-import { F, L, R, C, rep, prog } from './helpers.js';
+import { F, L, R, C, rep, ifWall, prog } from './helpers.js';
 
-const ALL = ['forward', 'left', 'right', 'repeat', 'pick', 'callF'];
+const ALL = ['forward', 'left', 'right', 'repeat', 'ifWall', 'pick', 'callF'];
 
 test('makeBlock builds simple blocks and empty repeats', () => {
   assert.deepEqual(makeBlock('forward'), { type: 'forward' });
@@ -128,4 +128,28 @@ test('getBlock reads without copying', () => {
 
 test('every placeable block type is covered by the "all allowed" list', () => {
   for (const type of ALL) assert.doesNotThrow(() => addBlock(emptyProgram(), 'main', makeBlock(type), { allowed: ALL }));
+});
+
+test('If wall ahead holds blocks like a Repeat does, but has no count', () => {
+  assert.deepEqual(makeBlock('ifWall'), { type: 'ifWall', body: [] });
+  let program = addBlock(emptyProgram(), 'main', makeBlock('ifWall'));
+  program = addBlock(program, 'main.0', makeBlock('right'));
+  program = addBlock(program, 'main', makeBlock('forward'));
+  assert.deepEqual(program.main, [ifWall([R]), F]);
+  assert.equal(countBlocks(program), 3, 'the If and what it holds are all counted');
+  program = moveBlock(program, 'main.1', 'main.0', 0);
+  assert.deepEqual(program.main, [ifWall([F, R])]);
+  assert.deepEqual(removeBlock(program, 'main.0.1').main, [ifWall([F])]);
+  assert.throws(() => setRepeatTimes(program, 'main.0', 3), { code: 'BAD_ID' });
+  assert.throws(() => moveBlock(program, 'main.0', 'main.0', 0), { code: 'BAD_MOVE' });
+});
+
+test('an If can hold another If, and Function F cannot call itself from inside one', () => {
+  let program = addBlock(emptyProgram(), 'main', makeBlock('ifWall'));
+  program = addBlock(program, 'main.0', makeBlock('ifWall'));
+  program = addBlock(program, 'main.0.0', makeBlock('left'));
+  assert.deepEqual(program.main, [ifWall([ifWall([L])])]);
+  program = addBlock(program, 'f', makeBlock('ifWall'));
+  assert.throws(() => addBlock(program, 'f.0', makeBlock('callF')), { code: 'NO_RECURSION' });
+  assert.throws(() => addBlock(program, 'f', { type: 'ifWall', body: [C] }), { code: 'NO_RECURSION' });
 });

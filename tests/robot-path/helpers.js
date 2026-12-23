@@ -8,6 +8,8 @@ export const P = { type: 'pick' };
 export const C = { type: 'callF' };
 /** @param {number} times @param {object[]} body */
 export const rep = (times, body) => ({ type: 'repeat', times, body });
+/** "If wall ahead". @param {object[]} body */
+export const ifWall = (body) => ({ type: 'ifWall', body });
 
 /** A program with only a main strip, or main + Function F. */
 export const prog = (main, f = []) => ({ main, f });

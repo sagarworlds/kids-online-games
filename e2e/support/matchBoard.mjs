@@ -19,7 +19,7 @@ export async function openMatchMenu(page, site) {
   await page.locator('.menu').waitFor();
 }
 
-/** Chooses Hindi or Marathi by the name on its radio button. */
+/** Chooses Hindi, Marathi or Pictures by the name on its radio button. */
 export const chooseLanguage = (page, name) => page.getByRole('radio', { name: new RegExp(`^${name}`) }).check({ force: true });
 
 /** From the menu to a board with Practice on, so every card shows its face until "Go!". */
@@ -36,7 +36,8 @@ export const waitForGo = (page) => page.locator('.board__status').filter({ hasTe
 /**
  * What each card shows and says right now, in board order. Read while every face is up (Practice), when the text and the tag can be read.
  * @param {import('playwright').Page} page
- * @returns {Promise<{ index: number, label: string, tag: string|null, tagLang: string|null, text: string, textLang: string|null, hearable: boolean, describedBy: string|null, disabled: string|null }[]>}
+ * A picture card has no tag and no word: `picture` is what it shows.
+ * @returns {Promise<{ index: number, label: string, tag: string|null, tagLang: string|null, text: string|null, textLang: string|null, picture: string|null, hearable: boolean, describedBy: string|null, disabled: string|null }[]>}
  */
 export const faces = (page) => page.evaluate(() => [...document.querySelectorAll('.card3d')].map((button, index) => {
   const tag = button.querySelector('.card3d__tag');
@@ -45,10 +46,11 @@ export const faces = (page) => page.evaluate(() => [...document.querySelectorAll
     index,
     label: button.getAttribute('aria-label'),
     // The tag is drawn by the stylesheet from its data-text, so it is not text in the page.
-    tag: tag.getAttribute('data-text'),
-    tagLang: tag.getAttribute('lang'),
-    text: text.textContent,
-    textLang: text.getAttribute('lang'),
+    tag: tag?.getAttribute('data-text') ?? null,
+    tagLang: tag?.getAttribute('lang') ?? null,
+    text: text?.textContent ?? null,
+    textLang: text?.getAttribute('lang') ?? null,
+    picture: button.querySelector('.card3d__picture')?.getAttribute('data-text') ?? null,
     hearable: button.classList.contains('is-hearable'),
     describedBy: button.getAttribute('aria-describedby'),
     disabled: button.getAttribute('aria-disabled'),

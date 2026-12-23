@@ -15,6 +15,14 @@
 .menu__best li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 700; }
 .menu__stars { display: inline-flex; font-size: 1.5rem; }
 
+/* The car colours: small choices with a patch of the paint, so five fit across a phone in two rows (three on a 320px screen). */
+.menu__cars { width: 100%; }
+.menu__cars .segmented__item { flex: 0 1 90px; }
+.menu__cars .segmented__item label { min-width: 0; gap: 2px; padding: 6px 2px; }
+.menu__cars .segmented__item label small { white-space: nowrap; }
+.menu__swatch { width: 2.2rem; height: 1.1rem; border: 2px solid var(--ink); border-radius: 6px; }
+.menu__cars-note { margin: 8px 0 0; font-size: 0.95rem; color: var(--ink-soft); }
+
 /* ---------- 3D view (three.js) ---------- */
 
 .menu__view { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -81,6 +89,18 @@
 .typed:focus-visible { outline: 4px solid var(--primary); outline-offset: 3px; }
 .typed:disabled { opacity: 0.55; }
 
+/* A phone on its side is only about 375px tall and the race does not scroll: the track and the answer area give up height so that the question and
+   every answer stay on screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .race__track { min-height: 80px; }
+  .answer-panel { padding: 4px 12px 8px; gap: 2px; }
+  .question { font-size: 2rem; }
+  .race__feedback { min-height: 1.2em; }
+  .options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 720px); }
+  .option { min-height: 52px; font-size: 1.5rem; }
+  .typed { min-height: 52px; font-size: 1.6rem; }
+}
+
 /* ---------- Results ---------- */
 
 .result__stars { display: flex; gap: 8px; font-size: 4rem; line-height: 1; }
@@ -91,6 +111,7 @@
 .result__stat dd { margin: 0; font-size: 1.6rem; font-weight: 800; white-space: nowrap; }
 .result__ghost { margin: 0; font-size: 1.2rem; font-weight: 800; }
 .result__newbest { margin: 0; font-weight: 800; color: var(--good); }
+.result__unlock { margin: 0; padding: 8px 14px; font-weight: 800; background: #fff3c4; border: 3px solid var(--ink); border-radius: var(--radius); }
 .result__heading { margin: 8px 0 0; font-size: 1.2rem; color: var(--ink-soft); }
 .result__tip { margin: 0; max-width: 32rem; font-weight: 700; }
 .result__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
@@ -103,7 +124,52 @@
 .heat__label { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
 .heat__label svg { vertical-align: -0.12em; }
 .heat__cell--strong { background: var(--good-bg); }
-.heat__cell--strong .heat__label { color: var(--good); }
+/* A darker green than --good: on the pale green card that one reaches only 4.49:1, under the 4.5:1 this text needs. */
+.heat__cell--strong .heat__label { color: #14662f; }
 .heat__cell--ok { background: #fff3c4; }
 .heat__cell--practise { background: var(--bad-bg); }
 .heat__cell--practise .heat__label { color: var(--bad); }
+
+/* ---------- Two players ---------- */
+
+.menu__players { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.menu__players .segmented__item { flex: 0 1 170px; }
+.menu__players .segmented__item label { padding: 6px 8px; white-space: nowrap; }
+.menu__players-note { align-self: center; margin: 0; max-width: 32rem; color: var(--ink-soft); font-weight: 700; }
+
+/* Each child has half the screen, side by side under the track, with their buttons two by two at every width. */
+.duel__panels { flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--bg); border-top: 4px solid var(--ink); }
+.duel__side { container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 6px 12px; }
+.duel__side + .duel__side { border-left: 4px solid var(--ink); }
+/* Never two lines: a name that wrapped would push that child's buttons lower than the other's. */
+.duel__name { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 1.05rem; white-space: nowrap; }
+.duel__name .menu__swatch { width: 1.6rem; height: 1rem; }
+.duel__side .answer-panel { width: 100%; gap: 4px; padding: 0; background: none; border: 0; }
+/* The question, and the fact shown after a wrong answer, stay on one line of one height, so nothing below them moves. */
+.duel__side .question { display: flex; align-items: center; justify-content: center; gap: 0.3em; min-height: 2.5rem; font-size: clamp(1.4rem, 14cqi, 2.2rem); white-space: nowrap; }
+.duel__side .question.is-reveal { font-size: clamp(1rem, 10cqi, 1.8rem); }
+/* Empty or filled, the same height, so the buttons under it never move. */
+.duel__side .race__feedback { min-height: 1.4em; line-height: 1.4; font-size: 0.95rem; }
+.duel__side .options { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 360px; gap: 8px; }
+/* `touch-action: none`: two children's fingers must not be taken for a pinch, nor a wobbling one for a swipe, which would drop the answer. */
+.duel__side .option { min-height: 56px; padding: 4px; font-size: 1.4rem; touch-action: none; }
+.duel__side .option__key { top: 1px; left: 5px; font-size: 0.7rem; }
+/* Half of a narrow phone has no room for the key numbers beside three-figure answers, and a phone has no keyboard. */
+@container (max-width: 175px) {
+  .duel__side .option__key { display: none; }
+}
+.duel .race__banner { max-width: 96%; padding: 6px 16px; font-size: clamp(1.3rem, 4vw, 2.4rem); text-align: center; }
+.result__stat dd.result__detail { font-size: 1rem; color: var(--ink-soft); }
+
+/* On a phone turned on its side there is no room under the track, so each child has their answers on their own side of it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .duel .race__stage { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+  .duel .race__track { grid-column: 2; grid-row: 1; min-height: 0; }
+  .duel__panels { display: contents; }
+  .duel__side { grid-column: 1; grid-row: 1; min-height: 0; overflow-y: auto; justify-content: safe center; gap: 2px; padding: 4px 4px 6px; background: var(--bg); border-right: 4px solid var(--ink); }
+  .duel__side + .duel__side { grid-column: 3; border-right: 0; }
+  .duel__name { font-size: 0.95rem; }
+  .duel__side .question { min-height: 2.2rem; }
+  .duel__side .options { gap: 6px; }
+  .duel__side .option { min-height: 52px; }
+}

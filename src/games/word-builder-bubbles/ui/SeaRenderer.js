@@ -7,16 +7,17 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-se
  * Draws the underwater scene and the bubbles on the canvas. Pure drawing: it reads a state object and keeps nothing
  * of its own.
  *
- * A hinted bubble gets a thick dashed ring as well as a glow, so the hint is a shape and not just a colour.
+ * A hinted bubble gets a thick dashed ring as well as a glow, and the bubble ringed with the arrow keys a solid ring, so each is a
+ * shape and not just a colour.
  *
  * @typedef {{
- *   bubbles: readonly import('../logic/bubbleFactory.js').Bubble[], time: number, glowId: number|null,
+ *   bubbles: readonly import('../logic/bubbleFactory.js').Bubble[], time: number, glowId: number|null, selectedId: number|null,
  *   drifting: readonly { bubble: import('../logic/bubbleFactory.js').Bubble, ttl: number }[],
  *   sparkles: readonly { x: number, y: number, ttl: number }[], reduced: boolean, complete: boolean
  * }} SeaState
  */
 
-function drawBubble(ctx, x, y, r, letter, { alpha = 1, glow = false, time = 0, wobble = 0 } = {}) {
+function drawBubble(ctx, x, y, r, letter, { alpha = 1, glow = false, ring = false, time = 0, wobble = 0 } = {}) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x + wobble, y);
@@ -50,11 +51,28 @@ function drawBubble(ctx, x, y, r, letter, { alpha = 1, glow = false, time = 0, w
     ctx.shadowBlur = 0;
   }
 
+  if (ring) {
+    // Dark outside white, so it shows on the light water above and the deep water below.
+    for (const [width, colour] of [[9, INK], [5, '#ffffff']]) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = colour;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
   ctx.fillStyle = INK;
-  ctx.font = `800 ${Math.round(r * 1.15)}px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(letter.toUpperCase(), 0, r * 0.06);
+  const text = letter.toUpperCase();
+  const size = Math.round(r * 1.15);
+  ctx.font = `800 ${size}px ${FONT}`;
+  // An akshar such as त्ता is wider than a letter: it is made smaller until it fits inside the bubble.
+  const room = r * 1.7;
+  const { width } = ctx.measureText(text);
+  if (width > room) ctx.font = `800 ${Math.floor((size * room) / width)}px ${FONT}`;
+  ctx.fillText(text, 0, r * 0.06);
   ctx.restore();
 }
 
@@ -105,7 +123,7 @@ export function drawSea(ctx, rect, s) {
 
   for (const b of s.bubbles) {
     const p = s.reduced ? { x: b.x, y: b.y } : displayPosition(b, s.time);
-    drawBubble(ctx, p.x, p.y, b.r, b.letter, { glow: b.id === s.glowId, time: s.time });
+    drawBubble(ctx, p.x, p.y, b.r, b.letter, { glow: b.id === s.glowId, ring: b.id === s.selectedId, time: s.time });
   }
   // wrong bubbles wobble and rise away
   for (const d of s.drifting) {

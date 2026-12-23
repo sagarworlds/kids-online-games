@@ -15,6 +15,15 @@ export function coinsFor(status) {
 }
 
 /**
+ * Where a round's stars are saved. Cut-it-yourself keeps its own, so a good round of one does not stand in for the other.
+ *
+ * @param {'easy'|'medium'|'hard'} levelId
+ * @param {boolean} [cutting] The child chose how to cut each pizza.
+ * @returns {string}
+ */
+export const starsKey = (levelId, cutting = false) => (cutting ? `cut-${levelId}` : levelId);
+
+/**
  * Stars use the shared default rule (90% = 3, 70% = 2) on "accuracy", where an order right first time counts 1,
  * one that needed a retry counts half, and one that was never right counts 0.
  *

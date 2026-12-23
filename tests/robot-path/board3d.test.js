@@ -13,7 +13,7 @@ import {
 } from '../../src/games/robot-path/logic/board3d.js';
 import { shortestCommands } from './solver.js';
 import { solutions } from './solutions.js';
-import { F, L, R, P, rep, prog, makeLevel } from './helpers.js';
+import { F, L, R, P, rep, ifWall, prog, makeLevel } from './helpers.js';
 
 const raw = JSON.parse(readFileSync(new URL('../../src/games/robot-path/data/levels.json', import.meta.url), 'utf8'));
 const { levels } = parseLevels(raw);
@@ -184,6 +184,23 @@ test('picking up a gem hops and names the gem; picking where there is none only 
   assert.equal(motions[2].gem, null);
   assert.equal(poseAt(motions[2], 0).roll, 0);
   assert.ok(Math.abs(poseAt(motions[2], 0.25).roll) > 0.1);
+});
+
+test('looking ahead for an If moves nothing: it peers at a wall, or gives a small nod when the way is clear', () => {
+  const { motions } = playRun(makeLevel({ walls: [[2, 4]] }), prog([ifWall([]), F, ifWall([])]));
+  const [clear, , blocked] = motions;
+  for (const look of [clear, blocked]) {
+    assert.equal(look.kind, 'look');
+    assert.equal(look.seconds, STEP_DURATION.look);
+    assert.ok(look.seconds <= 0.2, 'it finishes within the shorter beat a look gets');
+    assert.deepEqual({ x: look.to.x, z: look.to.z, yaw: look.to.yaw }, { x: look.from.x, z: look.from.z, yaw: look.from.yaw });
+    for (const end of [0, 1]) assert.deepEqual([poseAt(look, end).lean, poseAt(look, end).lift], [0, 0]);
+  }
+  assert.equal(clear.blocked, false);
+  assert.ok(poseAt(clear, 0.5).lift > 0 && poseAt(clear, 0.5).lean === 0);
+  assert.equal(blocked.blocked, true);
+  assert.ok(poseAt(blocked, 0.5).lean > 0 && poseAt(blocked, 0.5).lean < LUNGE, 'it leans in, but not as far as a bump');
+  assert.equal(poseAt(blocked, 0.5).squash, 0, 'and it does not hit anything');
 });
 
 test('the pose part-way through a move is between the two squares, and the robot is on the floor at both ends', () => {

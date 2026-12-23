@@ -60,6 +60,22 @@ export async function answerGrownUpCheck(page) {
   await page.getByRole('button', { name: 'Continue' }).click();
 }
 
+/**
+ * The elements matching a selector that a finger could not reach as the screen stands: outside the window, or with something else on top of
+ * their middle. A click alone does not show this, because Playwright first scrolls an element out from under a sticky bar.
+ * @param {import('playwright').Page} page
+ * @param {string} selector
+ * @returns {Promise<string[]>} The names of those that cannot be reached; empty when all can.
+ */
+export function unreachable(page, selector) {
+  return page.locator(selector).evaluateAll((elements) => elements
+    .filter((element) => {
+      const box = element.getBoundingClientRect();
+      return !element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)); // null outside the window
+    })
+    .map((element) => element.getAttribute('aria-label') ?? element.textContent.trim()));
+}
+
 /** The page does not scroll sideways (a sign a layout overflowed the screen). */
 export const fitsWidth = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 

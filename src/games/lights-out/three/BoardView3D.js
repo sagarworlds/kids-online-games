@@ -11,7 +11,8 @@ import { createJarKit, buildJar, setJarLit, buildTable, buildArrow, buildFirefly
 
 /**
  * The board in 3D: a table at night with a jar for every cell, which the child can turn and zoom. A jar that is lit holds a glowing firefly; a
- * tap on a jar flips it and its neighbours, and the flipped jars bounce. When the puzzle is solved the fireflies fly away. A hint is an arrow
+ * tap on a jar flips it and the others the way of playing says, and the flipped jars bounce. When the puzzle is solved there is a show: if the
+ * goal was to get every jar dark the fireflies fly away, and if it was to get every jar lit all the jars bounce together. A hint is an arrow
  * that points down at a jar.
  *
  * The flat grid of jar buttons (`controls`, made by the scene) stays in the page: it is laid over the picture, one button on top of each jar,
@@ -38,11 +39,14 @@ const FLYERS_PER_BOARD = 30;
  *   size: number,
  *   controls: ReturnType<typeof import('../ui/BoardView.js').createBoardView>,
  *   onTap: (r: number, c: number) => void,
- *   onFallBack: () => void
+ *   onFallBack: () => void,
+ *   goalLit?: boolean,
+ *   tapText?: string
  * }} options `controls` is the flat grid; `onTap` is called with the jar that was tapped in the picture; `onFallBack` is told when 3D stops.
+ *   `goalLit` says the puzzle is solved with every jar lit, and `tapText` says what a tap flips (both from the way of playing).
  * @returns {BoardView3D}
  */
-export function createBoardView3D({ size, controls, onTap, onFallBack }) {
+export function createBoardView3D({ size, controls, onTap, onFallBack, goalLit = false, tapText = 'Tap a jar to flip it and the jars next to it.' }) {
   const container = el('div', { class: 'scene3d__stage board3d' });
   let board = Array.from({ length: size }, () => Array(size).fill(false));
   let hint = null;
@@ -69,7 +73,7 @@ export function createBoardView3D({ size, controls, onTap, onFallBack }) {
     const { azimuth, polar, distance, target } = startView(size);
     view = new OrbitStage({
       container, background: '#0e1233', fov: 40, near: 0.1, far: 200, limits: viewLimits(size), target,
-      label: `3D board of ${size * size} jars at night. Tap a jar to flip it and the jars next to it. The jar buttons on the board do the same, and are named by row and column.`,
+      label: `3D board of ${size * size} jars at night. ${tapText} The jar buttons on the board do the same, and are named by row and column.`,
       orbit: { azimuth, polar, distance },
       onContextLost: () => degrade('the graphics were lost'),
       onTap: ({ clientX, clientY }) => {
@@ -144,14 +148,17 @@ export function createBoardView3D({ size, controls, onTap, onFallBack }) {
     }
   }
 
-  /** Brings the picture in line with the board: flipped jars change and bounce; if the puzzle has just been solved, the fireflies fly away. */
+  /** Brings the picture in line with the board: flipped jars change and bounce; if the puzzle has just been solved, the show starts. */
   function apply(previous, justSolved) {
     const changed = changedCells(previous, board);
     for (const [r, c] of changed) {
       jars[r][c].age = 0;
       setJarLit(kit, jars[r][c], board[r][c]);
     }
-    if (justSolved && !view.reducedMotion) {
+    if (justSolved && goalLit) {
+      // Every jar is glowing: they all bounce together (the bounce is left out when the device asks for less motion, in `tick`).
+      for (const model of jars.flat()) model.age = 0;
+    } else if (justSolved && !view.reducedMotion) {
       // The fireflies that were in the jars fly away: two from each jar that has just gone dark.
       const free = flyers.filter((f) => !f.active);
       const released = previous.flatMap((row, r) => row.map((lit, c) => (lit ? [r, c] : null))).filter(Boolean);
