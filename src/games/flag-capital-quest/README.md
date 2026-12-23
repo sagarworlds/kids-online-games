@@ -77,7 +77,9 @@ at a point, `globeParts` builds the plane and pins, `Trip3DScene` and `World3DSc
   a malformed file names the file and field in the console and shows the friendly error screen. `data/india.json` lists the
   28 states with their capital, level and a fun fact, checked the same way.
 - `assets/world.svg` is the map and `assets/flags/*.svg` are the flags. Both are generated, see below.
-- `ui/` draws the pan/zoom map (`WorldMap.js`), flags and passport stamps. `scenes/` are the world hub, trip, results and
+- `ui/` draws the pan/zoom map (`WorldMap.js`), flags and passport stamps, and `fitAnswers.js` keeps the names on the answer
+  buttons whole: a long one is drawn smaller, and one that would still be split ("Thiruvananthapuram" on a phone) gives each
+  answer a row of its own. `scenes/` are the world hub, trip, results and
   passport screens; they only talk to each other through the `routes` object built in `main.js`.
 - Progress is stored on this device only (`save.extra.progress` of the shared save, and `save.extra.states` for India).
   Nothing leaves the device.

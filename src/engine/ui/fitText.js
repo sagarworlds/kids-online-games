@@ -55,6 +55,9 @@ function widthsOf(label, pieces, size) {
  * (a word that is 83px at 25px is 67px at 19.6px, not 65). A text is therefore measured again at the size it was given, and made smaller still
  * if it does not fit at that size, until it does (or is as small as allowed).
  *
+ * A word that is still too wide at the smallest size allowed is left to break. Such texts are given back, so that a caller with another way to
+ * make room (a wider card) can use it.
+ *
  * Only the look of the texts depends on this, so if measuring is not possible the problem is logged and the texts stay as the stylesheet draws
  * them; the game goes on.
  *
@@ -64,9 +67,11 @@ function widthsOf(label, pieces, size) {
  *   scale a text may be given (see `fitScale`); a text that would need less is let break instead. With `height`, a text that is narrow enough
  *   but makes its box taller than the box is (two lines of a long phrase beside a picture) is shrunk further, by steps, until it fits or is as
  *   small as `least` allows.
- * @returns {void}
+ * @returns {HTMLElement[]} The texts whose widest word does not fit even at the smallest size; empty when every word fits.
  */
 export function fitTexts(root, { text, box, source, least = LEAST_SCALE, height = false }) {
+  /** @type {HTMLElement[]} */
+  const tooWide = [];
   try {
     for (const node of root.querySelectorAll(text)) {
       const label = /** @type {HTMLElement} */ (node);
@@ -82,13 +87,16 @@ export function fitTexts(root, { text, box, source, least = LEAST_SCALE, height 
 
       const natural = parseFloat(getComputedStyle(label).fontSize);
       let scale = 1;
+      let fits = false;
       for (let pass = 0; pass < MAX_PASSES; pass++) {
         // How much smaller than it is drawn at now the widest piece has to be to fit (1 when it fits).
         const factor = fitScale(Math.max(...widthsOf(label, pieces, natural * scale)), room, 0);
+        fits = factor === 1;
         const smaller = Math.max(least, scale * factor);
-        if (factor === 1 || smaller === scale) break;
+        if (fits || smaller === scale) break;
         scale = smaller;
       }
+      if (!fits) tooWide.push(label);
       const apply = () => { label.style.fontSize = `${natural * scale}px`; };
       if (scale < 1) apply();
       while (height && scale > least && card.scrollHeight > card.clientHeight + 1) {
@@ -100,4 +108,5 @@ export function fitTexts(root, { text, box, source, least = LEAST_SCALE, height 
     if (!(error instanceof GameError)) throw error;
     logError(error, source);
   }
+  return tooWide;
 }

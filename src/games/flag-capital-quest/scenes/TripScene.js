@@ -11,6 +11,7 @@ import { exploredCodes, recordCorrect } from '../logic/progress.js';
 import { createWorldMap } from '../ui/WorldMap.js';
 import { createFlag } from '../ui/FlagImage.js';
 import { createStampCard } from '../ui/StampCard.js';
+import { fitAnswers } from '../ui/fitAnswers.js';
 
 /** How long a new Next button ignores clicks (see `#offerNext`). */
 const NEXT_GUARD_MS = 450;
@@ -49,6 +50,11 @@ export class TripScene extends QuestScene {
     for (const off of this.#offs) off();
     this.#offs = [];
     this.#map?.destroy();
+  }
+
+  /** The buttons' width follows the screen, so how much of each name fits is worked out again. (Also called right after `enter`.) */
+  resize() {
+    if (this.#optionsEl) fitAnswers(this.#optionsEl);
   }
 
   /**
@@ -114,7 +120,13 @@ export class TripScene extends QuestScene {
     let fallback = null;
     if (isMap) {
       this.#optionsEl.hidden = true;
-      fallback = createButton({ label: 'Choose from a list instead', icon: '📋', onClick: () => { this.#optionsEl.hidden = false; fallback.hidden = true; this.#optionEls[0]?.focus(); } });
+      fallback = createButton({ label: 'Choose from a list instead', icon: '📋', onClick: () => {
+        this.#optionsEl.hidden = false;
+        fallback.hidden = true;
+        // Hidden buttons have no width to fit against, so they are fitted when they appear.
+        fitAnswers(this.#optionsEl);
+        this.#optionEls[0]?.focus();
+      } });
     }
 
     // The question, the map and the answers are separate blocks so the stylesheet can put the question above the map on a

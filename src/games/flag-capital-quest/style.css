@@ -71,7 +71,9 @@
 .trip__flag { display: block; width: min(100%, 280px); aspect-ratio: 4 / 3; object-fit: cover; border: 3px solid var(--ink); border-radius: 10px; box-shadow: var(--shadow); background: #fff; }
 .flag--missing { display: flex; align-items: center; justify-content: center; width: min(100%, 280px); aspect-ratio: 4 / 3; font-size: 3rem; border: 3px dashed var(--ink); border-radius: 10px; background: #fff; }
 
-.trip__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.trip__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; container-type: inline-size; }
+/* For a name too long to fit half the width even when drawn smaller (see `ui/fitAnswers.js`). */
+.trip__options--stacked { grid-template-columns: minmax(0, 1fr); }
 .trip__options[hidden] { display: none; }
 .option {
   position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 8px 8px 8px 22px; font: inherit; font-weight: 700; color: var(--ink);
@@ -84,6 +86,13 @@
 /* The key's number is drawn from data-key instead of being text, so the only words on the button are its answer, which the button's
    name starts with ("12. Key 1"). A name has to contain the words shown on its button, and a digit in front of the answer would not be. */
 .option__key::before { content: attr(data-key); }
+/* On a phone, room kept beside the name for the key's number would break names in the middle ("Botswan", "a"), so the number takes a strip
+   of its own at the top and the name has the button's whole width. */
+@container (max-width: 400px) {
+  .trip__options .option { padding: 14px 4px 4px; }
+  .trip__options .option__key { top: 0; left: 4px; font-size: 0.7rem; }
+  .trip__options .option.is-right::after, .trip__options .option.is-wrong::after { top: 0; right: 4px; font-size: 0.8rem; }
+}
 /* A wrong answer is greyed out and crossed, the right one ticked, so neither is only a colour. */
 .option.is-wrong { opacity: 0.55; border-style: dashed; cursor: default; }
 .option.is-wrong::after { content: '✖'; position: absolute; top: 2px; right: 8px; font-weight: 800; color: var(--bad); }
