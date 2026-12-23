@@ -34,6 +34,15 @@ const letters = (page) => page.locator('.song__letter').allTextContents();
 const next = (page) => button(page, /Next line/);
 const someoneElsesPad = (id) => (id + 1) % SONG_PADS.length;
 
+/** How many pads reach beyond the left, right or bottom edge of the board that holds them. */
+const padsOutsideBoard = (page) => page.locator('.pads').first().evaluate((board) => {
+  const edge = board.getBoundingClientRect();
+  return [...board.querySelectorAll('.pad')].filter((node) => {
+    const box = node.getBoundingClientRect();
+    return box.left < edge.left - 1 || box.right > edge.right + 1 || box.bottom > edge.bottom + 1;
+  }).length;
+});
+
 /** Everything named is wholly on screen without scrolling, at least a finger wide if it is a pad or a button, and nothing is wider than the screen. */
 async function assertAllOnScreen(page, size, parts) {
   const at = `${size.width}x${size.height}`;
@@ -41,6 +50,8 @@ async function assertAllOnScreen(page, size, parts) {
     const places = await placesOnScreen(page, part);
     assert.ok(places.length > 0 && places.every((p) => p.onScreen), `${at}: every ${part} is on screen (${JSON.stringify(places)})`);
     if (part !== '.song__note') assert.ok(places.every((p) => p.width >= 48 && p.height >= 48), `${at}: every ${part} is big enough to tap`);
+    // Six pads in three columns must fit their board: a pad wider than its column sticks out past the edge even where the screen has room.
+    if (part === '.pad') assert.equal(await padsOutsideBoard(page), 0, `${at}: no pad sticks out of the board`);
   }
   assert.ok(await fitsWidth(page), `${at}: no sideways scrolling`);
   assert.deepEqual(await unreachableControls(page), []);
