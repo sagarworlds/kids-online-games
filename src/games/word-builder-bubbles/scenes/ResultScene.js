@@ -6,7 +6,8 @@ import { createHud } from '../../../engine/ui/Hud.js';
 import { launchConfetti } from '../../../engine/ui/Confetti.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { roundStars, trickyWords, roundScore, TRICKY_FROM } from '../logic/scoring.js';
-import { wordsFor, pickWords } from '../logic/words.js';
+import { wordsFor, pickWords, packOf } from '../logic/words.js';
+import { scriptOf } from '../logic/scripts.js';
 import { HINTS_PER_ROUND, WORDS_PER_ROUND } from '../logic/levels.js';
 
 /** Results: stars, the words spelled, and the "tricky words" (two or more mistakes) to practise. */
@@ -21,12 +22,16 @@ export class ResultScene extends BubblesScene {
     const praise = praiseFor(stars, services.rng);
 
     const hud = createHud({ homeHref: services.game.homeHref, title: services.game.title, onSettings: () => services.openSettings() });
+    const { lang } = scriptOf(packOf(data, round.packId));
+    const spoken = lang === null ? {} : { lang };
     const learned = round.results.filter((r) => r.mistakes < TRICKY_FROM).length;
     const rows = round.results.map((r) => {
       const isTricky = r.mistakes >= TRICKY_FROM;
       return el('li', { class: `word-row${isTricky ? ' is-tricky' : ''}` },
         el('span', { class: 'word-row__emoji', text: r.emoji, attrs: { 'aria-hidden': 'true' } }),
-        el('span', { class: 'word-row__word', text: r.word }),
+        el('span', { class: 'word-row__word' }, el('span', { text: r.word, attrs: spoken }),
+          // A Hindi word is shown with its English meaning.
+          ...(lang === null ? [] : [el('small', { class: 'word-row__meaning', text: round.words.find((w) => w.word === r.word)?.clue ?? '' })])),
         el('span', { class: 'word-row__note' },
           el('span', { html: isTricky ? ICONS.cross : ICONS.check, attrs: { 'aria-hidden': 'true' } }),
           ` ${r.mistakes === 0 ? 'no mistakes' : r.mistakes === 1 ? '1 mistake' : `${r.mistakes} mistakes`}`));
@@ -49,7 +54,7 @@ export class ResultScene extends BubblesScene {
       tricky.length
         ? el('section', { class: 'tricky', attrs: { 'aria-label': 'Tricky words' } },
           el('h2', { text: 'Tricky words to practise' }),
-          el('p', { text: tricky.join(', ') }))
+          el('p', { text: tricky.join(', '), attrs: spoken }))
         : el('p', { class: 'tricky tricky--none', text: 'No tricky words this time. Brilliant!' }),
       el('div', { class: 'result__actions' },
         createButton({ label: 'Play again', icon: '↻', variant: 'primary', big: true, onClick: () => this.routes.play({
