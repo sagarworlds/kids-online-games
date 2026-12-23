@@ -907,7 +907,9 @@ The grown-up difficulty lock plays Easy = World 1, Medium = World 2, Hard = Worl
 - [ ] Stars and unlocked levels persist across reloads
 - [ ] Program can be built with keyboard only
 
-**Stretch ideas:** level editor that saves to JSON.
+**Make a level (built):** from the level map, the child puts rocks, gems, the robot and the battery on a 5 × 5 or 6 × 6 board in the look of an allowed world. It can be tried, or given to a friend, only once the robot can reach the battery and every gem in at most 20 blocks. Par is the shortest way with plain blocks. Nothing earned on a made level is saved. The board is remembered on the device and can be saved to and opened from a JSON file, which is checked before use. `logic/draft.js`, `logic/solve.js`, `logic/madeLevel.js`.
+
+**Stretch ideas:** none left. (Done: the level editor, above.)
 
 ## Game 9 — Pattern Detective (`pattern-detective`)
 

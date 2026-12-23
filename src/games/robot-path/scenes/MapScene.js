@@ -3,6 +3,7 @@ import { el, spaced } from '../../../engine/utils/dom.js';
 import { createHud } from '../../../engine/ui/Hud.js';
 import { ICONS } from '../../../engine/ui/icons.js';
 import { createViewToggle } from '../../../engine/three/ViewToggle.js';
+import { createButton } from '../../../engine/ui/Button.js';
 import { levelKey } from '../logic/levels.js';
 import { levelStatus, summarise, worldsForLock } from '../logic/progress.js';
 
@@ -65,6 +66,7 @@ export class MapScene extends RobotScene {
       el('p', { class: 'map__summary', text: `${totals.stars} of ${totals.maxStars} stars · ${totals.completed} of ${data.levels.length} levels done` }),
       allowedWorlds !== null ? el('p', { class: 'lock-note', text: `🔒 A grown-up has set this to ${allowedWorlds.length === 1 ? 'World' : 'Worlds'} ${allowedWorlds.join(' and ')}.` }) : null,
       viewEl,
+      el('div', { class: 'map__make' }, createButton({ label: 'Make a level', icon: '✏️', onClick: () => this.routes.make() })),
       message,
       ...sections);
     this.ui.append(hud.el, main);

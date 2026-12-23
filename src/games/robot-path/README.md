@@ -20,6 +20,35 @@ faces*), loops, functions, conditions and planning ahead.
    (wall) or a dashed green one (clear), and stepping by hand also says "Wall ahead: yes" or "no".
    Looking is a step of its own, played at double speed.
 
+## Make a level
+
+**✏️ Make a level** on the level map opens a board of 5 × 5 or 6 × 6 squares, in the look of any world the child may play
+(a grown-up's difficulty lock applies). Choose Rock, Gem, Robot, Battery or Eraser, then tap a square, or move with the
+arrow keys and press Enter. A rock or a gem tapped again is taken off; the robot tapped again turns. There can be five
+gems. A level with gems gets the Pick gem block, whichever world it is in.
+
+The board is checked after every change: **Try it** and **Give it to a friend** work only when the robot can reach the
+battery and every gem in at most 20 blocks, and otherwise a sentence says what to change.
+
+- **Try it** opens the puzzle for the level, in 2D or 3D, with **Back to my level**. Solving it goes back to the board and
+  says how many blocks were used.
+- **Give it to a friend** shows a "pass it on" screen, then the puzzle. The friend gets stars as on a numbered level, but
+  nothing is saved, so saved stars cannot come from a level a child made.
+- The board is **remembered** on this device. **Save to a file** and **Open a file** keep it, or move it to another
+  device, as `robot-path-level.json`:
+
+```json
+{ "app": "kids-learning-games", "kind": "robot-path-level", "version": 1, "world": 1, "size": 5,
+  "map": ["....G", ".#...", ".....", ".....", "^...."] }
+```
+
+The map uses the characters of `data/levels.json` (below). A file is checked like the levels themselves before it is used;
+anything else is refused and the board stays as it was.
+
+**Par** is the shortest way with plain blocks (Forward, Turn left, Turn right, Pick gem), found by a search, so three
+stars are always possible; Repeat, If and Function F can only make a program shorter. The level allows four blocks more
+than par, at least 8 and at most 20.
+
 ## 3D view
 
 On a device that can do WebGL 2 the puzzle opens in 3D by default. A **3D view / 2D view** button on the level map, and
@@ -84,6 +113,9 @@ Gems are only allowed in worlds that have the Pick gem block.
 index.html, main.js, style.css   Page, composition root (loads and validates levels, builds `routes`), styles
 data/levels.json                 4 worlds, 40 levels
 logic/                           Pure rules, no DOM (all unit-tested)
+  draft.js                       A board being made: putting things on it, turning the robot, changing its size
+  solve.js                       Whether a made level can be solved, and in how few blocks
+  madeLevel.js                   A made board as a level, and to and from its JSON file (everything read is checked)
   interpreter.js                 execute() walks the program as the robot goes (200-step cap) and returns a frame trace;
                                  compile() flattens Repeat and Function F for programs without If
   program.js                     Add / remove / move / set-repeat on the program, block limit, "F cannot call itself"
@@ -92,8 +124,11 @@ logic/                           Pure rules, no DOM (all unit-tested)
   messages.js                    Run messages and hints
   board3d.js                     3D geometry: where squares are, which way the robot faces and turns, what each step looks
                                  like, the robot's-view camera (unit-tested)
-scenes/                          MapScene (level map), PuzzleScene (board + editor + playback), CompleteScene
+scenes/                          MapScene (level map), PuzzleScene (board + editor + playback), CompleteScene,
+                                 EditorScene (make a level), HandoverScene, FriendDoneScene
 ui/BoardView.js                  SVG board: tiles, rocks, battery, gems, the robot
+ui/LevelGrid.js                  The board being made: the SVG board with a button over each square
+ui/ResultParts.js                Stars and checklist, shared by the two result screens
 ui/ProgramEditor.js              Palette, program strips, drag and drop, keyboard buttons
 three/                           The 3D view, loaded with import() only when a puzzle opens in 3D (the 2D game and the
                                  home page never download three.js): Puzzle3DScene (the puzzle scene with a 3D board and
@@ -103,7 +138,8 @@ three/                           The 3D view, loaded with import() only when a p
 
 Tests are in `tests/robot-path/`. `solver.js` (BFS, and the smallest-program search) and `solutions.js` (a reference
 program for every level in Worlds 2 to 4) live there, not in the shipped game, so the answers are not downloaded by the
-browser. The browser checks for the Cave world are in `e2e/specs/robot-path-cave.e2e.mjs`.
+browser. The browser checks for the Cave world are in `e2e/specs/robot-path-cave.e2e.mjs`, and those for making a level
+in `e2e/specs/robot-editor.e2e.mjs`.
 
 ## What the tests guarantee
 
@@ -117,6 +153,9 @@ browser. The browser checks for the Cave world are in `e2e/specs/robot-path-cave
 - Every reference solution runs in the real interpreter and earns 3 stars.
 - Levels meant to need a Repeat (World 2) or Repeat / Function F (levels 22–30) really do: a plain program
   that collects every gem would not fit in `maxBlocks`.
+- Made levels (`tests/robot-path/made.test.js`): the search for the shortest way agrees with the test solver on all 40
+  shipped levels, a made level can be finished by the real interpreter within par, and a file that is not a level is
+  refused.
 
 ## Notes
 
@@ -127,6 +166,6 @@ browser. The browser checks for the Cave world are in `e2e/specs/robot-path-cave
   explain why; only the run-time lock is a true `disabled`.
 - With `prefers-reduced-motion` the robot jumps from square to square and the dance and bump animations are off.
 
-## Stretch ideas (not built)
+## Stretch ideas
 
-A level editor that saves to JSON.
+None left: the level editor that saves to JSON is built ("Make a level", above).
