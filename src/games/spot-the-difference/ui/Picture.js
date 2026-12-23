@@ -61,6 +61,16 @@ function drawObject(object, template) {
 }
 
 /**
+ * The ellipse that goes round something: a little bigger than its box, and never tiny.
+ * @param {import('../logic/geometry.js').Box} box
+ * @returns {{ cx: number, cy: number, rx: number, ry: number }}
+ */
+export function ringAround(box) {
+  const c = boxCentre(box);
+  return { cx: c.x, cy: c.y, rx: Math.max(box.w / 2 + 12, 30), ry: Math.max(box.h / 2 + 12, 30) };
+}
+
+/**
  * One of the two pictures: the background, the objects, and a layer on top for circles, crosses, hints and the keyboard
  * pointer. Both pictures are made by this same function from data, so they can only differ where the data does.
  *
@@ -102,8 +112,7 @@ export function createPicture({ theme, templates, objects, label }) {
     markFound(box) {
       // A hint for this very difference has done its job.
       for (const t of temporary) if (t.hintFor && sameBox(t.hintFor, box)) t.left = 0;
-      const c = boxCentre(box);
-      const attrs = { cx: c.x, cy: c.y, rx: Math.max(box.w / 2 + 12, 30), ry: Math.max(box.h / 2 + 12, 30), pathLength: 1 };
+      const attrs = { ...ringAround(box), pathLength: 1 };
       marks.append(svgEl('g', { class: 'mark mark--found' },
         svgEl('ellipse', { ...attrs, class: 'mark__halo' }),
         svgEl('ellipse', { ...attrs, class: 'mark__ring' })));

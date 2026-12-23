@@ -27,6 +27,15 @@ The round's stars are the average of the 5 (a half rounds up). Each miss also ta
 **Keyboard:** Tab to a picture, then the **arrow keys** move a crosshair (**Shift** + arrow moves it further) and **Enter**
 (or Space) taps there. The clock pauses while the grown-ups settings are open, or the tab is hidden.
 
+## Make one for a friend
+
+From the menu, **Make one for a friend** opens a picture of a place (choose any of the five; each keeps its own puzzle). Tap
+a thing, or move between the things with the arrow keys, then pick a change: **New colour**, **Take away**, **Change size**,
+**Flip it**, **Move it**, **Turn it**, or **Add a thing**. Every change is ringed and listed, and can be taken
+back. A puzzle has 1 to 7 changes, kept as far apart as in a generated picture (a change that would be too close, or has no
+room, is refused with a message). **Give it to a friend** shows a handover screen, then the friend plays that one pair:
+their time, misses and stars are shown, but nothing is saved, so saved stars cannot come from a puzzle of one easy change.
+
 ## How it is built
 
 - `data/objects.json` has **77 object drawings** (tree, bird, cup, cloud, rocket…) made only of rectangles, circles, ellipses,
@@ -47,13 +56,16 @@ The round's stars are the average of the 5 (a half rounds up). Each miss also ta
     tries a nearby one, up to 3 times, then throws `PUZZLE_FAILED` with the theme, level and seed, which the error screen
     and the log show.
   - `hitTest` and `round` hold the tapping rules, hints, cooldown and stars.
+  - `maker` holds the hand-made puzzle: the changes (the same mutations, with the same spacing rule as
+    `differenceMaker`), choosing a thing by a tap, taking a change back, and turning it into an ordinary puzzle that
+    the game plays. It is pure, with the random part (which colour, how far) passed in.
 - `tests/spot-the-difference/` checks all of that, including **300 seeds for every level (and every theme at every level)**:
   each puzzle has exactly the right number of differences, found by an independent comparison of the two pictures that does
   not use how they were made; each is visible (the colour, size, distance and angle limits above); the places to tap never
   overlap and are each at least 48 × 48; and nothing in either picture touches or leaves the edge.
 - `ui/Picture.js` draws both pictures with the same function from the data, as SVG, so they can only differ where the data
-  does. Circles, crosses, hints and the keyboard crosshair are drawn on a layer above. `scenes/` has the menu, the game and
-  the results.
+  does. Circles, crosses, hints and the keyboard crosshair are drawn on a layer above. `scenes/` has the menu, the game,
+  the results, and the maker, handover and friend's results.
 
 ## Notes for the reviewer: needs a human check
 

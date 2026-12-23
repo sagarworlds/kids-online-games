@@ -10,8 +10,13 @@ import { findDifferenceAt, MIN_TAP_PX } from './hitTest.js';
  */
 export const createPlay = (differenceCount) => ({ found: new Array(differenceCount).fill(false), misses: 0, cooldownUntil: 0 });
 
-/** The state of a whole round (a few pictures in a row): hints are shared across them. @param {string} levelId @param {number} seed */
-export const createRound = (levelId, seed) => ({ levelId, seed, hintsLeft: HINTS_PER_ROUND, results: [] });
+/**
+ * The state of a whole round (a few pictures in a row): hints are shared across them. A friend's puzzle is a round of one.
+ * @param {string} levelId
+ * @param {number} seed
+ * @param {number} [size] How many pictures.
+ */
+export const createRound = (levelId, seed, size = SCENES_PER_ROUND) => ({ levelId, seed, size, hintsLeft: HINTS_PER_ROUND, results: [] });
 
 /** The seed of picture number `index` in a round, so a round is a repeatable set of pictures. @param {number} roundSeed @param {number} index */
 export const puzzleSeed = (roundSeed, index) => (roundSeed + Math.imul(index + 1, 0x9e3779b1)) >>> 0;
@@ -91,4 +96,4 @@ export function roundStars(results) {
 }
 
 /** @returns {boolean} True when all the pictures of the round are done. @param {ReturnType<typeof createRound>} round */
-export const isRoundOver = (round) => round.results.length >= SCENES_PER_ROUND;
+export const isRoundOver = (round) => round.results.length >= round.size;
