@@ -24,6 +24,19 @@ Pick a level, then one of three ways to play. Every way ends on a results screen
 Mars, 12 cm on Jupiter. Two marks show Earth's height and this place's, the jump takes as long as it really would, and **Jump again** repeats it. With
 "less motion" turned on the astronaut is held at the top. The 3D view shows the same sentence.
 
+## Build your own solar system
+
+A free play screen below the three modes: no level, no score, nothing saved. Pick one of the eight planets (or **Take away**), then tap
+one of the eight orbits; the same planet can go in as many as you like. **Real solar system** puts every planet where it really is and
+**Clear all** empties the orbits. The planets go round at the speed of their **orbit**, not of the planet: an orbit's year is that of the
+planet really found there (88 days nearest the Sun, 165 years farthest out; a month of game time passes each second). A line says the
+year, whether it would be very hot, just right for water (Earth's distance, marked with a green ring), cold or freezing, and when a
+giant is put close in, that such "hot Jupiters" have been found around other stars. The orbits are drawn evenly spaced, and the planets'
+pull on each other is left out (a real system of eight Jupiters would not stay tidy). With "less motion" turned on nothing moves. It is
+flat only. Files: `logic/sandbox.js`, `ui/SolarSystemView.js`, `scenes/SandboxScene.js`; tests: `tests/planet-hop/sandbox.test.js`.
+
+## Keys and sizes
+
 Keys **1–5** pick an answer. In the line-up, press Enter on a planet and then on an orbit (or tap, tap) instead of dragging.
 "Show real size" draws the planets in their true proportions (Mercury becomes tiny); normally they are drawn on a
 compressed scale so the smallest is still easy to see and tap.
@@ -63,7 +76,7 @@ scene opens, so the 2D game and the home page never download it. Tests: `tests/p
 ## How it works
 
 - `data/planets.json`, `quiz.json` and `presets.json` hold all the content. Planet order, gravity, size and distance are
-  read from `planets.json` only (never written into the code). On load the files are checked; a mistake names the file and
+  year length are read from `planets.json` only (never written into the code). On load the files are checked; a mistake names the file and
   field in the console and shows the friendly error screen. The quiz is also checked against the planets: a question that
   says it is about "the biggest planet" must have the planet with the biggest radius as its answer.
 - `logic/` is pure (no DOM, storage, timers or `Math.random`): line-up rules, `feltWeight` and weight input checking,
@@ -89,6 +102,8 @@ scene opens, so the 2D game and the home page never download it. Tests: `tests/p
 - The planet facts, the 65 quiz questions (21 Easy, 22 Medium and 22 Hard, so a round of ten is not the same ten each time) and their
   explanations were written for this game. Please read them through
   before classroom use. The quiz explains Pluto as a dwarf planet.
+- The year lengths in `planets.json` (`yearDays`, the orbital periods rounded to whole days) were written from memory, like the gravity
+  values; check them against the NASA Planetary Fact Sheet.
 - The "30 cm on Earth" jump is a round figure for a child's standing jump, chosen for this game, and the gas giants have no ground to stand on:
   the jumps there are pretend ones.
 - Mercury and Mars have the same gravity (0.38), as do, within a hundredth, Venus and Uranus. The mystery questions never

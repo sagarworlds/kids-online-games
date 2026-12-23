@@ -2,7 +2,7 @@
 
 .scene { background: var(--bg); }
 
-.menu, .result, .weigh, .quiz, .lineup { width: min(100%, 980px); margin: 0 auto; padding: 8px 16px 32px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.menu, .result, .weigh, .quiz, .lineup, .sandbox { width: min(100%, 980px); margin: 0 auto; padding: 8px 16px 32px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .menu__title, .result h1, .setup h1 { margin: 4px 0 0; font-size: 2.2rem; }
 .menu__intro { max-width: 34rem; margin: 0; font-size: 1.1rem; }
 .menu__rank { margin: 0; font-size: 1.1rem; }
@@ -30,6 +30,57 @@
 .mode__icon { font-size: 2.6rem; line-height: 1.1; }
 .mode__label { font-size: 1.3rem; font-weight: 800; }
 .mode__blurb { color: var(--ink-soft); font-size: 0.95rem; }
+
+/* ---------- Build your own solar system ---------- */
+
+.sandbox__title { margin: 4px 0 0; font-size: 1.4rem; }
+.sandbox__help { max-width: 40rem; margin: 0; font-size: 0.85rem; }
+.sandbox__main, .sandbox__view, .sandbox__controls { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.system { width: min(100%, 420px, 46vh); height: auto; aspect-ratio: 1; background: #111a45; border: 4px solid var(--ink); border-radius: 20px; }
+.system__orbit { fill: none; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1; }
+.system__water { fill: none; stroke: rgba(92, 214, 105, 0.55); stroke-width: 10; }
+.system__sun { fill: #ffd23f; stroke: #ffb300; stroke-width: 4; }
+.system .planet__outline { stroke-width: 1px; }
+.sandbox__status { min-height: 3em; max-width: 36rem; margin: 0; font-size: 0.85rem; font-weight: 700; }
+.sandbox__tools, .sandbox__orbits { display: grid; gap: 6px; width: 100%; max-width: 760px; }
+.sandbox__tools { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.sandbox__orbits { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.sandbox__tool, .sandbox__orbit {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 60px;
+  padding: 4px 1px; font: inherit; font-size: 0.65rem; font-weight: 700; line-height: 1.1; color: var(--ink); background: #fff;
+  border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.sandbox__tool:focus-visible, .sandbox__orbit:focus-visible { outline: 4px solid var(--primary); outline-offset: 3px; }
+/* The picked planet gets a thick coloured ring as well as a tint, so it is not marked by colour alone. */
+.sandbox__tool[aria-pressed="true"] { background: #efeaff; box-shadow: 0 0 0 4px var(--primary); }
+.sandbox__orbit { background: #e8ebff; }
+.sandbox__number { position: absolute; top: 2px; left: 5px; }
+.sandbox__hole { width: 28px; height: 28px; border: 2px dashed var(--ink-soft); border-radius: 50%; }
+.sandbox__eraser { font-size: 1.4rem; line-height: 28px; }
+.sandbox__tool .planet, .sandbox__orbit .planet { flex: none; }
+.sandbox__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* Phones: three planets to a row so their names fit, and a smaller picture so that it and the buttons share the screen. */
+@media (max-width: 640px) {
+  .system { width: min(100%, 40vh); }
+  .sandbox__tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sandbox__tool { flex-direction: row; justify-content: flex-start; gap: 4px; min-height: 48px; padding: 4px; }
+  .sandbox__orbits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* The narrowest phones: no room for a picture beside a name. */
+@media (max-width: 340px) {
+  .sandbox__tool { flex-direction: column; justify-content: center; }
+}
+/* A sideways phone: the picture stays put on the left while the buttons scroll past on the right. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .sandbox__main { flex-direction: row; align-items: flex-start; }
+  .sandbox__view { position: sticky; top: 8px; flex: 0 0 min(34vw, 62vh); gap: 4px; }
+  .system { width: 100%; }
+  .sandbox__status { font-size: 0.7rem; }
+  .sandbox__controls { flex: 1 1 0; min-width: 0; }
+  .sandbox__tools { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sandbox__tool { flex-direction: column; justify-content: center; min-height: 56px; }
+  .sandbox__orbits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 /* ---------- Line them up ---------- */
 

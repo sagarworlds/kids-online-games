@@ -50,6 +50,8 @@ test('validatePlanets names the file and field for each kind of mistake', () => 
     ['an orbit number missing', (d) => { d.planets[3].order = 9; }, /orbit numbers must be 1 to 8/],
     ['an orbit number repeated', (d) => { d.planets[3].order = 3; }, /orbit numbers must be 1 to 8/],
     ['a planet nearer than the one before', (d) => { d.planets[4].distanceAU = 0.5; }, /planets\.jupiter\.distanceAU/],
+    ['a year that is not a number of days', (d) => { d.planets[1].yearDays = 0.5; }, /planets\[1\]\.yearDays/],
+    ['a year shorter than the one before', (d) => { d.planets[3].yearDays = 100; }, /planets\.mars\.yearDays/],
     ['a bad colour', (d) => { d.planets[0].color = 'grey'; }, /planets\[0\]\.color/],
     ['three decimals of gravity', (d) => { d.planets[0].gravity = 0.377; }, /planets\[0\]\.gravity.*two decimals/],
     ['zero gravity', (d) => { d.planets[0].gravity = 0; }, /planets\[0\]\.gravity/],

@@ -27,6 +27,12 @@ Pick a level, then a habitat: **Forest, Ocean, Pond, Grassland** or **Desert**, 
 **Stars:** the first Check with no wrong arrows = 3, one or two wrong = 2, more = 1. On Hard, the stars are the average of that and
 the What if stars (the shared accuracy rule), rounded to the nearest star with a half going up.
 
+**Close the loop** (a bonus, offered on every results screen): one food chain of the habitat, then what happens when the animal at its end
+dies. The plant is in place; the child taps the other steps in order (who eats it, who eats that, the animal dies, the **decomposers**
+break down what is left, the goodness goes back into the ground, and new plants grow from it). A wrong tap asks the question that leads to
+the next step. It ends by introducing the place's two decomposers. No stars. The chain used is the shortest one with two animals, so even a
+Hard web gives a short story.
+
 **What if?** (Hard): one living thing disappears. For each other card, say whether there will be more of it (↑), the same (＝) or
 fewer (↓). The rule is one step: what eats the missing thing goes down, what it eats goes up, everything else stays the same.
 
@@ -38,6 +44,8 @@ fewer (↓). The rule is one step: what eats the missing thing goes down, what i
   flows one way; every living thing is in a required link; each level has the right number and shape; no step of the food
   chain has more living things than fit across a phone (`MAX_CARDS_ACROSS`); and every What if answer equals what the
   one-step rule gives (so the data cannot disagree with the rule).
+- `data/cleanup.json` names each place's clean-up crew and ground; `logic/cleanup.js` builds the loop from the habitat's required links
+  and `scenes/CleanupScene.js` shows it.
 - `logic/` is pure: `linkChecker` (correct, reversed, invalid, missing, duplicate), `whatIf`, `layout` (cards are placed
   by how far each is from the sun, left to right on a wide board and bottom to top on a phone), `messages`, `scoring`.
 - `ui/fitNames.js` measures each card's name in the browser and shrinks it (the engine's `ui/fitText.js` and `utils/fitText.js` do the measuring and the arithmetic) until its longest word fits,
@@ -58,3 +66,5 @@ common Sundarbans kind does (some kinds eat algae). A few simplifications are on
 foxes, mice, ducks and carp are marked *omnivore* because they eat plants and animals; "Small fish" and "Tuna" are
 marked *carnivore*; the habitats are simplified examples, not complete ecosystems; the What if answers follow a one-step rule and
 ignore the second-order effects of a real habitat. Habitat sounds are short tone patterns made in the browser.
+The clean-up crews are simplified too: earthworms, dung beetles, desert beetles and mud worms are strictly *detritivores* (they eat dead
+matter) rather than decomposers (fungi and bacteria), but school books for this age usually put them together, and the game does.

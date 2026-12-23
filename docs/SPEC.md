@@ -1190,7 +1190,7 @@ Verify these values against the NASA Planetary Fact Sheet before release, and ke
 
 **Jump height (built):** after each hop in the weigh-in an astronaut jumps with the same push everywhere, so the height and the time go as 1 / gravity. Marks show how high it goes on Earth (30 cm) and here, and a sentence says it in words ("... about 1.8 m"). "Jump again" repeats it; with less motion asked for the astronaut is held at the top.
 
-**Stretch ideas:** build-your-own solar system sandbox.
+**Build your own solar system (built):** a free play screen from the menu. The child picks a planet (or "Take away") and taps one of eight orbits; any planet may go in any orbit, more than once. Planets go round at the speed of their orbit (`yearDays` in `planets.json`), and a status line says how long the year is there and how warm it would be. No levels, stars or saving; flat only.
 
 ## Game 13 — Food Chain Builder (`food-chain-builder`)
 
@@ -1257,7 +1257,9 @@ The child draws arrows between living things in a habitat (grass → rabbit → 
 - [ ] The Sundarbans and the Western Ghats have an Easy, Medium and Hard habitat each, and every habitat of every place can be solved in the browser
 - [ ] No step of a food chain has more living things than fit across a phone (data validation test)
 
-**Stretch ideas:** decomposers bonus (mushrooms, worms) closing the loop. (Done: the Indian habitats pack, Sundarbans and Western Ghats, 6 more puzzles and 14 more living things.)
+**Clean-up crew bonus (built):** after a habitat, "Close the loop": the child taps, in order, the steps of one of its food chains and what follows (the top animal dies, decomposers break it down, the goodness returns to the ground, plants grow). Each place names two decomposers in `data/cleanup.json`. No stars.
+
+(Done: the Indian habitats pack, Sundarbans and Western Ghats, 6 more puzzles and 14 more living things.)
 
 ## Game 14 — Plant Grower (`plant-grower`)
 
